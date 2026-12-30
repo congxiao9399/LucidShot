@@ -41,7 +41,10 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force -Path win_showcase | Out-Null
           $proc = Start-Process -FilePath ".\windows\publish\win-x64\LucidShot.exe" -ArgumentList "--snapshot", ".\win_showcase" -PassThru -Wait
-          if ($proc.ExitCode -ne 0) { throw "Snapshot runner exited with $($proc.ExitCode)" }
+          if ($proc.ExitCode -ne 0) {
+            if (Test-Path win_showcase/snapshot_error.txt) { Get-Content win_showcase/snapshot_error.txt }
+            throw "Snapshot runner exited with $($proc.ExitCode)"
+          }
           Get-ChildItem win_showcase/
           Test-Path win_showcase/windows-settings-light.png
           Test-Path win_showcase/windows-settings-dark.png

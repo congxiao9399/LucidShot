@@ -25,6 +25,7 @@ public static class Program
             }
             catch (Exception ex)
             {
+                try { File.WriteAllText(Path.Combine(args[snapIdx + 1], "snapshot_error.txt"), ex.ToString()); } catch { }
                 Console.Error.WriteLine($"Snapshot error: {ex}");
                 return 1;
             }

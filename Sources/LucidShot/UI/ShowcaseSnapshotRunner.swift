@@ -514,7 +514,7 @@ enum ShowcaseSnapshotRunner {
         let beautifyBackdrops: [(BeautifyBackgroundPreset, String)] = [
             (.cobaltAurora, "beautify_studio.png"),
             (.peachSilk, "showcase_beautify_peach.png"),
-            (.obsidianDark, "showcase_beautify_obsidian.png")
+            (.obsidianSlate, "showcase_beautify_obsidian.png")
         ]
         for (preset, filename) in beautifyBackdrops {
             let bvm = BeautifyViewModel(sourceImage: sampleNS)

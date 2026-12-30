@@ -18,15 +18,17 @@ public static class SnapshotRunner
         Directory.CreateDirectory(outDir);
         L10n.SetLanguage(AppLanguage.En);
 
-        // 1. Settings (Light & Dark)
-        var settingsWin = new SettingsWindow(_ => { }, () => { }, _ => { }, _ => { }, SettingsSection.General, forceDark: false);
-        RenderElement(settingsWin.BuildRootElement(forceDark: false), 940, 660, Path.Combine(outDir, "windows-settings-light.png"));
-        RenderElement(settingsWin.BuildRootElement(forceDark: true), 940, 660, Path.Combine(outDir, "windows-settings-dark.png"));
+        // 1. Settings (Light & Dark) — build fresh visual trees (never re-parent attached controls)
+        var settingsLightWin = new SettingsWindow(_ => { }, () => { }, _ => { }, _ => { }, SettingsSection.General, forceDark: false);
+        RenderWindowContent(settingsLightWin, 940, 660, Path.Combine(outDir, "windows-settings-light.png"));
+
+        var settingsDarkWin = new SettingsWindow(_ => { }, () => { }, _ => { }, _ => { }, SettingsSection.General, forceDark: true);
+        RenderWindowContent(settingsDarkWin, 940, 660, Path.Combine(outDir, "windows-settings-dark.png"));
 
         // 2. Beautify Studio wrapping the real rendered Windows Settings screenshot
         var settingsShot = LoadPngRgba(Path.Combine(outDir, "windows-settings-light.png")) ?? RgbaImage.CreateSolid(900, 600, 245, 247, 251);
         var beautifyWin = new BeautifyWindow(settingsShot, _ => { }, _ => { }, _ => { }, forceDark: false);
-        RenderElement(beautifyWin.BuildContent(forceDark: false), 960, 660, Path.Combine(outDir, "windows-beautify-studio.png"));
+        RenderWindowContent(beautifyWin, 960, 660, Path.Combine(outDir, "windows-beautify-studio.png"));
 
         // 3. Auto-Zoom Recording Studio
         var poster = BeautifyEngine.Render(settingsShot.ResizeBilinear(640, 440), new BeautifyOptions(BeautifyBackgroundPreset.GlacierFrost, 36, 14, 0.6));
@@ -43,11 +45,18 @@ public static class SnapshotRunner
             CursorSamples: [],
             Clicks: []);
         var recWin = new RecordingStudioWindow(demoResult, forceDark: false);
-        RenderElement(recWin.BuildContent(forceDark: false), 1040, 760, Path.Combine(outDir, "windows-recording-studio.png"));
+        RenderWindowContent(recWin, 1040, 760, Path.Combine(outDir, "windows-recording-studio.png"));
     }
 
-    private static void RenderElement(UIElement element, int width, int height, string filePath)
+    private static void RenderWindowContent(Window window, int width, int height, string filePath)
     {
+        if (window.Content is not UIElement element)
+        {
+            throw new InvalidOperationException($"Window {window.GetType().Name} has no UIElement content.");
+        }
+        // Detach from unshown Window so WPF renders the element cleanly offscreen without double-parenting
+        window.Content = null;
+
         var size = new System.Windows.Size(width, height);
         element.Measure(size);
         element.Arrange(new Rect(size));
@@ -66,7 +75,7 @@ public static class SnapshotRunner
             var bi = new BitmapImage();
             bi.BeginInit();
             bi.CacheOption = BitmapCacheOption.OnLoad;
-            bi.UriSource = new Uri(path);
+            bi.UriSource = new Uri(Path.GetFullPath(path));
             bi.EndInit();
             bi.Freeze();
             return Win32Interop.BitmapSourceToRgba(bi);
