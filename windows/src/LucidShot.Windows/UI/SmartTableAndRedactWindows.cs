@@ -219,16 +219,41 @@ public sealed class PrivacyRedactWindow : Window
     private readonly Action<RgbaImage> _onSaveDrive;
     private readonly Action<RgbaImage> _onSaveLocal;
 
+    private IReadOnlyList<OcrWordBox> _ocrBoxes = [];
     private IReadOnlyList<SensitiveFinding> _allFindings = [];
+    private readonly List<SensitiveFinding> _manualFindings = [];
+    private readonly HashSet<string> _excludedIds = [];
     private readonly HashSet<SensitiveInfoKind> _enabledKinds = new(Enum.GetValues<SensitiveInfoKind>());
     private RedactionStyle _style = RedactionStyle.Mosaic;
     private bool _showOriginal;
     private RgbaImage _redacted;
 
-    private readonly System.Windows.Controls.Image _previewImage = new() { Stretch = Stretch.Uniform };
+    private readonly System.Windows.Controls.Image _previewImage = new()
+    {
+        Stretch = Stretch.Uniform,
+        HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
+        VerticalAlignment = VerticalAlignment.Center
+    };
+    private readonly Canvas _dragOverlay = new() { Background = Brushes.Transparent, Cursor = System.Windows.Input.Cursors.Cross };
+    private readonly System.Windows.Shapes.Rectangle _dragRubberBand = new()
+    {
+        Fill = new SolidColorBrush(System.Windows.Media.Color.FromArgb(56, 0xDC, 0x26, 0x26)),
+        Stroke = new SolidColorBrush(System.Windows.Media.Color.FromRgb(0xDC, 0x26, 0x26)),
+        StrokeThickness = 1.5,
+        StrokeDashArray = [4, 2],
+        Visibility = Visibility.Collapsed,
+        IsHitTestVisible = false
+    };
+    private bool _isDraggingManual;
+    private System.Windows.Point _dragStart;
+
     private readonly TextBlock _badgeText = new();
     private readonly TextBlock _engineFooter = new();
+    private readonly TextBlock _itemsHeader = new();
     private readonly StackPanel _categoriesPanel = new();
+    private readonly StackPanel _itemsPanel = new();
+    private readonly System.Windows.Controls.TextBox _customKeywordsBox = new();
+    private System.Windows.Controls.Button? _undoManualBtn;
     private readonly Dictionary<RedactionStyle, System.Windows.Controls.Button> _styleButtons = new();
     private readonly StudioPalette _palette;
 
@@ -249,10 +274,10 @@ public sealed class PrivacyRedactWindow : Window
         _palette = StudioTheme.Palette(forceDark);
 
         Title = L10n.Tr("LucidShot · Smart PII Auto-Redact");
-        Width = 940;
-        Height = 640;
-        MinWidth = 780;
-        MinHeight = 520;
+        Width = 960;
+        Height = 660;
+        MinWidth = 800;
+        MinHeight = 540;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         Win32Interop.ApplyDarkTitleBar(this, forceDark);
 
@@ -268,7 +293,7 @@ public sealed class PrivacyRedactWindow : Window
         StudioTheme.ApplyDirection(root);
         root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1) });
-        root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(286) });
+        root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(300) });
 
         // Left stage
         var left = new Grid();
@@ -303,6 +328,40 @@ public sealed class PrivacyRedactWindow : Window
         Grid.SetRow(header, 0);
         left.Children.Add(header);
 
+        // Interactive preview host with drag-to-redact manual boxes
+        var imageHost = new Grid
+        {
+            HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        imageHost.Children.Add(_previewImage);
+        _dragOverlay.Children.Add(_dragRubberBand);
+        _dragOverlay.MouseLeftButtonDown += OnManualDragDown;
+        _dragOverlay.MouseMove += OnManualDragMove;
+        _dragOverlay.MouseLeftButtonUp += OnManualDragUp;
+        imageHost.Children.Add(_dragOverlay);
+
+        var stageGrid = new Grid();
+        stageGrid.Children.Add(imageHost);
+        stageGrid.Children.Add(new Border
+        {
+            Background = p.SurfaceElevated,
+            BorderBrush = p.BorderSubtle,
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(12),
+            Padding = new Thickness(10, 3, 10, 3),
+            HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Bottom,
+            Margin = new Thickness(0, 0, 0, 4),
+            IsHitTestVisible = false,
+            Child = new TextBlock
+            {
+                Text = L10n.Tr("Drag on preview to manually redact any area"),
+                FontSize = 11,
+                Foreground = p.InkSecondary
+            }
+        });
+
         var stage = new Border
         {
             Background = p.SurfaceWell,
@@ -311,16 +370,32 @@ public sealed class PrivacyRedactWindow : Window
             BorderBrush = p.BorderSubtle,
             BorderThickness = new Thickness(1),
             Padding = new Thickness(16),
-            Child = _previewImage
+            Child = stageGrid
         };
         Grid.SetRow(stage, 1);
         left.Children.Add(stage);
 
-        var footer = new StackPanel
+        var footer = new DockPanel { Margin = new Thickness(18, 0, 18, 14) };
+        _undoManualBtn = StudioTheme.SecondaryButton(p, L10n.Tr("Undo Box"), () =>
+        {
+            if (_manualFindings.Count > 0)
+            {
+                var last = _manualFindings[^1];
+                _manualFindings.RemoveAt(_manualFindings.Count - 1);
+                _excludedIds.Remove(last.StableId);
+                RebuildCategoryControls();
+                RebuildItemsList();
+                ReapplyRedaction();
+            }
+        }, compact: true);
+        _undoManualBtn.Visibility = Visibility.Collapsed;
+        DockPanel.SetDock(_undoManualBtn, Dock.Left);
+        footer.Children.Add(_undoManualBtn);
+
+        var actionRow = new StackPanel
         {
             Orientation = System.Windows.Controls.Orientation.Horizontal,
-            HorizontalAlignment = System.Windows.HorizontalAlignment.Right,
-            Margin = new Thickness(18, 0, 18, 14)
+            HorizontalAlignment = System.Windows.HorizontalAlignment.Right
         };
         var pinBtn = StudioTheme.SecondaryButton(p, L10n.Tr("Pin"), () => _onPin(_redacted), compact: true);
         pinBtn.Margin = new Thickness(0, 0, 8, 0);
@@ -332,11 +407,12 @@ public sealed class PrivacyRedactWindow : Window
         savBtn.Margin = new Thickness(0, 0, 8, 0);
         var copyBtn = StudioTheme.PrimaryButton(p, L10n.Tr("Copy Redacted"), () => Win32Interop.CopyRgbaToClipboard(_redacted), compact: true);
 
-        footer.Children.Add(pinBtn);
-        footer.Children.Add(btyBtn);
-        footer.Children.Add(drvBtn);
-        footer.Children.Add(savBtn);
-        footer.Children.Add(copyBtn);
+        actionRow.Children.Add(pinBtn);
+        actionRow.Children.Add(btyBtn);
+        actionRow.Children.Add(drvBtn);
+        actionRow.Children.Add(savBtn);
+        actionRow.Children.Add(copyBtn);
+        footer.Children.Add(actionRow);
         Grid.SetRow(footer, 2);
         left.Children.Add(footer);
 
@@ -389,21 +465,121 @@ public sealed class PrivacyRedactWindow : Window
         }
         UpdateStyleButtons();
 
+        // Custom Keywords / Regex
+        sideStack.Children.Add(new TextBlock
+        {
+            Text = L10n.Tr("Custom Keywords / Regex"),
+            FontSize = 12,
+            FontWeight = FontWeights.SemiBold,
+            Foreground = p.InkSecondary,
+            Margin = new Thickness(0, 12, 0, 4)
+        });
+        var kwRow = new DockPanel { Margin = new Thickness(0, 0, 0, 8) };
+        var applyKwBtn = StudioTheme.SecondaryButton(p, L10n.Tr("Apply"), ApplyCustomKeywords, compact: true);
+        DockPanel.SetDock(applyKwBtn, Dock.Right);
+        kwRow.Children.Add(applyKwBtn);
+        _customKeywordsBox.FontFamily = StudioTheme.MonoFont;
+        _customKeywordsBox.FontSize = 11.5;
+        _customKeywordsBox.Padding = new Thickness(6, 4, 6, 4);
+        _customKeywordsBox.Margin = new Thickness(0, 0, 6, 0);
+        _customKeywordsBox.ToolTip = "acme-corp, /EMP-\\d{4}/";
+        _customKeywordsBox.KeyDown += (_, ke) =>
+        {
+            if (ke.Key == System.Windows.Input.Key.Enter)
+            {
+                ApplyCustomKeywords();
+                ke.Handled = true;
+            }
+        };
+        kwRow.Children.Add(_customKeywordsBox);
+        sideStack.Children.Add(kwRow);
+
         sideStack.Children.Add(new TextBlock
         {
             Text = L10n.Tr("Sensitive Categories"),
             FontSize = 14,
             FontWeight = FontWeights.SemiBold,
             Foreground = p.InkPrimary,
-            Margin = new Thickness(0, 12, 0, 8)
+            Margin = new Thickness(0, 10, 0, 6)
         });
         sideStack.Children.Add(_categoriesPanel);
         RebuildCategoryControls();
+
+        _itemsHeader.FontSize = 12.5;
+        _itemsHeader.FontWeight = FontWeights.SemiBold;
+        _itemsHeader.Foreground = p.InkSecondary;
+        _itemsHeader.Margin = new Thickness(0, 12, 0, 6);
+        _itemsHeader.Visibility = Visibility.Collapsed;
+        sideStack.Children.Add(_itemsHeader);
+        sideStack.Children.Add(_itemsPanel);
 
         right.Children.Add(new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = sideStack });
         Grid.SetColumn(right, 2);
         root.Children.Add(right);
         return root;
+    }
+
+    private void OnManualDragDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if (_previewImage.ActualWidth < 8 || _previewImage.ActualHeight < 8) return;
+        _isDraggingManual = true;
+        _dragStart = e.GetPosition(_dragOverlay);
+        Canvas.SetLeft(_dragRubberBand, _dragStart.X);
+        Canvas.SetTop(_dragRubberBand, _dragStart.Y);
+        _dragRubberBand.Width = 0;
+        _dragRubberBand.Height = 0;
+        _dragRubberBand.Visibility = Visibility.Visible;
+        _dragOverlay.CaptureMouse();
+    }
+
+    private void OnManualDragMove(object sender, System.Windows.Input.MouseEventArgs e)
+    {
+        if (!_isDraggingManual) return;
+        var cur = e.GetPosition(_dragOverlay);
+        double x = Math.Clamp(Math.Min(_dragStart.X, cur.X), 0, _dragOverlay.ActualWidth);
+        double y = Math.Clamp(Math.Min(_dragStart.Y, cur.Y), 0, _dragOverlay.ActualHeight);
+        double x2 = Math.Clamp(Math.Max(_dragStart.X, cur.X), 0, _dragOverlay.ActualWidth);
+        double y2 = Math.Clamp(Math.Max(_dragStart.Y, cur.Y), 0, _dragOverlay.ActualHeight);
+        Canvas.SetLeft(_dragRubberBand, x);
+        Canvas.SetTop(_dragRubberBand, y);
+        _dragRubberBand.Width = Math.Max(0, x2 - x);
+        _dragRubberBand.Height = Math.Max(0, y2 - y);
+    }
+
+    private void OnManualDragUp(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if (!_isDraggingManual) return;
+        _isDraggingManual = false;
+        _dragOverlay.ReleaseMouseCapture();
+        _dragRubberBand.Visibility = Visibility.Collapsed;
+
+        double w = _dragRubberBand.Width;
+        double h = _dragRubberBand.Height;
+        if (w < 6 || h < 6 || _dragOverlay.ActualWidth < 8 || _dragOverlay.ActualHeight < 8) return;
+
+        double nx = Math.Clamp(Canvas.GetLeft(_dragRubberBand) / _dragOverlay.ActualWidth, 0, 1);
+        double ny = Math.Clamp(Canvas.GetTop(_dragRubberBand) / _dragOverlay.ActualHeight, 0, 1);
+        double nw = Math.Clamp(w / _dragOverlay.ActualWidth, 0.005, 1.0 - nx);
+        double nh = Math.Clamp(h / _dragOverlay.ActualHeight, 0.005, 1.0 - ny);
+
+        string label = L10n.Tr("Manual Box #{n}", new Dictionary<string, string> { ["n"] = (_manualFindings.Count + 1).ToString() });
+        _manualFindings.Add(new SensitiveFinding(SensitiveInfoKind.Custom, label, nx, ny, nw, nh));
+        _enabledKinds.Add(SensitiveInfoKind.Custom);
+        _showOriginal = false;
+        RebuildCategoryControls();
+        RebuildItemsList();
+        ReapplyRedaction();
+    }
+
+    private void ApplyCustomKeywords()
+    {
+        var patterns = SensitiveInfoDetector.ParseCustomPatternList(_customKeywordsBox.Text);
+        _allFindings = SensitiveInfoDetector.Detect(_ocrBoxes, patterns);
+        _excludedIds.Clear();
+        _enabledKinds.Add(SensitiveInfoKind.Custom);
+        RebuildCategoryControls();
+        RebuildItemsList();
+        ReapplyRedaction();
     }
 
     private void UpdateStyleButtons()
@@ -416,54 +592,113 @@ public sealed class PrivacyRedactWindow : Window
         }
     }
 
+    private List<SensitiveFinding> AllCombinedFindings() => [.. _allFindings, .. _manualFindings];
+
+    private static string KindDisplayName(SensitiveInfoKind kind) => kind switch
+    {
+        SensitiveInfoKind.ApiKey => L10n.Tr("API Key / Token"),
+        SensitiveInfoKind.JwtToken => L10n.Tr("JWT / Bearer Token"),
+        SensitiveInfoKind.Email => L10n.Tr("Email Address"),
+        SensitiveInfoKind.Phone => L10n.Tr("Phone Number"),
+        SensitiveInfoKind.IpAddress => L10n.Tr("IP Address"),
+        SensitiveInfoKind.BankCard => L10n.Tr("Card Number"),
+        _ => L10n.Tr("Custom / Manual")
+    };
+
     private void RebuildCategoryControls()
     {
         _categoriesPanel.Children.Clear();
+        var combined = AllCombinedFindings();
         foreach (var kind in Enum.GetValues<SensitiveInfoKind>())
         {
-            int count = _allFindings.Count(f => f.Kind == kind);
-            string label = kind switch
-            {
-                SensitiveInfoKind.ApiKey => L10n.Tr("API Key / Token"),
-                SensitiveInfoKind.JwtToken => L10n.Tr("JWT / Bearer Token"),
-                SensitiveInfoKind.Email => L10n.Tr("Email Address"),
-                SensitiveInfoKind.Phone => L10n.Tr("Phone Number"),
-                SensitiveInfoKind.IpAddress => L10n.Tr("IP Address"),
-                _ => L10n.Tr("Card Number")
-            };
+            int count = combined.Count(f => f.Kind == kind);
             var captured = kind;
             var cb = new System.Windows.Controls.CheckBox
             {
-                Content = $"{label}  ({count})",
+                Content = $"{KindDisplayName(kind)}  ({count})",
                 IsChecked = _enabledKinds.Contains(kind),
                 Foreground = _palette.InkPrimary,
                 FontFamily = StudioTheme.UiFont,
                 FontSize = 12,
                 Margin = new Thickness(0, 3, 0, 3)
             };
-            cb.Checked += (_, _) => { _enabledKinds.Add(captured); ReapplyRedaction(); };
-            cb.Unchecked += (_, _) => { _enabledKinds.Remove(captured); ReapplyRedaction(); };
+            cb.Checked += (_, _) => { _enabledKinds.Add(captured); RebuildItemsList(); ReapplyRedaction(); };
+            cb.Unchecked += (_, _) => { _enabledKinds.Remove(captured); RebuildItemsList(); ReapplyRedaction(); };
             _categoriesPanel.Children.Add(cb);
         }
+    }
+
+    private void RebuildItemsList()
+    {
+        _itemsPanel.Children.Clear();
+        var visible = AllCombinedFindings().Where(f => _enabledKinds.Contains(f.Kind)).ToList();
+        if (_undoManualBtn is not null)
+        {
+            _undoManualBtn.Visibility = _manualFindings.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        }
+        if (visible.Count == 0)
+        {
+            _itemsHeader.Visibility = Visibility.Collapsed;
+            return;
+        }
+        int activeCount = visible.Count(f => !_excludedIds.Contains(f.StableId));
+        _itemsHeader.Text = L10n.Tr("Detected Items ({count})", new Dictionary<string, string> { ["count"] = $"{activeCount}/{visible.Count}" });
+        _itemsHeader.Visibility = Visibility.Visible;
+
+        foreach (var f in visible.Take(16))
+        {
+            var id = f.StableId;
+            string preview = f.Kind == SensitiveInfoKind.Custom ? f.MatchedText : MaskText(f.MatchedText);
+            var cb = new System.Windows.Controls.CheckBox
+            {
+                Content = $"{KindDisplayName(f.Kind)} · {preview}",
+                IsChecked = !_excludedIds.Contains(id),
+                Foreground = _palette.InkPrimary,
+                FontFamily = StudioTheme.MonoFont,
+                FontSize = 11,
+                Margin = new Thickness(0, 2, 0, 2)
+            };
+            cb.Checked += (_, _) => { _excludedIds.Remove(id); ReapplyRedaction(); };
+            cb.Unchecked += (_, _) => { _excludedIds.Add(id); ReapplyRedaction(); };
+            _itemsPanel.Children.Add(cb);
+        }
+    }
+
+    private static string MaskText(string text)
+    {
+        var t = text.Trim();
+        if (t.Length <= 6) return new string('•', Math.Max(4, t.Length));
+        return $"{t[..4]}••••{t[^2..]}";
     }
 
     private async Task RunScanAsync()
     {
         var ocr = await WindowsOcrService.RecognizeAsync(_source, AppSettingsStore.Shared);
-        _allFindings = SensitiveInfoDetector.Detect(ocr.Boxes);
+        _ocrBoxes = ocr.Boxes;
+        var patterns = SensitiveInfoDetector.ParseCustomPatternList(_customKeywordsBox.Text);
+        _allFindings = SensitiveInfoDetector.Detect(_ocrBoxes, patterns);
+        _excludedIds.Clear();
         _engineFooter.Text = $"{ocr.EngineNote} · {ocr.ElapsedMs} ms";
         RebuildCategoryControls();
+        RebuildItemsList();
         ReapplyRedaction();
     }
 
     private void ReapplyRedaction()
     {
-        var active = _allFindings.Where(f => _enabledKinds.Contains(f.Kind)).ToList();
+        var active = AllCombinedFindings()
+            .Where(f => _enabledKinds.Contains(f.Kind) && !_excludedIds.Contains(f.StableId))
+            .ToList();
         _redacted = SensitiveInfoDetector.RedactImage(_source, active, _style);
         _previewImage.Source = Win32Interop.RgbaToBitmapSource(_showOriginal ? _source : _redacted);
         _badgeText.Text = active.Count == 0
             ? L10n.Tr("No sensitive data detected")
             : L10n.Tr("{count} sensitive items redacted", new Dictionary<string, string> { ["count"] = active.Count.ToString() });
         _badgeText.Foreground = active.Count == 0 ? _palette.Success : _palette.Danger;
+        var visibleCount = AllCombinedFindings().Count(f => _enabledKinds.Contains(f.Kind));
+        if (visibleCount > 0)
+        {
+            _itemsHeader.Text = L10n.Tr("Detected Items ({count})", new Dictionary<string, string> { ["count"] = $"{active.Count}/{visibleCount}" });
+        }
     }
 }

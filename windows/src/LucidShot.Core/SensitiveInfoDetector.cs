@@ -9,7 +9,8 @@ public enum SensitiveInfoKind
     Email,
     Phone,
     IpAddress,
-    BankCard
+    BankCard,
+    Custom
 }
 
 public enum RedactionStyle
@@ -26,10 +27,20 @@ public sealed record OcrWordBox(string Text, double X, double Y, double Width, d
 
 public sealed record SensitiveMatch(SensitiveInfoKind Kind, string MatchedText, int StartIndex, int Length);
 
-public sealed record SensitiveFinding(SensitiveInfoKind Kind, string MatchedText, double X, double Y, double Width, double Height);
+public sealed record SensitiveFinding(
+    SensitiveInfoKind Kind,
+    string MatchedText,
+    double X,
+    double Y,
+    double Width,
+    double Height,
+    string? Id = null)
+{
+    public string StableId { get; } = string.IsNullOrEmpty(Id) ? Guid.NewGuid().ToString("N") : Id;
+}
 
 /// <summary>
-/// 100% offline PII & Secret detector for screenshots (API keys, JWTs, emails, phones, IPs, Luhn cards)
+/// 100% offline PII & Secret detector for screenshots (API keys, JWTs, emails, phones, IPs, Luhn cards, plus custom keywords/regex)
 /// plus direct RGBA mosaic / blur / solid-bar pixel redactor.
 /// </summary>
 public static class SensitiveInfoDetector
@@ -46,7 +57,39 @@ public static class SensitiveInfoDetector
         new(SensitiveInfoKind.Phone, new Regex(@"(?<!\d)(?:\+?\d{1,3}[\s\-.]?)?(?:\(\d{3}\)|\d{3})[\s\-.]\d{3}[\s\-.]\d{4}(?!\d)|(?<!\d)(?:\+?86[\s\-]?)?1[3-9]\d[\s\-]?\d{4}[\s\-]?\d{4}(?!\d)", RegexOptions.Compiled))
     ];
 
-    public static IReadOnlyList<SensitiveMatch> DetectMatches(string text)
+    public static IReadOnlyList<string> ParseCustomPatternList(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return Array.Empty<string>();
+        return raw.Split([',', ';', '\n', '\r'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+    }
+
+    private static List<Regex> CompileCustomPatterns(IReadOnlyList<string>? customPatterns)
+    {
+        var list = new List<Regex>();
+        if (customPatterns is null || customPatterns.Count == 0) return list;
+        foreach (var raw in customPatterns)
+        {
+            var trimmed = raw.Trim();
+            if (string.IsNullOrEmpty(trimmed)) continue;
+            if (trimmed.Length >= 3 && trimmed.StartsWith('/') && trimmed.EndsWith('/'))
+            {
+                var inner = trimmed[1..^1];
+                try
+                {
+                    list.Add(new Regex(inner, RegexOptions.IgnoreCase, TimeSpan.FromMilliseconds(250)));
+                    continue;
+                }
+                catch
+                {
+                    // Fall back to escaped literal if invalid regex
+                }
+            }
+            list.Add(new Regex(Regex.Escape(trimmed), RegexOptions.IgnoreCase, TimeSpan.FromMilliseconds(250)));
+        }
+        return list;
+    }
+
+    public static IReadOnlyList<SensitiveMatch> DetectMatches(string text, IReadOnlyList<string>? customPatterns = null)
     {
         if (string.IsNullOrEmpty(text)) return Array.Empty<SensitiveMatch>();
         var raw = new List<SensitiveMatch>();
@@ -59,6 +102,23 @@ public static class SensitiveInfoDetector
                 if (rule.Validator is not null && !rule.Validator(trimmed)) continue;
                 raw.Add(new SensitiveMatch(rule.Kind, trimmed, m.Index, m.Length));
             }
+        }
+
+        foreach (var re in CompileCustomPatterns(customPatterns))
+        {
+            try
+            {
+                foreach (Match m in re.Matches(text))
+                {
+                    if (m.Length <= 0) continue;
+                    var trimmed = m.Value.Trim();
+                    if (!string.IsNullOrEmpty(trimmed))
+                    {
+                        raw.Add(new SensitiveMatch(SensitiveInfoKind.Custom, trimmed, m.Index, m.Length));
+                    }
+                }
+            }
+            catch { }
         }
 
         raw.Sort((a, b) =>
@@ -78,12 +138,12 @@ public static class SensitiveInfoDetector
         return result;
     }
 
-    public static IReadOnlyList<SensitiveFinding> Detect(IReadOnlyList<OcrWordBox> spans)
+    public static IReadOnlyList<SensitiveFinding> Detect(IReadOnlyList<OcrWordBox> spans, IReadOnlyList<string>? customPatterns = null)
     {
         var findings = new List<SensitiveFinding>();
         foreach (var span in spans)
         {
-            var matches = DetectMatches(span.Text);
+            var matches = DetectMatches(span.Text, customPatterns);
             if (matches.Count == 0) continue;
             int total = Math.Max(1, span.Text.Length);
             foreach (var m in matches)

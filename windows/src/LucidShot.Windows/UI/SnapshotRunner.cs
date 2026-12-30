@@ -27,7 +27,7 @@ public static class SnapshotRunner
 
         // 2. Beautify Studio wrapping the real rendered Windows Settings screenshot
         var settingsShot = LoadPngRgba(Path.Combine(outDir, "windows-settings-light.png")) ?? RgbaImage.CreateSolid(900, 600, 245, 247, 251);
-        var beautifyWin = new BeautifyWindow(settingsShot, _ => { }, _ => { }, _ => { }, forceDark: false);
+        var beautifyWin = new BeautifyWindow(settingsShot, _ => { }, _ => { }, _ => { }, forceDark: false, initialWatermark: "LucidShot · v1.3");
         RenderWindowContent(beautifyWin, 960, 660, Path.Combine(outDir, "windows-beautify-studio.png"));
 
         // 3. Auto-Zoom Recording Studio

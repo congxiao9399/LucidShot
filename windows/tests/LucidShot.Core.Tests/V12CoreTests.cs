@@ -99,9 +99,29 @@ public sealed class V12CoreTests
     [Fact]
     public void UpdateChecker_ComparesSemverCorrectly()
     {
-        Assert.True(UpdateChecker.CompareVersions("1.2.0", "1.1.0") > 0);
+        Assert.True(UpdateChecker.CompareVersions("1.3.0", "1.2.0") > 0);
         Assert.True(UpdateChecker.CompareVersions("v1.12.0", "v1.2.9") > 0);
-        Assert.Equal(0, UpdateChecker.CompareVersions("v1.2.0", "1.2.0"));
+        Assert.Equal(0, UpdateChecker.CompareVersions("v1.3.0", "1.3.0"));
         Assert.True(UpdateChecker.CompareVersions("1.0.8", "1.1.0") < 0);
+    }
+
+    [Fact]
+    public void SensitiveInfoDetector_MatchesCustomKeywordsAndRegexPatterns()
+    {
+        var patterns = SensitiveInfoDetector.ParseCustomPatternList("acme-secret, /EMP-\\d{4}/");
+        var spans = new[] { new OcrWordBox("Owner acme-secret badge EMP-9021 ok", 0.05, 0.2, 0.9, 0.1) };
+        var findings = SensitiveInfoDetector.Detect(spans, patterns);
+
+        Assert.Equal(2, findings.Count);
+        Assert.All(findings, f =>
+        {
+            Assert.Equal(SensitiveInfoKind.Custom, f.Kind);
+            Assert.False(string.IsNullOrEmpty(f.StableId));
+        });
+        Assert.Contains(findings, f => f.MatchedText == "acme-secret");
+        Assert.Contains(findings, f => f.MatchedText == "EMP-9021");
+
+        var opts = new BeautifyOptions(WatermarkText: "@lucidshot · v1.3");
+        Assert.Equal("@lucidshot · v1.3", opts.WatermarkText);
     }
 }

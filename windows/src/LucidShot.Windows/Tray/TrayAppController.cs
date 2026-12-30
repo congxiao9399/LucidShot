@@ -147,7 +147,7 @@ public sealed class TrayAppController : IDisposable
         try
         {
             var ver = Assembly.GetExecutingAssembly().GetName().Version;
-            var current = ver is not null ? $"{ver.Major}.{ver.Minor}.{ver.Build}" : "1.2.0";
+            var current = ver is not null ? $"{ver.Major}.{ver.Minor}.{ver.Build}" : "1.3.0";
             var res = await UpdateChecker.CheckLatestAsync(current);
             if (res.IsUpdateAvailable)
             {
@@ -264,8 +264,23 @@ public sealed class TrayAppController : IDisposable
 
     private async Task RunScrollCaptureAsync(Rectangle region, RgbaImage initial)
     {
-        _trayIcon.ShowBalloonTip(1800, "LucidShot", L10n.Tr("Scrolling Capture") + "…", WinForms.ToolTipIcon.Info);
-        var stitched = await ScrollCaptureService.CaptureScrollingAsync(region, initial);
+        using var cts = new CancellationTokenSource();
+        var hud = new ScrollCaptureHudWindow(() => cts.Cancel());
+        hud.Show();
+        RgbaImage stitched;
+        try
+        {
+            stitched = await ScrollCaptureService.CaptureScrollingAsync(
+                region,
+                initial,
+                maxSteps: 18,
+                onProgress: count => hud.UpdateFrameCount(count),
+                ct: cts.Token);
+        }
+        finally
+        {
+            hud.Close();
+        }
         Win32Interop.CopyRgbaToClipboard(stitched);
         HistoryStore.Shared.AddCapture(stitched.ToPngBytes(), stitched.Width, stitched.Height, L10n.Tr("Scroll"));
         ShowPin(stitched);

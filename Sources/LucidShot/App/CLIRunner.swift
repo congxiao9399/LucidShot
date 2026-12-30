@@ -11,7 +11,7 @@ import LucidShotCore
 @MainActor
 enum CLIRunner {
     static let currentAppVersion: String = {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.2.0"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.3.0"
     }()
 
     static func runAndExitIfCLIRequest() {
@@ -48,14 +48,15 @@ enum CLIRunner {
         LucidShot \(currentAppVersion) — Native macOS Visual Capture, OCR, Auto-Zoom & PII Privacy Studio
 
         USAGE:
-          LucidShot                                       Launch menu bar app
-          LucidShot --version                             Print version
-          LucidShot --help                                Show this help message
-          LucidShot redact <in.png> <out.png> [options]   Offline auto-redact API keys, emails, phones, IPs & cards
-          LucidShot capture [options]                     Interactive capture for Raycast / Alfred / scripts
+          lucidshot                                       Launch menu bar app
+          lucidshot --version                             Print version
+          lucidshot --help                                Show this help message
+          lucidshot redact <in.png> <out.png> [options]   Offline auto-redact API keys, emails, phones, IPs & cards
+          lucidshot capture [options]                     Interactive capture for Raycast / Alfred / scripts
 
         OPTIONS (redact):
           --style <mosaic|blur|solid>   Redaction style (default: mosaic)
+          --custom <kw1,/regex/>        Comma-separated custom keywords or /regex/ patterns
 
         OPTIONS (capture):
           --output <path.png>           Save captured image directly to PNG and print path
@@ -76,10 +77,17 @@ enum CLIRunner {
         return .mosaic
     }
 
+    private static func parseCustomPatterns(from args: [String]) -> [String] {
+        if let idx = args.firstIndex(of: "--custom"), idx + 1 < args.count {
+            return SensitiveInfoDetector.parseCustomPatternList(args[idx + 1])
+        }
+        return []
+    }
+
     private static func runRedactCLI(args: [String]) {
         let positional = args.enumerated().compactMap { idx, val -> String? in
             if val.hasPrefix("--") { return nil }
-            if idx > 0 && args[idx - 1] == "--style" { return nil }
+            if idx > 0 && (args[idx - 1] == "--style" || args[idx - 1] == "--custom") { return nil }
             return val
         }
         guard positional.count >= 2 else {
@@ -89,13 +97,19 @@ enum CLIRunner {
         let inURL = URL(fileURLWithPath: positional[0])
         let outURL = URL(fileURLWithPath: positional[1])
         let style = parseStyle(from: args)
+        let customPatterns = parseCustomPatterns(from: args)
 
         let app = NSApplication.shared
         app.setActivationPolicy(.prohibited)
 
         Task { @MainActor in
             do {
-                let count = try await PrivacyRedactService.redactFile(inputURL: inURL, outputURL: outURL, style: style)
+                let count = try await PrivacyRedactService.redactFile(
+                    inputURL: inURL,
+                    outputURL: outURL,
+                    style: style,
+                    customPatterns: customPatterns
+                )
                 print("Redacted \(count) sensitive item(s) -> \(outURL.path)")
                 Darwin.exit(0)
             } catch {

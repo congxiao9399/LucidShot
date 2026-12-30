@@ -611,11 +611,11 @@ struct SettingsRootView: View {
                 .padding(.vertical, 12)
 
                 rowDivider
-                shortcutRow(label: L10n.tr("Post-Selection Action Keys"), detail: L10n.tr("Circle / Pin / Beautify / Scroll / GIF / Record / OCR / Table / Translate / AI / Drive"), key: "X · P · U · W · I · Y · O · E · L · A · G")
+                shortcutRow(label: L10n.tr("Post-Selection Action Keys"), detail: L10n.tr("Circle / Pin / Beautify / Redact / Scroll / GIF / Record / OCR / Table / Translate / AI / Drive"), key: "X · P · U · Z · W · I · Y · O · E · L · A · G")
                 rowDivider
                 shortcutRow(label: L10n.tr("Global Auto-Zoom Recording"), detail: L10n.tr("Start HD MP4 auto-zoom recording immediately (with optional TTS voiceover)"), key: "⌥⇧R")
                 rowDivider
-                shortcutRow(label: L10n.tr("Annotation & Sticker Keys"), detail: L10n.tr("Select / Rect / Circle / 5 Arrows / Brush / Highlighter / Steps / Text / 170+ Stickers / Blur"), key: "D · R · C · V · B · H · N · T · K · F")
+                shortcutRow(label: L10n.tr("Annotation & Sticker Keys"), detail: L10n.tr("Select / Rect / Circle / 5 Arrows / Brush / Highlighter / Steps / Text / 170+ Stickers / Mosaic / Blur"), key: "D · R · C · V · B · H · N · T · K · M · F")
                 rowDivider
                 shortcutRow(label: L10n.tr("Pin & Region Extras"), detail: L10n.tr("Press Q to reuse last region · Scroll to pick depth · Press M to dock dot / X click-through"), key: L10n.tr("Tile & Edge-Dock Supported"))
             }
@@ -657,7 +657,7 @@ struct SettingsRootView: View {
                             Text(L10n.tr("Appearance Theme"))
                                 .font(StudioTheme.fontBodyMedium)
                                 .foregroundStyle(StudioTheme.inkPrimary)
-                            Text(L10n.tr("Choose Light Frost, Obsidian Dark, or follow macOS appearance"))
+                            Text(L10n.tr("Choose Light Frost, Obsidian Dark, or follow system appearance"))
                                 .font(StudioTheme.fontCaption)
                                 .foregroundStyle(StudioTheme.inkSecondary)
                         }

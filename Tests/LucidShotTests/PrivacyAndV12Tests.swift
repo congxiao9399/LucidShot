@@ -102,4 +102,24 @@ struct PrivacyAndV12Tests {
         let size = (attrs[.size] as? Int64) ?? 0
         #expect(size > 5_000)
     }
+
+    @Test("SensitiveInfoDetector supports custom keywords and /regex/ patterns")
+    func customKeywordAndRegexDetection() {
+        let patterns = SensitiveInfoDetector.parseCustomPatternList("acme-internal, /EMP-\\d{4}/")
+        let sample = "Project acme-internal owner EMP-4821 release v1.3.0"
+        let matches = SensitiveInfoDetector.detectMatches(in: sample, customPatterns: patterns)
+        #expect(matches.count == 2)
+        #expect(matches.allSatisfy { $0.kind == .custom })
+        #expect(matches.contains { $0.matchedText == "acme-internal" })
+        #expect(matches.contains { $0.matchedText == "EMP-4821" })
+    }
+
+    @Test("BeautifyCore renders optional corner watermark without changing canvas geometry")
+    func beautifyCornerWatermark() throws {
+        let src = try makeSolidImage(width: 480, height: 280)
+        let plain = try #require(BeautifyCore.render(cgImage: src, options: BeautifyOptions(background: .obsidianSlate, watermarkText: "")))
+        let marked = try #require(BeautifyCore.render(cgImage: src, options: BeautifyOptions(background: .obsidianSlate, watermarkText: "@lucidshot · v1.3")))
+        #expect(plain.width == marked.width)
+        #expect(plain.height == marked.height)
+    }
 }

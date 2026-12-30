@@ -1,5 +1,6 @@
 import Foundation
 import CoreGraphics
+import CoreText
 
 public struct SRGBColorComponents: Sendable, Equatable {
     public let red: CGFloat
@@ -130,6 +131,7 @@ public struct BeautifyOptions: Sendable, Equatable {
     public var shadowStrength: CGFloat
     public var aspect: BeautifyAspectPreset
     public var showMacWindowBar: Bool
+    public var watermarkText: String
 
     public init(
         background: BeautifyBackgroundPreset = .glacierFrost,
@@ -137,7 +139,8 @@ public struct BeautifyOptions: Sendable, Equatable {
         cornerRadius: CGFloat = 14,
         shadowStrength: CGFloat = 0.65,
         aspect: BeautifyAspectPreset = .auto,
-        showMacWindowBar: Bool = false
+        showMacWindowBar: Bool = false,
+        watermarkText: String = ""
     ) {
         self.background = background
         self.padding = padding
@@ -145,6 +148,7 @@ public struct BeautifyOptions: Sendable, Equatable {
         self.shadowStrength = shadowStrength
         self.aspect = aspect
         self.showMacWindowBar = showMacWindowBar
+        self.watermarkText = watermarkText
     }
 }
 
@@ -301,6 +305,66 @@ public enum BeautifyCore {
         ctx.strokePath()
         ctx.restoreGState()
 
+        // 6. 可选右下角品牌/个人签名水印（纯 CoreText，完整支持多语言 Unicode）
+        let trimmedMark = options.watermarkText.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !trimmedMark.isEmpty {
+            drawCornerWatermark(
+                in: ctx,
+                text: trimmedMark,
+                canvasSize: CGSize(width: canvasW, height: canvasH),
+                scale: scale,
+                preset: options.background
+            )
+        }
+
         return ctx.makeImage()
+    }
+
+    private static func drawCornerWatermark(
+        in ctx: CGContext,
+        text: String,
+        canvasSize: CGSize,
+        scale: CGFloat,
+        preset: BeautifyBackgroundPreset
+    ) {
+        let fontSize = max(11.0 * scale, min(18.0 * scale, canvasSize.height * 0.024))
+        let font = CTFontCreateUIFontForLanguage(.system, fontSize, nil)
+            ?? CTFontCreateWithName("HelveticaNeue-Medium" as CFString, fontSize, nil)
+        let isDarkBackdrop = (preset == .obsidianSlate || preset == .cobaltAurora)
+        let inkColor = isDarkBackdrop
+            ? CGColor(srgbRed: 1, green: 1, blue: 1, alpha: 0.78)
+            : CGColor(srgbRed: 0.06, green: 0.09, blue: 0.16, alpha: 0.62)
+
+        let attrs: [CFString: Any] = [
+            kCTFontAttributeName: font,
+            kCTForegroundColorAttributeName: inkColor
+        ]
+        guard let attrStr = CFAttributedStringCreate(kCFAllocatorDefault, text as CFString, attrs as CFDictionary) else {
+            return
+        }
+        let line = CTLineCreateWithAttributedString(attrStr)
+        var ascent: CGFloat = 0
+        var descent: CGFloat = 0
+        var leading: CGFloat = 0
+        let textW = CGFloat(CTLineGetTypographicBounds(line, &ascent, &descent, &leading))
+        guard textW > 0 else { return }
+
+        let marginX = max(16 * scale, min(32 * scale, canvasSize.width * 0.028))
+        let marginY = max(12 * scale, min(24 * scale, canvasSize.height * 0.024))
+        let drawX = max(marginX, canvasSize.width - marginX - textW)
+        let drawY = marginY + descent
+
+        ctx.saveGState()
+        ctx.textMatrix = .identity
+        ctx.setShadow(
+            offset: CGSize(width: 0, height: -1 * scale),
+            blur: 3 * scale,
+            color: isDarkBackdrop
+                ? CGColor(srgbRed: 0, green: 0, blue: 0, alpha: 0.35)
+                : CGColor(srgbRed: 1, green: 1, blue: 1, alpha: 0.55)
+        )
+        ctx.textPosition = CGPoint(x: drawX, y: drawY)
+        CTLineDraw(line, ctx)
+        ctx.restoreGState()
     }
 }

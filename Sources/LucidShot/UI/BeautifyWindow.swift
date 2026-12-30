@@ -52,6 +52,7 @@ final class BeautifyViewModel: ObservableObject {
     @Published var shadowStrength: Double = 0.65 { didSet { refreshPreviewAsync() } }
     @Published var aspect: BeautifyAspectPreset = .auto { didSet { refreshPreviewAsync() } }
     @Published var showMacWindowBar: Bool = false { didSet { refreshPreviewAsync() } }
+    @Published var watermarkText: String = "" { didSet { refreshPreviewAsync() } }
 
     @Published var renderedImage: NSImage?
     @Published var copied: Bool = false
@@ -99,7 +100,8 @@ final class BeautifyViewModel: ObservableObject {
             cornerRadius: CGFloat(cornerRadius),
             shadowStrength: CGFloat(shadowStrength),
             aspect: aspect,
-            showMacWindowBar: showMacWindowBar
+            showMacWindowBar: showMacWindowBar,
+            watermarkText: watermarkText
         )
     }
 
@@ -242,6 +244,16 @@ struct BeautifyStudioView: View {
                                 .tint(StudioTheme.accent)
                         }
                         .padding(.vertical, 2)
+
+                        // 可选右下角签名水印
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text(L10n.tr("Corner Watermark"))
+                                .font(StudioTheme.fontCaptionMedium)
+                                .foregroundStyle(StudioTheme.inkSecondary)
+                            TextField(L10n.tr("Optional signature (e.g. @yourhandle)"), text: $model.watermarkText)
+                                .textFieldStyle(.roundedBorder)
+                                .font(StudioTheme.fontCaption)
+                        }
                     }
                     .padding(.horizontal, 18)
                     .padding(.bottom, 14)

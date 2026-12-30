@@ -4,18 +4,20 @@ import LucidShotCore
 
 struct PrivacyRedactionScanResult: Sendable {
     let allFindings: [SensitiveFinding]
+    let spans: [OCRTextSpan]
     let durationMs: Int
     let ocrBlocksCount: Int
 }
 
 final class PrivacyRedactService {
-    /// Run 100% offline Apple Vision OCR + regex/Luhn sensitive data detection.
-    static func scan(image: NSImage) async throws -> PrivacyRedactionScanResult {
+    /// Run 100% offline Apple Vision OCR + regex/Luhn + custom keyword sensitive data detection.
+    static func scan(image: NSImage, customPatterns: [String] = []) async throws -> PrivacyRedactionScanResult {
         let ocr = try await OCRService.recognize(image: image)
         let spans = ocr.blocks.map { OCRTextSpan(text: $0.text, boundingBox: $0.boundingBox) }
-        let findings = SensitiveInfoDetector.detect(in: spans)
+        let findings = SensitiveInfoDetector.detect(in: spans, customPatterns: customPatterns)
         return PrivacyRedactionScanResult(
             allFindings: findings,
+            spans: spans,
             durationMs: ocr.durationMs,
             ocrBlocksCount: ocr.blocks.count
         )
@@ -46,12 +48,13 @@ final class PrivacyRedactService {
     static func redactFile(
         inputURL: URL,
         outputURL: URL,
-        style: RedactionStyle = .mosaic
+        style: RedactionStyle = .mosaic,
+        customPatterns: [String] = []
     ) async throws -> Int {
         guard let image = NSImage(contentsOf: inputURL) else {
             throw OCRError.invalidImage
         }
-        let scan = try await scan(image: image)
+        let scan = try await scan(image: image, customPatterns: customPatterns)
         let resultImage = renderRedacted(image: image, findings: scan.allFindings, style: style)
         guard let cg = ScreenCaptureService.cgImage(from: resultImage) else {
             throw OCRError.invalidImage

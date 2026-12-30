@@ -10,6 +10,7 @@ cask "lucidshot" do
   depends_on macos: ">= :sonoma"
 
   app "LucidShot.app"
+  binary "#{appdir}/LucidShot.app/Contents/MacOS/LucidShot", target: "lucidshot"
 
   postflight do
     system_command "/usr/bin/xattr",

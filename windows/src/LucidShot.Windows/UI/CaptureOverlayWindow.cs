@@ -34,6 +34,7 @@ public sealed record CaptureCompletion(
 public sealed class CaptureOverlayWindow : Window
 {
     private readonly Rectangle _virtualBounds;
+    private readonly double _dpiScale;
     private readonly RgbaImage _frozenRgba;
     private readonly BitmapSource _frozenBitmap;
     private readonly List<Win32Rect> _windowRects;
@@ -74,26 +75,32 @@ public sealed class CaptureOverlayWindow : Window
     {
         _onComplete = onComplete;
         _virtualBounds = Win32Interop.GetVirtualScreenBounds();
+        _dpiScale = Win32Interop.GetSystemDpiScale();
         _frozenRgba = Win32Interop.CaptureScreenRegion(_virtualBounds);
         _frozenBitmap = Win32Interop.RgbaToBitmapSource(_frozenRgba);
         _windowRects = Win32Interop.EnumerateVisibleWindows(IntPtr.Zero);
+
+        double dipLeft = _virtualBounds.Left / _dpiScale;
+        double dipTop = _virtualBounds.Top / _dpiScale;
+        double dipWidth = Math.Max(1.0, _virtualBounds.Width / _dpiScale);
+        double dipHeight = Math.Max(1.0, _virtualBounds.Height / _dpiScale);
 
         WindowStyle = WindowStyle.None;
         ResizeMode = ResizeMode.NoResize;
         AllowsTransparency = false;
         Topmost = true;
         ShowInTaskbar = false;
-        Left = _virtualBounds.Left;
-        Top = _virtualBounds.Top;
-        Width = _virtualBounds.Width;
-        Height = _virtualBounds.Height;
+        Left = dipLeft;
+        Top = dipTop;
+        Width = dipWidth;
+        Height = dipHeight;
         Cursor = System.Windows.Input.Cursors.Cross;
 
         var bgImage = new System.Windows.Controls.Image
         {
             Source = _frozenBitmap,
-            Width = _virtualBounds.Width,
-            Height = _virtualBounds.Height,
+            Width = dipWidth,
+            Height = dipHeight,
             Stretch = Stretch.Fill
         };
         _rootCanvas.Children.Add(bgImage);
@@ -334,16 +341,16 @@ public sealed class CaptureOverlayWindow : Window
 
         if (!_hasSelection && _snapEnabled)
         {
-            int sx = _virtualBounds.Left + (int)pt.X;
-            int sy = _virtualBounds.Top + (int)pt.Y;
+            int sx = _virtualBounds.Left + (int)Math.Round(pt.X * _dpiScale);
+            int sy = _virtualBounds.Top + (int)Math.Round(pt.Y * _dpiScale);
             var hit = _windowRects.FirstOrDefault(w => sx >= w.Left && sx <= w.Right && sy >= w.Top && sy <= w.Bottom);
             if (hit.Width > 0 && hit.Height > 0)
             {
-                var local = new Rect(
-                    Math.Clamp(hit.Left - _virtualBounds.Left, 0, Width),
-                    Math.Clamp(hit.Top - _virtualBounds.Top, 0, Height),
-                    Math.Min(hit.Width, Width),
-                    Math.Min(hit.Height, Height));
+                double lx = Math.Clamp((hit.Left - _virtualBounds.Left) / _dpiScale, 0, Width);
+                double ly = Math.Clamp((hit.Top - _virtualBounds.Top) / _dpiScale, 0, Height);
+                double lw = Math.Min(hit.Width / _dpiScale, Width - lx);
+                double lh = Math.Min(hit.Height / _dpiScale, Height - ly);
+                var local = new Rect(lx, ly, Math.Max(1, lw), Math.Max(1, lh));
                 ApplySelectionRect(local, showToolbar: false);
             }
         }
@@ -403,10 +410,10 @@ public sealed class CaptureOverlayWindow : Window
 
     private System.Windows.Controls.Image? BuildRedactedPatchImage(Rect box, bool isBlur)
     {
-        int x0 = Math.Clamp((int)Math.Round(box.X), 0, Math.Max(0, _frozenRgba.Width - 2));
-        int y0 = Math.Clamp((int)Math.Round(box.Y), 0, Math.Max(0, _frozenRgba.Height - 2));
-        int w = Math.Clamp((int)Math.Round(box.Width), 2, _frozenRgba.Width - x0);
-        int h = Math.Clamp((int)Math.Round(box.Height), 2, _frozenRgba.Height - y0);
+        int x0 = Math.Clamp((int)Math.Round(box.X * _dpiScale), 0, Math.Max(0, _frozenRgba.Width - 2));
+        int y0 = Math.Clamp((int)Math.Round(box.Y * _dpiScale), 0, Math.Max(0, _frozenRgba.Height - 2));
+        int w = Math.Clamp((int)Math.Round(box.Width * _dpiScale), 2, _frozenRgba.Width - x0);
+        int h = Math.Clamp((int)Math.Round(box.Height * _dpiScale), 2, _frozenRgba.Height - y0);
         if (w < 4 || h < 4) return null;
 
         var patch = new RgbaImage(w, h);
@@ -417,11 +424,11 @@ public sealed class CaptureOverlayWindow : Window
 
         if (isBlur)
         {
-            SensitiveInfoDetector.ApplyBoxBlur(patch, 0, 0, w, h, radius: 9);
+            SensitiveInfoDetector.ApplyBoxBlur(patch, 0, 0, w, h, radius: (int)Math.Round(9 * _dpiScale));
         }
         else
         {
-            int block = Math.Clamp(Math.Min(w, h) / 4, 8, 16);
+            int block = Math.Clamp((int)Math.Round(Math.Min(w, h) / 4.0), (int)Math.Round(8 * _dpiScale), (int)Math.Round(18 * _dpiScale));
             for (int by = 0; by < h; by += block)
             {
                 int bh = Math.Min(block, h - by);
@@ -648,17 +655,14 @@ public sealed class CaptureOverlayWindow : Window
                 break;
 
             case WinAnnotationTool.Arrow:
-                var line = new Line
+                var arrowPath = new System.Windows.Shapes.Path
                 {
-                    X1 = pt.X, Y1 = pt.Y, X2 = pt.X, Y2 = pt.Y,
-                    Stroke = brush,
-                    StrokeThickness = 4,
-                    StrokeStartLineCap = PenLineCap.Round,
-                    StrokeEndLineCap = PenLineCap.Triangle
+                    Fill = brush,
+                    Data = BuildVectorArrowGeometry(pt, pt)
                 };
-                _annotationLayer.Children.Add(line);
-                _annotations.Push(line);
-                _activeElement = line;
+                _annotationLayer.Children.Add(arrowPath);
+                _annotations.Push(arrowPath);
+                _activeElement = arrowPath;
                 break;
 
             case WinAnnotationTool.Brush:
@@ -679,6 +683,45 @@ public sealed class CaptureOverlayWindow : Window
                 _activePolyline = poly;
                 break;
         }
+    }
+
+    private static Geometry BuildVectorArrowGeometry(Point start, Point end)
+    {
+        double dx = end.X - start.X;
+        double dy = end.Y - start.Y;
+        double len = Math.Sqrt(dx * dx + dy * dy);
+        if (len < 3.0) return Geometry.Empty;
+
+        double ux = dx / len;
+        double uy = dy / len;
+        double px = -uy;
+        double py = ux;
+
+        double headLen = Math.Clamp(len * 0.24, 14.0, 28.0);
+        double headHalfW = headLen * 0.42;
+        double shaftTailHalfW = 1.8;
+        double shaftHeadHalfW = Math.Min(3.4, headHalfW * 0.44);
+        double notchDist = headLen * 0.80;
+
+        Point neck = new(end.X - ux * notchDist, end.Y - uy * notchDist);
+        Point headBase = new(end.X - ux * headLen, end.Y - uy * headLen);
+
+        var fig = new PathFigure
+        {
+            StartPoint = new Point(start.X + px * shaftTailHalfW, start.Y + py * shaftTailHalfW),
+            IsClosed = true,
+            IsFilled = true
+        };
+        fig.Segments.Add(new LineSegment(new Point(neck.X + px * shaftHeadHalfW, neck.Y + py * shaftHeadHalfW), true));
+        fig.Segments.Add(new LineSegment(new Point(headBase.X + px * headHalfW, headBase.Y + py * headHalfW), true));
+        fig.Segments.Add(new LineSegment(end, true));
+        fig.Segments.Add(new LineSegment(new Point(headBase.X - px * headHalfW, headBase.Y - py * headHalfW), true));
+        fig.Segments.Add(new LineSegment(new Point(neck.X - px * shaftHeadHalfW, neck.Y - py * shaftHeadHalfW), true));
+        fig.Segments.Add(new LineSegment(new Point(start.X - px * shaftTailHalfW, start.Y - py * shaftTailHalfW), true));
+
+        var geom = new PathGeometry();
+        geom.Figures.Add(fig);
+        return geom;
     }
 
     private void CommitPendingTextEditor()
@@ -718,20 +761,40 @@ public sealed class CaptureOverlayWindow : Window
 
     private void UpdateAnnotation(Point pt)
     {
+        bool shift = (Keyboard.Modifiers & ModifierKeys.Shift) != 0;
+
         if (_activePolyline is not null)
         {
             _activePolyline.Points.Add(pt);
             return;
         }
-        if (_activeElement is Line line)
+        if (_activeElement is System.Windows.Shapes.Path arrowPath && _activeTool == WinAnnotationTool.Arrow)
         {
-            line.X2 = pt.X;
-            line.Y2 = pt.Y;
+            var end = pt;
+            if (shift)
+            {
+                double dx = pt.X - _annoStart.X;
+                double dy = pt.Y - _annoStart.Y;
+                double dist = Math.Sqrt(dx * dx + dy * dy);
+                double snappedAngle = Math.Round(Math.Atan2(dy, dx) / (Math.PI / 4.0)) * (Math.PI / 4.0);
+                end = new Point(_annoStart.X + Math.Cos(snappedAngle) * dist, _annoStart.Y + Math.Sin(snappedAngle) * dist);
+            }
+            arrowPath.Data = BuildVectorArrowGeometry(_annoStart, end);
             return;
         }
         if (_activeElement is FrameworkElement fe)
         {
-            var r = MakeNormalizedRect(_annoStart, pt);
+            var end = pt;
+            if (shift && (_activeTool == WinAnnotationTool.Rect || _activeTool == WinAnnotationTool.Ellipse))
+            {
+                double dx = pt.X - _annoStart.X;
+                double dy = pt.Y - _annoStart.Y;
+                double side = Math.Max(Math.Abs(dx), Math.Abs(dy));
+                end = new Point(
+                    _annoStart.X + (dx >= 0 ? side : -side),
+                    _annoStart.Y + (dy >= 0 ? side : -side));
+            }
+            var r = MakeNormalizedRect(_annoStart, end);
             Canvas.SetLeft(fe, r.X);
             Canvas.SetTop(fe, r.Y);
             fe.Width = r.Width;
@@ -771,7 +834,9 @@ public sealed class CaptureOverlayWindow : Window
         }
 
         string shapeTag = _isCircleSelection ? " · ◯" : "";
-        _dimLabel.Text = $"{(int)r.Width} × {(int)r.Height} px{shapeTag}";
+        int physW = Math.Max(1, (int)Math.Round(r.Width * _dpiScale));
+        int physH = Math.Max(1, (int)Math.Round(r.Height * _dpiScale));
+        _dimLabel.Text = $"{physW} × {physH} px{shapeTag}";
         Canvas.SetLeft(_dimBadge, r.X);
         Canvas.SetTop(_dimBadge, Math.Max(6, r.Y - 28));
         _dimBadge.Visibility = Visibility.Visible;
@@ -807,8 +872,8 @@ public sealed class CaptureOverlayWindow : Window
     private void UpdateMagnifier(Point pt)
     {
         if (_magnifierBox.Visibility != Visibility.Visible) return;
-        int px = Math.Clamp((int)pt.X, 0, _frozenRgba.Width - 1);
-        int py = Math.Clamp((int)pt.Y, 0, _frozenRgba.Height - 1);
+        int px = Math.Clamp((int)Math.Round(pt.X * _dpiScale), 0, _frozenRgba.Width - 1);
+        int py = Math.Clamp((int)Math.Round(pt.Y * _dpiScale), 0, _frozenRgba.Height - 1);
         int idx = (py * _frozenRgba.Width + px) * 4;
         byte r = _frozenRgba.Pixels[idx];
         byte g = _frozenRgba.Pixels[idx + 1];
@@ -880,13 +945,16 @@ public sealed class CaptureOverlayWindow : Window
         _magnifierBox.Visibility = Visibility.Collapsed;
         UpdateLayout();
 
-        var rtb = new RenderTargetBitmap((int)Width, (int)Height, 96, 96, PixelFormats.Pbgra32);
+        int rtbW = Math.Max(1, _virtualBounds.Width);
+        int rtbH = Math.Max(1, _virtualBounds.Height);
+        double rtbDpi = 96.0 * _dpiScale;
+        var rtb = new RenderTargetBitmap(rtbW, rtbH, rtbDpi, rtbDpi, PixelFormats.Pbgra32);
         rtb.Render(_rootCanvas);
 
-        int sx = Math.Clamp((int)Math.Round(_selectionRect.X), 0, Math.Max(0, (int)Width - 2));
-        int sy = Math.Clamp((int)Math.Round(_selectionRect.Y), 0, Math.Max(0, (int)Height - 2));
-        int sw = Math.Clamp((int)Math.Round(_selectionRect.Width), 2, (int)Width - sx);
-        int sh = Math.Clamp((int)Math.Round(_selectionRect.Height), 2, (int)Height - sy);
+        int sx = Math.Clamp((int)Math.Round(_selectionRect.X * _dpiScale), 0, Math.Max(0, rtbW - 2));
+        int sy = Math.Clamp((int)Math.Round(_selectionRect.Y * _dpiScale), 0, Math.Max(0, rtbH - 2));
+        int sw = Math.Clamp((int)Math.Round(_selectionRect.Width * _dpiScale), 2, rtbW - sx);
+        int sh = Math.Clamp((int)Math.Round(_selectionRect.Height * _dpiScale), 2, rtbH - sy);
 
         var cropped = new CroppedBitmap(rtb, new Int32Rect(sx, sy, sw, sh));
         var finalRgba = Win32Interop.BitmapSourceToRgba(cropped);

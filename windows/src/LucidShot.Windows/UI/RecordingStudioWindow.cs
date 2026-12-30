@@ -83,6 +83,70 @@ public sealed class RecordingHudWindow : Window
 }
 
 /// <summary>
+/// Compact floating HUD bar shown during Windows scrolling capture with live frame counter and Stop & Stitch button.
+/// </summary>
+public sealed class ScrollCaptureHudWindow : Window
+{
+    private readonly TextBlock _statusText = new();
+
+    public ScrollCaptureHudWindow(Action onStop)
+    {
+        WindowStyle = WindowStyle.None;
+        AllowsTransparency = true;
+        Background = Brushes.Transparent;
+        Topmost = true;
+        ShowInTaskbar = false;
+        SizeToContent = SizeToContent.WidthAndHeight;
+        Left = (SystemParameters.PrimaryScreenWidth - 300) / 2;
+        Top = 28;
+
+        var p = StudioTheme.Palette(forceDark: true);
+        var stack = new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal };
+        stack.Children.Add(new Border
+        {
+            Width = 10,
+            Height = 10,
+            CornerRadius = new CornerRadius(5),
+            Background = p.Accent,
+            Margin = new Thickness(0, 0, 8, 0),
+            VerticalAlignment = VerticalAlignment.Center
+        });
+
+        _statusText.Text = L10n.Tr("Scrolling Capture") + " · 1";
+        _statusText.Foreground = Brushes.White;
+        _statusText.FontFamily = StudioTheme.MonoFont;
+        _statusText.FontSize = 12.5;
+        _statusText.VerticalAlignment = VerticalAlignment.Center;
+        _statusText.Margin = new Thickness(0, 0, 14, 0);
+        stack.Children.Add(_statusText);
+
+        var stopBtn = StudioTheme.PrimaryButton(p, L10n.Tr("Stop & Stitch"), () =>
+        {
+            onStop();
+        }, compact: true);
+        stack.Children.Add(stopBtn);
+
+        Content = new Border
+        {
+            Background = StudioTheme.BrushOf(15, 23, 42, 236),
+            BorderBrush = StudioTheme.BrushOf(59, 71, 97),
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(20),
+            Padding = new Thickness(14, 8, 10, 8),
+            Child = stack
+        };
+    }
+
+    public void UpdateFrameCount(int frames)
+    {
+        Dispatcher.Invoke(() =>
+        {
+            _statusText.Text = $"{L10n.Tr("Scrolling Capture")} · {frames}";
+        });
+    }
+}
+
+/// <summary>
 /// Post-recording Auto-Zoom Studio matching macOS: poster/video preview, backdrop & zoom controls,
 /// SRT subtitle timeline, optional HTTP TTS narration, and MP4/GIF export.
 /// </summary>
@@ -95,7 +159,16 @@ public sealed class RecordingStudioWindow : Window
     private double _trimStart;
     private double _trimEnd;
     private double _playbackSpeed = 1.0;
+    private bool _isPlaying;
     private readonly System.Windows.Controls.Image _posterView = new() { Stretch = Stretch.Uniform };
+    private readonly MediaElement _mediaPlayer = new()
+    {
+        LoadedBehavior = MediaState.Manual,
+        UnloadedBehavior = MediaState.Manual,
+        Stretch = Stretch.Uniform,
+        Visibility = Visibility.Collapsed
+    };
+    private System.Windows.Controls.Button? _playToggleBtn;
     private readonly TextBlock _metaBadge = new();
     private readonly TextBlock _ttsStatus = new();
     private readonly System.Windows.Controls.TextBox _ttsUrlBox = new();
@@ -119,6 +192,21 @@ public sealed class RecordingStudioWindow : Window
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         Win32Interop.ApplyDarkTitleBar(this, forceDark);
 
+        _mediaPlayer.MediaEnded += (_, _) =>
+        {
+            _mediaPlayer.Position = TimeSpan.Zero;
+            if (_isPlaying) _mediaPlayer.Play();
+        };
+        Closed += (_, _) =>
+        {
+            try
+            {
+                _mediaPlayer.Stop();
+                _mediaPlayer.Source = null;
+            }
+            catch { }
+        };
+
         Content = BuildContent(forceDark);
         SyncView();
     }
@@ -132,7 +220,7 @@ public sealed class RecordingStudioWindow : Window
         root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1) });
         root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(330) });
 
-        // Left: header + video poster + SRT timeline + export footer
+        // Left: header + embedded video player / poster + SRT timeline + export footer
         var left = new Grid();
         left.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         left.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
@@ -157,6 +245,10 @@ public sealed class RecordingStudioWindow : Window
         Grid.SetRow(header, 0);
         left.Children.Add(header);
 
+        var stageHost = new Grid();
+        stageHost.Children.Add(_posterView);
+        stageHost.Children.Add(_mediaPlayer);
+
         var stage = new Border
         {
             Background = p.SurfaceWell,
@@ -165,7 +257,7 @@ public sealed class RecordingStudioWindow : Window
             BorderBrush = p.BorderSubtle,
             BorderThickness = new Thickness(1),
             Padding = new Thickness(16),
-            Child = _posterView
+            Child = stageHost
         };
         Grid.SetRow(stage, 1);
         left.Children.Add(stage);
@@ -198,6 +290,7 @@ public sealed class RecordingStudioWindow : Window
         left.Children.Add(srtBox);
 
         var footer = new DockPanel { Margin = new Thickness(18, 8, 18, 14) };
+        var leftBtns = new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal };
         var showBtn = StudioTheme.SecondaryButton(p, L10n.Tr("Show in Explorer"), () =>
         {
             if (File.Exists(_result.OutputPath))
@@ -205,21 +298,27 @@ public sealed class RecordingStudioWindow : Window
                 Process.Start("explorer.exe", $"/select,\"{_result.OutputPath}\"");
             }
         }, compact: true);
-        DockPanel.SetDock(showBtn, Dock.Left);
-        footer.Children.Add(showBtn);
+        showBtn.Margin = new Thickness(0, 0, 8, 0);
+        leftBtns.Children.Add(showBtn);
+
+        _playToggleBtn = StudioTheme.SecondaryButton(p, "▶ " + L10n.Tr("Play"), TogglePlayback, compact: true);
+        _playToggleBtn.Visibility = Visibility.Collapsed;
+        leftBtns.Children.Add(_playToggleBtn);
+        DockPanel.SetDock(leftBtns, Dock.Left);
+        footer.Children.Add(leftBtns);
 
         var rightBtns = new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal, HorizontalAlignment = System.Windows.HorizontalAlignment.Right };
-        var playBtn = StudioTheme.SecondaryButton(p, L10n.Tr("Open Video"), () =>
+        var openExtBtn = StudioTheme.SecondaryButton(p, L10n.Tr("Open Video"), () =>
         {
             if (File.Exists(_result.OutputPath))
             {
                 Process.Start(new ProcessStartInfo(_result.OutputPath) { UseShellExecute = true });
             }
         }, compact: true);
-        playBtn.Margin = new Thickness(0, 0, 8, 0);
+        openExtBtn.Margin = new Thickness(0, 0, 8, 0);
 
         var exportBtn = StudioTheme.PrimaryButton(p, L10n.Tr("Export MP4 + SRT…"), ExportWithDialog, compact: true);
-        rightBtns.Children.Add(playBtn);
+        rightBtns.Children.Add(openExtBtn);
         rightBtns.Children.Add(exportBtn);
         footer.Children.Add(rightBtns);
         Grid.SetRow(footer, 3);
@@ -424,11 +523,60 @@ public sealed class RecordingStudioWindow : Window
         var p = StudioTheme.Palette();
         _posterView.Source = Win32Interop.RgbaToBitmapSource(_result.PosterFrame);
         _metaBadge.Text = $"{_result.Width}×{_result.Height} · {_result.Fps}fps · {_result.DurationSeconds:0.0}s · {Math.Max(1, _result.FileSizeBytes / 1024)} KB";
+
+        bool hasLiveMp4 = _result.Format.Equals("mp4", StringComparison.OrdinalIgnoreCase) && File.Exists(_result.OutputPath);
+        if (hasLiveMp4)
+        {
+            try
+            {
+                _mediaPlayer.Stop();
+                _mediaPlayer.Source = new Uri(Path.GetFullPath(_result.OutputPath));
+                _mediaPlayer.Visibility = Visibility.Visible;
+                _posterView.Visibility = Visibility.Collapsed;
+                _isPlaying = true;
+                _mediaPlayer.Play();
+                if (_playToggleBtn is not null)
+                {
+                    _playToggleBtn.Visibility = Visibility.Visible;
+                    _playToggleBtn.Content = "⏸ " + L10n.Tr("Pause");
+                }
+            }
+            catch
+            {
+                _mediaPlayer.Visibility = Visibility.Collapsed;
+                _posterView.Visibility = Visibility.Visible;
+                if (_playToggleBtn is not null) _playToggleBtn.Visibility = Visibility.Collapsed;
+            }
+        }
+        else
+        {
+            _mediaPlayer.Visibility = Visibility.Collapsed;
+            _posterView.Visibility = Visibility.Visible;
+            if (_playToggleBtn is not null) _playToggleBtn.Visibility = Visibility.Collapsed;
+        }
+
         foreach (var (preset, card) in _backdropCards)
         {
             bool sel = preset == _backdrop;
             card.BorderBrush = sel ? p.Accent : p.BorderSubtle;
             card.Background = sel ? p.AccentSoft : p.SurfaceElevated;
+        }
+    }
+
+    private void TogglePlayback()
+    {
+        if (_mediaPlayer.Visibility != Visibility.Visible) return;
+        if (_isPlaying)
+        {
+            _mediaPlayer.Pause();
+            _isPlaying = false;
+            if (_playToggleBtn is not null) _playToggleBtn.Content = "▶ " + L10n.Tr("Play");
+        }
+        else
+        {
+            _mediaPlayer.Play();
+            _isPlaying = true;
+            if (_playToggleBtn is not null) _playToggleBtn.Content = "⏸ " + L10n.Tr("Pause");
         }
     }
 

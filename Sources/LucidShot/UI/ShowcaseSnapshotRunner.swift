@@ -167,7 +167,7 @@ struct ShowcaseSampleAppView: View {
                                     .font(.system(size: 14, weight: .semibold))
                                     .foregroundStyle(Color(hex: 0x0F172A))
                                 Spacer()
-                                Text("v1.1.0")
+                                Text("v1.3.0")
                                     .font(.system(size: 11, weight: .bold, design: .monospaced))
                                     .foregroundStyle(Color(hex: 0x1D6BF2))
                                     .padding(.horizontal, 7)
@@ -175,7 +175,7 @@ struct ShowcaseSampleAppView: View {
                                     .background(Color(hex: 0xEFF6FF), in: Capsule())
                             }
 
-                            Text("16/16 checks passed on macOS 15 & Windows 11. Ready for global CDN rollout.")
+                            Text("23/23 checks passed on macOS 15 & Windows 11. Ready for global CDN rollout.")
                                 .font(.system(size: 12))
                                 .foregroundStyle(Color(hex: 0x475569))
                                 .fixedSize(horizontal: false, vertical: true)
@@ -184,7 +184,7 @@ struct ShowcaseSampleAppView: View {
                             HStack(spacing: 8) {
                                 Image(systemName: deployed ? "checkmark.circle.fill" : "paperplane.fill")
                                     .font(.system(size: 13, weight: .semibold))
-                                Text(deployed ? "Deployed v1.1.0" : "Deploy Release v1.1.0")
+                                Text(deployed ? "Deployed v1.3.0" : "Deploy Release v1.3.0")
                                     .font(.system(size: 13, weight: .semibold))
                             }
                             .foregroundStyle(.white)
@@ -228,7 +228,7 @@ struct ShowcaseSampleAppView: View {
                         Image(systemName: "terminal.fill")
                             .font(.system(size: 12))
                             .foregroundStyle(Color(hex: 0x1D6BF2))
-                        Text("swift test  &&  dotnet test  # 16 macOS + 18 Windows tests passed · 0 warnings")
+                        Text("swift test  &&  dotnet test  # 23 macOS + 23 Windows tests passed · 0 warnings")
                             .font(.system(size: 12, design: .monospaced))
                             .foregroundStyle(Color(hex: 0x1E293B))
                         Spacer()
@@ -332,9 +332,9 @@ struct ShowcaseCaptureOverlayView: View {
                 let hlRect = CGRect(x: 222, y: 74, width: 280, height: 90)
                 ctx.stroke(Path(roundedRect: hlRect, cornerRadius: 12), with: .color(Color(hex: 0xE11D48)), lineWidth: 3)
 
-                // Annotation 2: Amber highlighter bar over North America revenue
-                let marker = CGRect(x: 545, y: 274, width: 92, height: 22)
-                ctx.fill(Path(roundedRect: marker, cornerRadius: 4), with: .color(Color(hex: 0xFACC15).opacity(0.42)))
+                // Annotation 2: Amber highlighter bar aligned cleanly over North America revenue row
+                let marker = CGRect(x: 545, y: 254, width: 92, height: 22)
+                ctx.fill(Path(roundedRect: marker, cornerRadius: 4), with: .color(Color(hex: 0xFACC15).opacity(0.44)))
 
                 // Annotation 3: Bold Coral Arrow pointing to Deploy button
                 var arrow = Path()
@@ -364,7 +364,7 @@ struct ShowcaseCaptureOverlayView: View {
             stepBadge("1").offset(x: 208, y: 60)
             stepBadge("2").offset(x: 706, y: 446)
 
-            // 8× Magnifier + HEX Color Picker badge
+            // 8× Magnifier + HEX Color Picker badge positioned cleanly in quiet left margin (zero overlap)
             VStack(spacing: 5) {
                 ZStack {
                     RoundedRectangle(cornerRadius: 10)
@@ -380,9 +380,9 @@ struct ShowcaseCaptureOverlayView: View {
                     .foregroundStyle(.white)
             }
             .padding(7)
-            .background(Color(hex: 0x0F172A).opacity(0.90), in: RoundedRectangle(cornerRadius: 12))
+            .background(Color(hex: 0x0F172A).opacity(0.92), in: RoundedRectangle(cornerRadius: 12))
             .shadow(color: .black.opacity(0.28), radius: 12, y: 4)
-            .offset(x: 966, y: 118)
+            .offset(x: 42, y: 368)
 
             // Actual CaptureToolbarDockView docked directly beneath selection!
             CaptureToolbarDockView(state: toolbarState, onAction: { _ in })
@@ -434,7 +434,7 @@ enum ShowcaseSnapshotRunner {
         }
         let sampleNS = NSImage(cgImage: firstCG, size: NSSize(width: 1120, height: 640))
 
-        // Click lands directly on the real "Deploy Release v1.1.0" button (x ≈ 0.80, y ≈ 0.58)
+        // Click lands directly on the real "Deploy Release v1.3.0" button (x ≈ 0.80, y ≈ 0.58)
         let meta = RecordingSessionMetadata(
             rawVideoFilename: "demo_raw.mp4",
             durationSeconds: duration,
@@ -468,7 +468,7 @@ enum ShowcaseSnapshotRunner {
         let compositor = ScreenRecordingCompositor()
         try await compositor.exportMP4(frames: realFrames, metadata: meta, options: recOptions, outputURL: demoMP4)
 
-        // Extract zoomed-in poster frame right on the green "Deployed v1.1.0" click moment
+        // Extract zoomed-in poster frame right on the green "Deployed v1.3.0" click moment
         let asset = AVURLAsset(url: demoMP4)
         let generator = AVAssetImageGenerator(asset: asset)
         generator.appliesPreferredTrackTransform = true
@@ -511,18 +511,19 @@ enum ShowcaseSnapshotRunner {
         recVM.cleanupPlayer()
 
         // 2c. Beautify Studio across 3 distinct backdrops (for GIF animation + Visual Tour)
-        let beautifyBackdrops: [(BeautifyBackgroundPreset, String)] = [
-            (.cobaltAurora, "beautify_studio.png"),
-            (.peachSilk, "showcase_beautify_peach.png"),
-            (.obsidianSlate, "showcase_beautify_obsidian.png")
+        let beautifyBackdrops: [(BeautifyBackgroundPreset, String, String)] = [
+            (.cobaltAurora, "beautify_studio.png", "LucidShot · v1.3"),
+            (.peachSilk, "showcase_beautify_peach.png", ""),
+            (.obsidianSlate, "showcase_beautify_obsidian.png", "@lucidshot")
         ]
-        for (preset, filename) in beautifyBackdrops {
+        for (preset, filename, mark) in beautifyBackdrops {
             let bvm = BeautifyViewModel(sourceImage: sampleNS)
             bvm.background = preset
             bvm.padding = 54
             bvm.cornerRadius = 16
             bvm.shadowStrength = 0.72
             bvm.showMacWindowBar = false
+            bvm.watermarkText = mark
             bvm.renderedImage = BeautifyService.render(image: sampleNS, options: bvm.currentOptions)
             let bView = BeautifyStudioView(model: bvm, onPin: { _ in }, onGoogleDrive: { _ in }, onSaveLocal: { _ in })
             renderWindowPNG(view: bView, appearance: NSAppearance(named: .aqua), size: NSSize(width: 980, height: 660), to: outDir.appendingPathComponent(filename))
@@ -542,7 +543,7 @@ enum ShowcaseSnapshotRunner {
         Asia-Pacific     Growth       $29,470   +31.6%
         Middle East      Enterprise   $13,400   +19.5%
 
-        Production Rollout v1.1.0 — 16/16 checks passed on macOS 15 & Windows 11.
+        Production Rollout v1.3.0 — 23/23 checks passed on macOS 15 & Windows 11.
         """
         ocrVM.statusLine = L10n.tr(
             "{lines} lines · {chars} chars · Offline {ms} ms{qr}",
@@ -578,13 +579,13 @@ enum ShowcaseSnapshotRunner {
             Nimbus Cloud · Q4 Release Console
             Monthly Revenue: $148,920 (+24.8%)
             Active Teams: 18,430 (+12.3%)
-            Production Rollout v1.1.0 — 16/16 checks passed on macOS 15 & Windows 11. Ready for global CDN rollout.
+            Production Rollout v1.3.0 — 23/23 checks passed on macOS 15 & Windows 11. Ready for global CDN rollout.
             """,
             translatedText: """
             Nimbus Cloud · 第4四半期リリースコンソール
             月間売上高: $148,920（+24.8%）
             アクティブチーム数: 18,430（+12.3%）
-            本番ロールアウト v1.1.0 — macOS 15 および Windows 11 で 16/16 件のチェックに合格。グローバル CDN 配信の準備完了。
+            本番ロールアウト v1.3.0 — macOS 15 および Windows 11 で 23/23 件のチェックに合格。グローバル CDN 配信の準備完了。
             """,
             blocks: [],
             overlayImage: nil,
@@ -604,7 +605,7 @@ enum ShowcaseSnapshotRunner {
 
                 1. **Largest Market**: North America leads with **$64,200** (43.1% of total revenue) on Enterprise plans.
                 2. **Fastest Growth**: **Asia-Pacific (+31.6% YoY)** is the top growth driver at $29,470 — strong candidate for Enterprise tier expansion.
-                3. **Operational Health**: P99 latency holds at **42 ms (99.98% SLA)** with v1.1.0 ready to deploy across macOS & Windows.
+                3. **Operational Health**: P99 latency holds at **42 ms (99.98% SLA)** with v1.3.0 ready to deploy across macOS & Windows.
                 """,
                 reasoning: "Parsing 4 regional rows from the captured Q4 table: NA=$64,200 (+28.4%), EMEA=$41,850 (+22.1%), APAC=$29,470 (+31.6%), MENA=$13,400 (+19.5%). Highest YoY growth is APAC at +31.6%."
             )
@@ -636,7 +637,7 @@ enum ShowcaseSnapshotRunner {
                 Text("ONCALL_PHONE     = +1 (415) 555-0194")
                 Text("CLUSTER_HOST     = 192.168.14.88")
                 Text("JWT_TOKEN        = eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.abc123def456")
-                Text("APP_VERSION      = v1.2.0  # Safe semantic version (kept visible)")
+                Text("APP_VERSION      = v1.3.0  # Safe semantic version (kept visible)")
             }
             .font(.system(size: 14, weight: .medium, design: .monospaced))
             .foregroundStyle(Color(hex: 0x93C5FD))
@@ -653,16 +654,17 @@ enum ShowcaseSnapshotRunner {
                 OCRTextSpan(text: "ONCALL_PHONE     = +1 (415) 555-0194", boundingBox: CGRect(x: 0.035, y: 0.475, width: 0.52, height: 0.08)),
                 OCRTextSpan(text: "CLUSTER_HOST     = 192.168.14.88", boundingBox: CGRect(x: 0.035, y: 0.365, width: 0.46, height: 0.08)),
                 OCRTextSpan(text: "JWT_TOKEN        = eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.abc123def456", boundingBox: CGRect(x: 0.035, y: 0.255, width: 0.90, height: 0.08)),
-                OCRTextSpan(text: "APP_VERSION      = v1.2.0", boundingBox: CGRect(x: 0.035, y: 0.145, width: 0.40, height: 0.08))
+                OCRTextSpan(text: "APP_VERSION      = v1.3.0", boundingBox: CGRect(x: 0.035, y: 0.145, width: 0.40, height: 0.08))
             ]
             let scanned = try? await PrivacyRedactService.scan(image: secretsNS)
             let findings = (scanned?.allFindings.isEmpty == false)
                 ? (scanned?.allFindings ?? [])
                 : SensitiveInfoDetector.detect(in: fallbackSpans)
+            let spans = (scanned?.spans.isEmpty == false) ? (scanned?.spans ?? fallbackSpans) : fallbackSpans
             let ms = (scanned?.durationMs ?? 0) > 0 ? (scanned?.durationMs ?? 62) : 62
-            let redactVM = PrivacyRedactViewModel(sourceImage: secretsNS, preloadedFindings: findings, durationMs: ms)
+            let redactVM = PrivacyRedactViewModel(sourceImage: secretsNS, preloadedFindings: findings, preloadedSpans: spans, durationMs: ms)
             let redactView = PrivacyRedactView(model: redactVM, onPin: { _ in }, onBeautify: { _ in }, onGoogleDrive: { _ in }, onSaveLocal: { _ in })
-            renderWindowPNG(view: redactView, appearance: NSAppearance(named: .aqua), size: NSSize(width: 920, height: 600), to: outDir.appendingPathComponent("showcase_pii_redact.png"))
+            renderWindowPNG(view: redactView, appearance: NSAppearance(named: .aqua), size: NSSize(width: 940, height: 620), to: outDir.appendingPathComponent("showcase_pii_redact.png"))
         }
 
         // 2i. Settings & 10-Language Live Switcher (EN Light/Dark + ZH + JA + AR RTL!)

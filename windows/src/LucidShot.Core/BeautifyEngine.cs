@@ -25,7 +25,8 @@ public sealed record BeautifyOptions(
     double CornerRadius = 16,
     double ShadowStrength = 0.65,
     BeautifyAspectPreset Aspect = BeautifyAspectPreset.Auto,
-    bool ShowWindowBar = false);
+    bool ShowWindowBar = false,
+    string WatermarkText = "");
 
 public static class BeautifyPresetInfo
 {

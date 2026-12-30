@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LucidShot — Native macOS &amp; Windows Screenshot, Auto-Zoom Recording, OCR &amp; AI Studio</title>
-  <meta name="description" content="Ultra-lightweight MIT open-source screenshot, auto-zoom screen recording, offline OCR, in-place translation, and multimodal AI vision studio for macOS and Windows. 10 languages, zero Electron." />
-  <meta property="og:title" content="LucidShot — Native macOS & Windows Capture & Auto-Zoom Studio" />
-  <meta property="og:description" content="Free & MIT open-source alternative to CleanShot X + Screen Studio + Snipaste. ~15 MB RAM on macOS, native .NET 8 WPF on Windows, 10 languages." />
+  <title>LucidShot — Native macOS &amp; Windows Screenshot, Smart PII Redact, Auto-Zoom Recording, OCR &amp; AI Studio</title>
+  <meta name="description" content="Ultra-lightweight MIT open-source screenshot, offline Smart PII auto-redact, auto-zoom screen &amp; GIF recording, offline OCR, Smart Table, in-place translation, and multimodal AI vision studio for macOS and Windows. 10 languages, zero Electron." />
+  <meta property="og:title" content="LucidShot — Native macOS & Windows Capture, PII Redact & Auto-Zoom Studio" />
+  <meta property="og:description" content="Free & MIT open-source alternative to CleanShot X + Screen Studio + Snipaste. ~15 MB RAM on macOS Universal, native .NET 8 WPF on Windows, offline PII auto-redact, 10 languages." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://congxiao9399.github.io/LucidShot/" />
   <meta property="og:image" content="https://congxiao9399.github.io/LucidShot/assets/social-preview.png" />
@@ -44,6 +44,10 @@
       overflow-x: hidden;
     }
     a { color: inherit; text-decoration: none; }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.9em;
+    }
     .container { max-width: 1140px; margin: 0 auto; padding: 0 24px; }
 
     /* Nav */
@@ -86,12 +90,12 @@
       background: radial-gradient(circle at 50% 0%, var(--accent-glow), transparent 58%);
     }
     .badge {
-      display: inline-flex; align-items: center; gap: 8px;
+      display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center;
       padding: 6px 14px; border-radius: 999px;
       border: 1px solid var(--border); background: var(--card);
       font-size: 13px; font-weight: 500; color: var(--ink-dim); margin-bottom: 22px;
     }
-    .badge span { color: var(--green); font-weight: 700; }
+    .badge .green { color: var(--green); font-weight: 700; }
     h1 {
       font-size: clamp(36px, 5.5vw, 62px);
       font-weight: 800; letter-spacing: -0.035em; line-height: 1.08;
@@ -103,7 +107,7 @@
     }
     .hero-sub {
       font-size: clamp(16px, 2vw, 19px); color: var(--ink-dim);
-      max-width: 740px; margin: 0 auto 32px;
+      max-width: 760px; margin: 0 auto 32px;
     }
     .cta-row {
       display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px;
@@ -120,6 +124,12 @@
       border-radius: 12px; font-weight: 600; font-size: 15px;
       border: 1px solid var(--border);
     }
+    .brew-bar {
+      display: inline-flex; align-items: center; gap: 10px;
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 8px 10px 8px 16px; margin-bottom: 14px; max-width: 100%; flex-wrap: wrap; justify-content: center;
+      direction: ltr;
+    }
     .cta-note { font-size: 12.5px; color: var(--ink-dim); margin-bottom: 36px; }
     .hero-media {
       max-width: 960px; margin: 0 auto; border-radius: 18px; overflow: hidden;
@@ -132,7 +142,7 @@
     /* Sections */
     section { padding: 64px 0; }
     .sec-title { font-size: clamp(26px, 3.6vw, 38px); font-weight: 750; letter-spacing: -0.025em; text-align: center; margin-bottom: 10px; }
-    .sec-sub { color: var(--ink-dim); text-align: center; max-width: 680px; margin: 0 auto 36px; font-size: 16px; }
+    .sec-sub { color: var(--ink-dim); text-align: center; max-width: 700px; margin: 0 auto 36px; font-size: 16px; }
 
     /* Interactive Feature Tabs */
     .tab-bar { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin-bottom: 24px; }
@@ -203,9 +213,9 @@
   <main>
     <section class="hero">
       <div class="container">
-        <div class="badge"><span>MIT Open Source</span> · <span id="liveVer">v1.2.0</span> · macOS 14+ Universal &amp; Windows 10/11 Native · 10 Languages</div>
+        <div class="badge"><span class="green" data-i18n="badgeMit">MIT Open Source</span> · <span class="green" id="liveVer">v1.3.0</span> · <span data-i18n="badgePlat">macOS 14+ Universal &amp; Windows 10/11 Native · 10 Languages</span></div>
         <h1 data-i18n="heroTitle">Capture, Annotate, Auto-Redact, Record &amp; <span class="grad">Ask AI</span> — Natively.</h1>
-        <p class="hero-sub" data-i18n="heroSub">Replace paid screenshot &amp; screen recording subscriptions with one ultra-lightweight native studio. ~15 MB idle RAM on macOS (Apple Silicon &amp; Intel), zero Electron on Windows, offline PII auto-redaction, native OCR, and 10 live languages.</p>
+        <p class="hero-sub" data-i18n="heroSub">Replace paid screenshot &amp; screen recording subscriptions with one ultra-lightweight native studio. ~15 MB idle RAM on macOS Universal, HiDPI native .NET 8 WPF on Windows, offline PII auto-redact, 1-click Auto-Zoom GIF export, and 10 live languages.</p>
 
         <div class="cta-row">
           <a class="cta-primary" href="https://github.com/congxiao9399/LucidShot/releases/latest" target="_blank" rel="noopener" data-i18n="dlMac">⬇ Download for macOS (Universal .dmg)</a>
@@ -213,12 +223,12 @@
           <a class="cta-secondary" href="https://github.com/congxiao9399/LucidShot" target="_blank" rel="noopener" data-i18n="viewSource">View Source on GitHub</a>
         </div>
 
-        <div style="display:inline-flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:8px 10px 8px 16px;margin-bottom:14px;max-width:100%;flex-wrap:wrap;justify-content:center;">
-          <code id="brewCmd" style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13.5px;color:var(--ink);">brew install --cask congxiao9399/tap/lucidshot</code>
-          <button id="copyBrewBtn" class="pill-btn" type="button" style="padding:5px 11px;font-size:12px;">Copy</button>
+        <div class="brew-bar">
+          <code id="brewCmd" style="font-size:13.5px;color:var(--ink);">brew install --cask congxiao9399/tap/lucidshot</code>
+          <button id="copyBrewBtn" class="pill-btn" type="button" style="padding:5px 11px;font-size:12px;" data-i18n="copyBtn">Copy</button>
         </div>
 
-        <div class="cta-note">100% Free · Local-First Privacy · Offline PII Auto-Redact · DeepSeek / Gemini / OpenAI / OpenRouter / Local Ollama</div>
+        <div class="cta-note" data-i18n="ctaNote">100% Free · Local-First Privacy · Global lucidshot CLI · DeepSeek / Gemini / OpenAI / OpenRouter / Local Ollama</div>
 
         <div class="hero-media">
           <video autoplay loop muted playsinline controls poster="assets/lucidshot-showcase.gif">
@@ -234,19 +244,19 @@
         <h2 class="sec-title" data-i18n="tourTitle">Explore Every Studio Module</h2>
         <p class="sec-sub" data-i18n="tourSub">Every screenshot below is captured live from LucidShot on macOS 15 and Windows 11.</p>
         <div class="tab-bar" id="tabBar">
-          <button class="tab-btn active" data-img="assets/showcase-capture-overlay.png" data-cap="Smart Window & UI Snapping + 8× Pixel Magnifier + 11 Live Annotation Tools">Capture &amp; Annotate</button>
-          <button class="tab-btn" data-img="assets/showcase-pii-redact.png" data-cap="Smart PII Auto-Redact (Z) — Offline auto-mosaic for API Keys, JWTs, Emails, Phones, IPs & Cards">PII Auto-Redact</button>
-          <button class="tab-btn" data-img="assets/beautify-studio.png" data-cap="6 Studio Gradient Backdrops, Padding, Corner Radius, Drop Shadow & 5 Aspect Ratios">Beautify Studio</button>
-          <button class="tab-btn" data-img="assets/recording-studio-light.png" data-cap="Auto-Zoom Screen Recording — Trim, Speed (0.75×–2×), Manual Zoom Keyframes, SRT & Optional TTS">Auto-Zoom Recording</button>
-          <button class="tab-btn" data-img="assets/showcase-ocr.png" data-cap="Instant Offline Apple Vision (macOS) & Windows Native OCR + QR/Barcode Scanner">Offline OCR</button>
-          <button class="tab-btn" data-img="assets/showcase-table.png" data-cap="Smart Table Extraction — Copy TSV / Markdown or Export Excel CSV (macOS & Windows)">Smart Table</button>
-          <button class="tab-btn" data-img="assets/showcase-translate.png" data-cap="In-Place & Bilingual Image Translation Across 10 Languages">Image Translate</button>
-          <button class="tab-btn" data-img="assets/showcase-ai-vision.png" data-cap="Streaming Multimodal AI Vision Chat with Reasoning Trace (DeepSeek, Gemini, OpenAI, Ollama)">AI Vision Chat</button>
-          <button class="tab-btn" data-img="assets/windows-settings-light.png" data-cap="Native Windows 10/11 Edition (.NET 8 WPF) — Built-in Native OCR, Dark Titlebar, Custom Hotkeys & ~3 MB Lite ZIP">Windows Edition</button>
+          <button class="tab-btn active" data-img="assets/showcase-capture-overlay.png" data-tab="t1" data-i18n="tab1">Capture &amp; Annotate</button>
+          <button class="tab-btn" data-img="assets/showcase-pii-redact.png" data-tab="t2" data-i18n="tab2">PII Auto-Redact</button>
+          <button class="tab-btn" data-img="assets/beautify-studio.png" data-tab="t3" data-i18n="tab3">Beautify Studio</button>
+          <button class="tab-btn" data-img="assets/recording-studio-light.png" data-tab="t4" data-i18n="tab4">Auto-Zoom Recording</button>
+          <button class="tab-btn" data-img="assets/showcase-ocr.png" data-tab="t5" data-i18n="tab5">Offline OCR</button>
+          <button class="tab-btn" data-img="assets/showcase-table.png" data-tab="t6" data-i18n="tab6">Smart Table</button>
+          <button class="tab-btn" data-img="assets/showcase-translate.png" data-tab="t7" data-i18n="tab7">Image Translate</button>
+          <button class="tab-btn" data-img="assets/showcase-ai-vision.png" data-tab="t8" data-i18n="tab8">AI Vision Chat</button>
+          <button class="tab-btn" data-img="assets/windows-settings-light.png" data-tab="t9" data-i18n="tab9">Windows Edition</button>
         </div>
         <div class="stage-card">
           <img id="stageImg" src="assets/showcase-capture-overlay.png" alt="LucidShot Feature Preview" />
-          <div class="stage-caption" id="stageCap">Smart Window &amp; UI Snapping + 8× Pixel Magnifier + 11 Live Annotation Tools</div>
+          <div class="stage-caption" id="stageCap" data-i18n="cap_t1">Smart Window &amp; UI Snapping + 8× Pixel Magnifier + 11 Live Vector Annotation Tools</div>
         </div>
       </div>
     </section>
@@ -256,12 +266,12 @@
         <h2 class="sec-title" data-i18n="whyTitle">Built Native, Never Bloated</h2>
         <p class="sec-sub" data-i18n="whySub">One MIT open-source workbench replacing 4 separate paid apps.</p>
         <div class="grid-3">
-          <div class="feat-card"><h3>🛡️ Smart PII Auto-Redact (Z)</h3><p>100% offline detection &amp; instant mosaic/blur for API keys (<code>sk-</code>, <code>ghp_</code>, <code>AIza</code>, <code>AKIA</code>), JWTs, emails, phones, IPs &amp; cards before sharing.</p></div>
-          <div class="feat-card"><h3>⚡ Universal macOS + Native Windows</h3><p>Pure Swift Universal Binary (~15 MB idle RAM) with Homebrew Tap &amp; CLI automation; native .NET 8 WPF on Windows with built-in WinRT OCR &amp; ~3 MB Lite ZIP.</p></div>
-          <div class="feat-card"><h3>🎬 Auto-Zoom Recording + Trim &amp; Speed</h3><p>Click-clustered zoom, Catmull-Rom cursor smoothing, click ripples, trim in/out, 0.75×–2.0× speed, manual zoom keyframes &amp; optional TTS subtitles.</p></div>
-          <div class="feat-card"><h3>📌 Floating Pin + Ghost Mode</h3><p>Pin captures across desktops, wheel-zoom, Alt+wheel opacity, and click-through Ghost mode for side-by-side coding.</p></div>
-          <div class="feat-card"><h3>🔍 Offline OCR &amp; Table Export</h3><p>Native Apple Vision (macOS) &amp; Windows 10/11 OCR extract text, QR codes, and structured tables directly to TSV, Markdown, or Excel CSV.</p></div>
-          <div class="feat-card"><h3>🤖 Bring Your Own AI + 10 Languages</h3><p>DeepSeek, Gemini, OpenAI, OpenRouter &amp; offline local Ollama — plus 10 live languages with full Arabic RTL layout.</p></div>
+          <div class="feat-card"><h3 data-i18n="f1t">🛡️ Smart PII Auto-Redact (Z)</h3><p data-i18n="f1d">100% offline detection for API keys, JWTs, emails, phones, IPs &amp; cards — plus per-item checkboxes, drag-to-redact manual boxes, and custom keywords/regex.</p></div>
+          <div class="feat-card"><h3 data-i18n="f2t">⚡ Universal macOS + HiDPI Windows</h3><p data-i18n="f2d">Pure Swift Universal Binary (~15 MB idle RAM) with Homebrew Tap &amp; global <code>lucidshot</code> CLI; native .NET 8 WPF on Windows with HiDPI precision, WinRT OCR &amp; CLI.</p></div>
+          <div class="feat-card"><h3 data-i18n="f3t">🎬 Auto-Zoom Recording + 1-Click GIF</h3><p data-i18n="f3d">Click-clustered zoom, smooth cursor trails, trim in/out, 0.75×–2× speed, manual zoom keyframes, embedded Windows player &amp; 1-click Auto-Zoom GIF export.</p></div>
+          <div class="feat-card"><h3 data-i18n="f4t">✨ Beautify Watermark + Pin Ghost Mode</h3><p data-i18n="f4d">6 studio backdrops, optional corner signature watermark, floating desktop pins, wheel-zoom, opacity &amp; click-through Ghost mode.</p></div>
+          <div class="feat-card"><h3 data-i18n="f5t">🔍 Offline OCR &amp; Smart Table Export</h3><p data-i18n="f5d">Native Apple Vision (macOS) &amp; Windows 10/11 OCR extract text, QR codes, and structured tables directly to TSV, Markdown, or Excel CSV.</p></div>
+          <div class="feat-card"><h3 data-i18n="f6t">🤖 Bring Your Own AI + 10 Languages</h3><p data-i18n="f6d">DeepSeek, Gemini, OpenAI, OpenRouter &amp; offline local Ollama — plus 10 live languages with complete Arabic RTL layout.</p></div>
         </div>
       </div>
     </section>
@@ -269,21 +279,21 @@
     <section>
       <div class="container">
         <h2 class="sec-title" data-i18n="cmpTitle">How LucidShot Compares</h2>
-        <p class="sec-sub">Cross-platform, open-source, and packed with offline PII auto-redact, AI &amp; Auto-Zoom recording out of the box.</p>
+        <p class="sec-sub" data-i18n="cmpSub">Cross-platform, open-source, and packed with offline PII auto-redact, AI &amp; Auto-Zoom recording out of the box.</p>
         <div class="table-wrap">
           <table>
             <thead>
-              <tr><th>Feature</th><th>LucidShot</th><th>CleanShot X</th><th>Screen Studio</th><th>Snipaste</th><th>ShareX</th></tr>
+              <tr><th data-i18n="thFeat">Feature</th><th>LucidShot</th><th>CleanShot X</th><th>Screen Studio</th><th>Snipaste</th><th>ShareX</th></tr>
             </thead>
             <tbody>
-              <tr><td>macOS Universal &amp; Windows Native</td><td>✅ Both</td><td>macOS only</td><td>macOS only</td><td>Both</td><td>Win only</td></tr>
-              <tr><td>Free &amp; MIT Open Source</td><td>✅</td><td>Paid</td><td>Paid</td><td>Freemium</td><td>GPL</td></tr>
-              <tr><td>Offline Smart PII Auto-Redact (Z)</td><td>✅</td><td>❌</td><td>❌</td><td>❌</td><td>❌</td></tr>
-              <tr><td>Auto-Zoom Recording + Trim &amp; Speed</td><td>✅</td><td>❌</td><td>✅</td><td>❌</td><td>❌</td></tr>
-              <tr><td>Beautify Studio + Pin Ghost Mode</td><td>✅</td><td>✅</td><td>❌</td><td>Pin only</td><td>❌</td></tr>
-              <tr><td>Offline OCR + Smart Table Export</td><td>✅ Both OS</td><td>OCR only</td><td>❌</td><td>❌</td><td>Plugin</td></tr>
-              <tr><td>In-Place Translate + AI Vision Chat</td><td>✅</td><td>❌</td><td>❌</td><td>❌</td><td>❌</td></tr>
-              <tr><td>10-Language Live UI + Arabic RTL</td><td>✅</td><td>EN only</td><td>EN only</td><td>Multi</td><td>Multi</td></tr>
+              <tr><td data-i18n="r1">macOS Universal &amp; Windows Native</td><td data-i18n="cBoth">✅ Both</td><td data-i18n="cMac">macOS only</td><td data-i18n="cMac">macOS only</td><td data-i18n="cBothPlain">Both</td><td data-i18n="cWin">Win only</td></tr>
+              <tr><td data-i18n="r2">Free &amp; MIT Open Source</td><td>✅</td><td data-i18n="cPaid">Paid</td><td data-i18n="cPaid">Paid</td><td>Freemium</td><td>GPL</td></tr>
+              <tr><td data-i18n="r3">Offline Smart PII Auto-Redact (Z) + Regex</td><td>✅</td><td>❌</td><td>❌</td><td>❌</td><td>❌</td></tr>
+              <tr><td data-i18n="r4">Auto-Zoom Recording + Trim, Speed &amp; GIF</td><td>✅</td><td>❌</td><td>✅</td><td>❌</td><td>❌</td></tr>
+              <tr><td data-i18n="r5">Beautify Watermark + Pin Ghost Mode</td><td>✅</td><td>✅</td><td>❌</td><td data-i18n="cPin">Pin only</td><td>❌</td></tr>
+              <tr><td data-i18n="r6">Offline OCR + Smart Table Export</td><td data-i18n="cBothOS">✅ Both OS</td><td data-i18n="cOcr">OCR only</td><td>❌</td><td>❌</td><td data-i18n="cPlug">Plugin</td></tr>
+              <tr><td data-i18n="r7">In-Place Translate + AI Vision Chat</td><td>✅</td><td>❌</td><td>❌</td><td>❌</td><td>❌</td></tr>
+              <tr><td data-i18n="r8">10-Language Live UI + Arabic RTL</td><td>✅</td><td data-i18n="cEn">EN only</td><td data-i18n="cEn">EN only</td><td data-i18n="cMulti">Multi</td><td data-i18n="cMulti">Multi</td></tr>
             </tbody>
           </table>
         </div>
@@ -293,58 +303,358 @@
 
   <footer>
     <div class="container">
-      <p>MIT Licensed · Built natively with Swift &amp; .NET 8 · <a href="https://github.com/congxiao9399/LucidShot" target="_blank" rel="noopener">GitHub Repository</a> · <a href="https://github.com/congxiao9399/homebrew-tap" target="_blank" rel="noopener">Homebrew Tap</a> · <a href="https://github.com/congxiao9399/LucidShot/releases/latest" target="_blank" rel="noopener">Latest Releases</a> · <a href="https://github.com/congxiao9399/LucidShot/discussions" target="_blank" rel="noopener">Discussions</a></p>
+      <p><span data-i18n="footText">MIT Licensed · Built natively with Swift &amp; .NET 8</span> · <a href="https://github.com/congxiao9399/LucidShot" target="_blank" rel="noopener">GitHub</a> · <a href="https://github.com/congxiao9399/homebrew-tap" target="_blank" rel="noopener">Homebrew Tap</a> · <a href="https://github.com/congxiao9399/LucidShot/releases/latest" target="_blank" rel="noopener" data-i18n="footRel">Latest Releases</a> · <a href="https://github.com/congxiao9399/LucidShot/discussions" target="_blank" rel="noopener">Discussions</a></p>
     </div>
   </footer>
 
   <script>
     const i18n = {
-      en: { starBtn: "Star on GitHub", heroTitle: 'Capture, Annotate, Auto-Redact, Record & <span class="grad">Ask AI</span> — Natively.', heroSub: "Replace paid screenshot & screen recording subscriptions with one ultra-lightweight native studio. ~15 MB idle RAM on macOS (Apple Silicon & Intel), zero Electron on Windows, offline PII auto-redaction, native OCR, and 10 live languages.", dlMac: "⬇ Download for macOS (Universal .dmg)", dlWin: "⬇ Download for Windows (.exe / .zip)", viewSource: "View Source on GitHub", tourTitle: "Explore Every Studio Module", tourSub: "Every screenshot below is captured live from LucidShot on macOS 15 and Windows 11.", whyTitle: "Built Native, Never Bloated", whySub: "One MIT open-source workbench replacing 4 separate paid apps.", cmpTitle: "How LucidShot Compares" },
-      "zh-Hans": { starBtn: "去 GitHub 点 Star", heroTitle: '截图、脱敏、自动缩放录屏与 <span class="grad">AI 识图</span> —— 纯原生打造。', heroSub: "MIT 免费开源跨平台视觉工作台：macOS 通用二进制仅 ~15 MB 常驻，Windows 原生离线 OCR 零 Electron，支持一键智能隐私脱敏与 10 国语言热切换。", dlMac: "⬇ 下载 macOS 通用版 (.dmg)", dlWin: "⬇ 下载 Windows 版 (.exe / .zip)", viewSource: "查看 GitHub 源码", tourTitle: "全功能界面深度预览", tourSub: "以下全部展示画面均由 LucidShot 在 macOS 15 与 Windows 11 实机渲染。", whyTitle: "纯原生架构，拒绝臃肿", whySub: "一个开源工具，集成截图、隐私脱敏、贴图、美化、自动缩放录屏与 AI 视觉。", cmpTitle: "横向能力对比" },
-      "zh-Hant": { starBtn: "前往 GitHub 點 Star", heroTitle: '截圖、遮蔽、自動縮放錄影與 <span class="grad">AI 識圖</span> —— 純原生打造。', heroSub: "免費開源的 macOS 與 Windows 視覺工作台，支援離線隱私自動遮蔽、原生 OCR 與 10 國語言即時切換。", dlMac: "⬇ 下載 macOS 通用版 (.dmg)", dlWin: "⬇ 下載 Windows 版 (.exe / .zip)", viewSource: "檢視 GitHub 原始碼", tourTitle: "全功能介面預覽", tourSub: "以下皆為 macOS 15 與 Windows 11 實機渲染畫面。", whyTitle: "純原生架構，輕量極速", whySub: "一款 MIT 開源工具取代多款付費軟體。", cmpTitle: "功能對比" },
-      ja: { starBtn: "GitHub で Star", heroTitle: 'キャプチャ・自動墨消し・ズーム録画・<span class="grad">AI ビジョン</span>をネイティブで。', heroSub: "macOS ユニバーサル版（約15MB）＆ Windows ネイティブ OCR 対応の MIT オープンソーススタジオ。APIキー自動モザイク＆10言語即時切替。", dlMac: "⬇ macOS 版をダウンロード (.dmg)", dlWin: "⬇ Windows 版をダウンロード (.exe / .zip)", viewSource: "GitHub でソースを見る", tourTitle: "全機能スタジオプレビュー", tourSub: "macOS 15・Windows 11 で実レンダリングされた最新スクリーンショット。", whyTitle: "純ネイティブ設計、ゼロ肥大化", whySub: "複数の有料アプリを 1 つのオープンソースツールに統合。", cmpTitle: "主要ツール比較" },
-      ko: { starBtn: "GitHub Star 누르기", heroTitle: '캡처, 개인정보 가리기, 자동 줌 녹화, <span class="grad">AI 비전</span>을 네이티브로.', heroSub: "macOS 유니버설(Swift)과 Windows 네이티브 OCR(.NET 8) 지원 MIT 오픈소스 스튜디오. API 키 오프라인 자동 모자이크 및 10개 언어 지원.", dlMac: "⬇ macOS 다운로드 (.dmg)", dlWin: "⬇ Windows 다운로드 (.exe / .zip)", viewSource: "GitHub 소스 보기", tourTitle: "모든 스튜디오 기능 살펴보기", tourSub: "macOS 15 및 Windows 11에서 실제 렌더링된 UI 화면입니다.", whyTitle: "완전한 네이티브, 가벼운 성능", whySub: "4개의 유료 앱을 대체하는 하나의 오픈소스 워크벤치.", cmpTitle: "기능 비교" },
-      es: { starBtn: "Dar Star en GitHub", heroTitle: 'Captura, Censura PII, Graba con Auto-Zoom y <span class="grad">Consulta a la IA</span> — Nativo.', heroSub: "Estudio nativo open-source (MIT) para macOS Universal y Windows sin Electron: censura automática PII offline, OCR nativo y 10 idiomas.", dlMac: "⬇ Descargar macOS Universal (.dmg)", dlWin: "⬇ Descargar Windows (.exe / .zip)", viewSource: "Ver código en GitHub", tourTitle: "Explora Cada Módulo", tourSub: "Capturas reales renderizadas en macOS 15 y Windows 11.", whyTitle: "Nativo de Verdad, Sin Peso Extra", whySub: "Una sola app MIT en lugar de 4 suscripciones de pago.", cmpTitle: "Comparativa" },
-      fr: { starBtn: "Mettre une Star", heroTitle: 'Capturez, Masquez, Filmez en Auto-Zoom & <span class="grad">Interrogez l’IA</span> — En Natif.', heroSub: "Studio natif open-source MIT pour macOS Universel et Windows : masquage PII hors ligne, OCR natif et 10 langues en direct.", dlMac: "⬇ Télécharger macOS (.dmg)", dlWin: "⬇ Télécharger Windows (.exe / .zip)", viewSource: "Code source GitHub", tourTitle: "Découvrez Chaque Module", tourSub: "Captures réelles rendues sous macOS 15 et Windows 11.", whyTitle: "100 % Natif, Zéro Lourdeur", whySub: "Un studio open-source remplaçant 4 logiciels payants.", cmpTitle: "Comparaison" },
-      it: { starBtn: "Metti una Stella", heroTitle: 'Cattura, Oscura PII, Registra con Auto-Zoom e <span class="grad">Chiedi all’AI</span> — Nativo.', heroSub: "Studio nativo open-source MIT per macOS Universale e Windows: oscuramento PII offline, OCR nativo e 10 lingue istantanee.", dlMac: "⬇ Scarica macOS (.dmg)", dlWin: "⬇ Scarica Windows (.exe / .zip)", viewSource: "Codice su GitHub", tourTitle: "Esplora Tutti i Moduli", tourSub: "Schermate reali renderizzate su macOS 15 e Windows 11.", whyTitle: "Nativo Puro, Zero Electron", whySub: "Un unico strumento MIT al posto di 4 app a pagamento.", cmpTitle: "Confronto" },
-      de: { starBtn: "Auf GitHub markieren", heroTitle: 'Aufnehmen, PII-Schwärzung, Auto-Zoom & <span class="grad">KI-Analyse</span> — Nativ.', heroSub: "Ultraleichtes MIT-Open-Source-Studio für macOS Universal & Windows: Offline-PII-Schwärzung, natives OCR und 10 Sprachen live.", dlMac: "⬇ Für macOS laden (.dmg)", dlWin: "⬇ Für Windows laden (.exe / .zip)", viewSource: "Quellcode auf GitHub", tourTitle: "Alle Studio-Module entdecken", tourSub: "Echte Screenshots direkt von macOS 15 und Windows 11.", whyTitle: "Echt Nativ, Kein Ballast", whySub: "Ein Open-Source-Tool statt 4 kostenpflichtiger Abos.", cmpTitle: "Funktionsvergleich" },
-      ar: { starBtn: "أضف نجمة على GitHub", heroTitle: 'التقاط، إخفاء الخصوصية، تسجيل بالتكبير التلقائي و<span class="grad">الذكاء الاصطناعي</span> — أصلياً.', heroSub: "استوديو مفتوح المصدر (MIT) لنظامي macOS و Windows مع إخفاء تلقائي للمعلومات الحساسة دون اتصال و OCR مدمج و10 لغات حية.", dlMac: "⬇ تنزيل لنظام macOS (.dmg)", dlWin: "⬇ تنزيل لنظام Windows (.exe / .zip)", viewSource: "عرض المصدر على GitHub", tourTitle: "استكشف جميع وحدات التطبيق", tourSub: "لقطات حقيقية مُصيّرة مباشرة من macOS 15 و Windows 11.", whyTitle: "أصلي وخفيف بلا تضخم", whySub: "أداة واحدة مفتوحة المصدر تغنيك عن 4 تطبيقات مدفوعة.", cmpTitle: "مقارنة الميزات" }
+      en: {
+        starBtn: "Star on GitHub", badgeMit: "MIT Open Source", badgePlat: "macOS 14+ Universal & Windows 10/11 Native · 10 Languages",
+        heroTitle: 'Capture, Annotate, Auto-Redact, Record &amp; <span class="grad">Ask AI</span> — Natively.',
+        heroSub: "Replace paid screenshot & screen recording subscriptions with one ultra-lightweight native studio. ~15 MB idle RAM on macOS Universal, HiDPI native .NET 8 WPF on Windows, offline PII auto-redact, 1-click Auto-Zoom GIF export, and 10 live languages.",
+        dlMac: "⬇ Download for macOS (Universal .dmg)", dlWin: "⬇ Download for Windows (.exe / .zip)", viewSource: "View Source on GitHub",
+        copyBtn: "Copy", copiedBtn: "Copied ✓",
+        ctaNote: "100% Free · Local-First Privacy · Global lucidshot CLI · DeepSeek / Gemini / OpenAI / OpenRouter / Local Ollama",
+        tourTitle: "Explore Every Studio Module", tourSub: "Every screenshot below is captured live from LucidShot on macOS 15 and Windows 11.",
+        tab1: "Capture & Annotate", tab2: "PII Auto-Redact", tab3: "Beautify Studio", tab4: "Auto-Zoom Recording", tab5: "Offline OCR", tab6: "Smart Table", tab7: "Image Translate", tab8: "AI Vision Chat", tab9: "Windows Edition",
+        cap_t1: "Smart Window & UI Snapping + 8× Pixel Magnifier + 11 Live Vector Annotation Tools",
+        cap_t2: "Smart PII Auto-Redact (Z) — Offline auto-mosaic, per-item toggles, drag boxes & custom keywords/regex",
+        cap_t3: "6 Studio Gradient Backdrops, Padding, Corner Radius, Drop Shadow, 5 Aspect Ratios & Corner Watermark",
+        cap_t4: "Auto-Zoom Recording — Trim, Speed (0.75×–2×), Manual Keyframes, 1-Click GIF Export & Optional TTS",
+        cap_t5: "Instant Offline Apple Vision (macOS) & Windows Native OCR + QR/Barcode Scanner",
+        cap_t6: "Smart Table Extraction — Copy TSV / Markdown or Export Excel CSV (macOS & Windows)",
+        cap_t7: "In-Place & Bilingual Image Translation Across 10 Languages",
+        cap_t8: "Streaming Multimodal AI Vision Chat with Reasoning Trace (DeepSeek, Gemini, OpenAI, Ollama)",
+        cap_t9: "Native Windows 10/11 Edition (.NET 8 WPF) — HiDPI Precision, Scroll HUD, Embedded Video Player & CLI",
+        whyTitle: "Built Native, Never Bloated", whySub: "One MIT open-source workbench replacing 4 separate paid apps.",
+        f1t: "🛡️ Smart PII Auto-Redact (Z)", f1d: "100% offline detection for API keys, JWTs, emails, phones, IPs & cards — plus per-item checkboxes, drag-to-redact manual boxes, and custom keywords/regex.",
+        f2t: "⚡ Universal macOS + HiDPI Windows", f2d: "Pure Swift Universal Binary (~15 MB idle RAM) with Homebrew Tap & global <code>lucidshot</code> CLI; native .NET 8 WPF on Windows with HiDPI precision, WinRT OCR & CLI.",
+        f3t: "🎬 Auto-Zoom Recording + 1-Click GIF", f3d: "Click-clustered zoom, smooth cursor trails, trim in/out, 0.75×–2× speed, manual zoom keyframes, embedded Windows player & 1-click Auto-Zoom GIF export.",
+        f4t: "✨ Beautify Watermark + Pin Ghost Mode", f4d: "6 studio backdrops, optional corner signature watermark, floating desktop pins, wheel-zoom, opacity & click-through Ghost mode.",
+        f5t: "🔍 Offline OCR & Smart Table Export", f5d: "Native Apple Vision (macOS) & Windows 10/11 OCR extract text, QR codes, and structured tables directly to TSV, Markdown, or Excel CSV.",
+        f6t: "🤖 Bring Your Own AI + 10 Languages", f6d: "DeepSeek, Gemini, OpenAI, OpenRouter & offline local Ollama — plus 10 live languages with complete Arabic RTL layout.",
+        cmpTitle: "How LucidShot Compares", cmpSub: "Cross-platform, open-source, and packed with offline PII auto-redact, AI & Auto-Zoom recording out of the box.",
+        thFeat: "Feature", r1: "macOS Universal & Windows Native", r2: "Free & MIT Open Source", r3: "Offline Smart PII Auto-Redact (Z) + Regex", r4: "Auto-Zoom Recording + Trim, Speed & GIF", r5: "Beautify Watermark + Pin Ghost Mode", r6: "Offline OCR + Smart Table Export", r7: "In-Place Translate + AI Vision Chat", r8: "10-Language Live UI + Arabic RTL",
+        cBoth: "✅ Both", cBothPlain: "Both", cBothOS: "✅ Both OS", cMac: "macOS only", cWin: "Win only", cPaid: "Paid", cPin: "Pin only", cOcr: "OCR only", cPlug: "Plugin", cEn: "EN only", cMulti: "Multi",
+        footText: "MIT Licensed · Built natively with Swift & .NET 8", footRel: "Latest Releases"
+      },
+      "zh-Hans": {
+        starBtn: "去 GitHub 点 Star", badgeMit: "MIT 开源免费", badgePlat: "macOS 14+ 通用版 & Windows 10/11 原生 · 10 国语言",
+        heroTitle: '截图、脱敏、自动缩放录屏与 <span class="grad">AI 识图</span> —— 纯原生打造。',
+        heroSub: "用一款超轻量纯原生开源工作台替代多款付费订阅：macOS 通用二进制仅 ~15 MB 常驻，Windows 高 DPI 原生 WPF 零 Electron，支持离线智能脱敏、一键导自动缩放 GIF 与 10 国语言热切换。",
+        dlMac: "⬇ 下载 macOS 通用版 (.dmg)", dlWin: "⬇ 下载 Windows 版 (.exe / .zip)", viewSource: "查看 GitHub 源码",
+        copyBtn: "复制命令", copiedBtn: "已复制 ✓",
+        ctaNote: "100% 免费开源 · 本地隐私优先 · 全局 lucidshot 命令行 · DeepSeek / Gemini / OpenAI / OpenRouter / 本地 Ollama",
+        tourTitle: "全功能界面深度预览", tourSub: "以下全部展示画面均由 LucidShot 在 macOS 15 与 Windows 11 实机渲染。",
+        tab1: "截图与标注", tab2: "隐私智能脱敏", tab3: "美化工作室", tab4: "自动缩放录屏", tab5: "离线 OCR", tab6: "智能表格", tab7: "图片翻译", tab8: "AI 视觉问答", tab9: "Windows 原生版",
+        cap_t1: "智能窗口/控件吸附 + 8× 像素放大镜取色 + 11 种实时矢量标注工具",
+        cap_t2: "智能隐私脱敏 (Z) —— 全离线自动打码，支持逐项勾选、手动框选补充与自定义敏感词/正则",
+        cap_t3: "6 款工作室渐变背景、圆角、阴影、5 种画幅比例与右下角签名水印",
+        cap_t4: "自动缩放录屏工作室 —— 裁剪、0.75×–2× 变速、手动关键帧、一键导出 GIF 与可选配音字幕",
+        cap_t5: "macOS Apple Vision 与 Windows 原生离线 OCR 识别 + 二维码/条码解析",
+        cap_t6: "智能表格提取 —— 一键复制 TSV / Markdown 或导出 Excel CSV（双平台通用）",
+        cap_t7: "覆盖 10 种语言的原位覆盖与双语对照图片翻译",
+        cap_t8: "流式多模态 AI 视觉问答与思维链展示（支持 DeepSeek / Gemini / OpenAI / Ollama）",
+        cap_t9: "Windows 10/11 原生版 (.NET 8 WPF) —— 高 DPI 精准适配、滚动浮窗 HUD、内置视频播放与 CLI",
+        whyTitle: "纯原生架构，拒绝臃肿", whySub: "一款 MIT 开源工具，一站式替代 4 款付费效率软件。",
+        f1t: "🛡️ 智能隐私自动脱敏 (Z)", f1d: "100% 离线识别 API Key、JWT、邮箱、手机号、IP 与银行卡，支持逐项勾选开关、预览图手动拖拽补打码及自定义关键词/正则。",
+        f2t: "⚡ macOS 通用版 + Windows 高 DPI 原生", f2d: "纯 Swift 通用二进制（~15 MB 内存）配 Homebrew Tap 与全局 <code>lucidshot</code> CLI；Windows .NET 8 WPF 支持高 DPI 缩放、WinRT 离线 OCR 与 CLI。",
+        f3t: "🎬 自动缩放录屏 + 一键导 GIF", f3d: "点击自动聚合缩放、平滑光标轨迹、首尾裁剪、0.75×–2× 变速、手动关键帧、Windows 内置播放与一键导出自动缩放 GIF。",
+        f4t: "✨ 美化水印 + 悬浮贴图幽灵穿透", f4d: "6 款高级渐变背景、可选角落签名水印、多屏悬浮置顶贴图、滚轮缩放、透明调节与鼠标穿透幽灵模式。",
+        f5t: "🔍 离线 OCR 与智能表格导出", f5d: "macOS Apple Vision 与 Windows 原生离线引擎极速提取文字、二维码与表格，直出 Excel TSV/CSV 与 Markdown。",
+        f6t: "🤖 自带多模型 AI + 10 国语言", f6d: "自由接入 DeepSeek、Gemini、OpenAI、OpenRouter 与本地 Ollama，内置 10 国语言热切换及完整阿拉伯语 RTL 布局。",
+        cmpTitle: "横向能力对比", cmpSub: "跨平台免费开源，开箱即享离线智能脱敏、自动缩放录屏与多模态 AI 视觉。",
+        thFeat: "核心功能", r1: "macOS 通用版 & Windows 原生", r2: "免费 & MIT 开源协议", r3: "离线隐私脱敏 (Z) + 自定义正则", r4: "自动缩放录屏 + 裁剪/变速/GIF", r5: "美化签名水印 + 贴图幽灵穿透", r6: "离线 OCR + 智能表格导出", r7: "图片原位翻译 + AI 视觉问答", r8: "10 国语言热切换 + 阿拉伯语 RTL",
+        cBoth: "✅ 双端原生", cBothPlain: "双端", cBothOS: "✅ 双端离线", cMac: "仅 macOS", cWin: "仅 Windows", cPaid: "付费", cPin: "仅贴图", cOcr: "仅 OCR", cPlug: "需插件", cEn: "仅英文", cMulti: "多语言",
+        footText: "MIT 开源协议 · Swift 与 .NET 8 纯原生构建", footRel: "最新版本下载"
+      },
+      "zh-Hant": {
+        starBtn: "前往 GitHub 點 Star", badgeMit: "MIT 開源免費", badgePlat: "macOS 14+ 通用版 & Windows 10/11 原生 · 10 國語言",
+        heroTitle: '截圖、遮蔽、自動縮放錄影與 <span class="grad">AI 識圖</span> —— 純原生打造。',
+        heroSub: "超輕量純原生開源工作台：macOS 通用二進位僅 ~15 MB 常駐，Windows 高 DPI 原生 WPF 零 Electron，支援離線隱私遮蔽、一鍵匯出自動縮放 GIF 與 10 國語言切換。",
+        dlMac: "⬇ 下載 macOS 通用版 (.dmg)", dlWin: "⬇ 下載 Windows 版 (.exe / .zip)", viewSource: "檢視 GitHub 原始碼",
+        copyBtn: "複製", copiedBtn: "已複製 ✓",
+        ctaNote: "100% 免費開源 · 本地隱私優先 · 全域 lucidshot CLI · DeepSeek / Gemini / OpenAI / OpenRouter / 本地 Ollama",
+        tourTitle: "全功能介面預覽", tourSub: "以下皆為 macOS 15 與 Windows 11 實機渲染畫面。",
+        tab1: "截圖與標註", tab2: "隱私自動遮蔽", tab3: "美化工作室", tab4: "自動縮放錄影", tab5: "離線 OCR", tab6: "智慧表格", tab7: "圖片翻譯", tab8: "AI 視覺問答", tab9: "Windows 原生版",
+        cap_t1: "智慧視窗吸附 + 8× 像素放大鏡取色 + 11 種即時向量標註工具",
+        cap_t2: "智慧隱私遮蔽 (Z) —— 全離線自動打碼、逐項勾選、手動框選與自訂關鍵字/正則",
+        cap_t3: "6 款漸層背景、圓角、陰影、5 種比例與右下角簽名浮水印",
+        cap_t4: "自動縮放錄影 —— 裁剪、0.75×–2× 變速、手動關鍵影格與一鍵匯出 GIF",
+        cap_t5: "macOS Apple Vision 與 Windows 原生離線 OCR + QR 條碼掃描",
+        cap_t6: "智慧表格擷取 —— 一鍵複製 TSV / Markdown 或匯出 Excel CSV",
+        cap_t7: "支援 10 國語言的原位與雙語圖片翻譯",
+        cap_t8: "串流多模態 AI 視覺對話與推理軌跡（DeepSeek / Gemini / OpenAI / Ollama）",
+        cap_t9: "Windows 10/11 原生版 (.NET 8 WPF) —— 高 DPI 精準適配、捲動 HUD、內建影片播放與 CLI",
+        whyTitle: "純原生架構，輕量極速", whySub: "一款 MIT 開源工具取代 4 款付費軟體。",
+        f1t: "🛡️ 智慧隱私自動遮蔽 (Z)", f1d: "100% 離線偵測 API 金鑰、JWT、信箱、電話、IP 與卡號，支援逐項開關、手動拖曳遮蔽與自訂關鍵字/正則。",
+        f2t: "⚡ macOS 通用版 + Windows 高 DPI 原生", f2d: "純 Swift 通用二進位配 Homebrew Tap 與全域 <code>lucidshot</code> CLI；Windows .NET 8 WPF 具備高 DPI、WinRT OCR 與 CLI。",
+        f3t: "🎬 自動縮放錄影 + 一鍵匯出 GIF", f3d: "點擊自動縮放、平滑游標、首尾裁剪、0.75×–2× 變速、手動關鍵影格、內建播放與一鍵匯出自動縮放 GIF。",
+        f4t: "✨ 美化浮水印 + 懸浮貼圖穿透", f4d: "6 款漸層背景、角落簽名浮水印、桌面置頂貼圖、滾輪縮放、透明度調整與穿透幽靈模式。",
+        f5t: "🔍 離線 OCR 與智慧表格匯出", f5d: "原生 Apple Vision 與 Windows OCR 極速擷取文字、QR 碼與表格，直出 Excel TSV/CSV 與 Markdown。",
+        f6t: "🤖 多模型 AI + 10 國語言", f6d: "支援 DeepSeek、Gemini、OpenAI、OpenRouter 與本地 Ollama，內建 10 國語言與完整阿拉伯語 RTL。",
+        cmpTitle: "功能對比", cmpSub: "跨平台免費開源，開箱即用離線隱私遮蔽、AI 與自動縮放錄影。",
+        thFeat: "功能項目", r1: "macOS 通用版 & Windows 原生", r2: "免費 & MIT 開源", r3: "離線隱私遮蔽 (Z) + 正則", r4: "自動縮放錄影 + 裁剪/變速/GIF", r5: "美化浮水印 + 貼圖穿透", r6: "離線 OCR + 智慧表格匯出", r7: "圖片原位翻譯 + AI 視覺對話", r8: "10 國語言即時切換 + 阿拉伯語 RTL",
+        cBoth: "✅ 雙平台", cBothPlain: "雙平台", cBothOS: "✅ 雙平台離線", cMac: "僅 macOS", cWin: "僅 Windows", cPaid: "付費", cPin: "僅貼圖", cOcr: "僅 OCR", cPlug: "需外掛", cEn: "僅英文", cMulti: "多語言",
+        footText: "MIT 開源授權 · 以 Swift 與 .NET 8 原生打造", footRel: "最新版本"
+      },
+      ja: {
+        starBtn: "GitHub で Star", badgeMit: "MIT オープンソース", badgePlat: "macOS 14+ ユニバーサル & Windows 10/11 ネイティブ · 10言語",
+        heroTitle: 'キャプチャ・自動墨消し・ズーム録画・<span class="grad">AI ビジョン</span>をネイティブで。',
+        heroSub: "macOS ユニバーサル版（約15MB）＆ Windows HiDPI ネイティブ WPF（非Electron）の MIT オープンソーススタジオ。オフライン機密マスク、ワンクリック自動ズーム GIF 出力、10言語切替に対応。",
+        dlMac: "⬇ macOS 版をダウンロード (.dmg)", dlWin: "⬇ Windows 版をダウンロード (.exe / .zip)", viewSource: "GitHub でソースを見る",
+        copyBtn: "コピー", copiedBtn: "コピー済 ✓",
+        ctaNote: "完全無料 · ローカル優先プライバシー · グローバル lucidshot CLI · DeepSeek / Gemini / OpenAI / OpenRouter / Ollama",
+        tourTitle: "全機能スタジオプレビュー", tourSub: "macOS 15・Windows 11 で実レンダリングされた最新スクリーンショット。",
+        tab1: "キャプチャ＆注釈", tab2: "機密自動マスク", tab3: "美化スタジオ", tab4: "自動ズーム録画", tab5: "オフライン OCR", tab6: "表抽出", tab7: "画像翻訳", tab8: "AI ビジョン", tab9: "Windows 版",
+        cap_t1: "スマートウィンドウ吸着 + 8倍拡大鏡＆HEX取得 + 11種のリアルタイムベクター注釈",
+        cap_t2: "スマート機密マスク (Z) — オフライン自動モザイク、個別ON/OFF、手動ドラッグ＆正規表現対応",
+        cap_t3: "6種のグラデーション背景、角丸、影、5種の比率、コーナー透かし署名",
+        cap_t4: "自動ズーム録画 — トリム、0.75×〜2×倍速、手動キーフレーム、ワンクリック GIF 書き出し",
+        cap_t5: "Apple Vision (macOS) ＆ Windows 標準オフライン OCR ＋ QR/バーコード検出",
+        cap_t6: "スマート表抽出 — Excel 用 TSV / Markdown コピー＆ CSV 書き出し（両 OS 対応）",
+        cap_t7: "10言語対応のその場オーバーレイ翻訳＆対訳ビュー",
+        cap_t8: "推論トレース付きストリーミング AI ビジョンチャット（DeepSeek / Gemini / OpenAI / Ollama）",
+        cap_t9: "Windows 10/11 ネイティブ版 (.NET 8 WPF) — HiDPI 対応、スクロール HUD、内蔵プレーヤー＆CLI",
+        whyTitle: "純ネイティブ設計、ゼロ肥大化", whySub: "4つの有料アプリを 1 つの MIT オープンソースツールに統合。",
+        f1t: "🛡️ スマート機密マスク (Z)", f1d: "APIキー・JWT・メール・電話・IP・カード番号を完全オフライン検出。項目別チェック、手動ドラッグ枠、カスタム語句/正規表現に対応。",
+        f2t: "⚡ macOS ユニバーサル + Windows HiDPI", f2d: "Swift ユニバーサル（約15MB）に Homebrew Tap＆<code>lucidshot</code> CLI を付属。Windows 版も .NET 8 WPF で HiDPI・WinRT OCR・CLI に完全対応。",
+        f3t: "🎬 自動ズーム録画 + ワンクリック GIF", f3d: "クリック連動ズーム、滑らかなカーソル軌跡、トリム・倍速・手動キーフレーム、Windows 内蔵再生、ワンクリック GIF 出力。",
+        f4t: "✨ 美化透かし + ピン留めゴーストモード", f4d: "6種のスタジオ背景とコーナー透かし、最前面ピン留め、ホイール拡大・透過、クリック透過ゴーストモード。",
+        f5t: "🔍 オフライン OCR ＆ 表エクスポート", f5d: "Apple Vision と Windows ネイティブ OCR で文字・QR・表を即抽出し、TSV・Markdown・CSV へ出力。",
+        f6t: "🤖 自由な AI 選択 + 10言語 UI", f6d: "DeepSeek・Gemini・OpenAI・OpenRouter・ローカル Ollama に対応。アラビア語 RTL を含む 10言語を即時切替。",
+        cmpTitle: "主要ツール比較", cmpSub: "クロスプラットフォーム＆オープンソース。オフライン機密マスク・AI・自動ズームを標準搭載。",
+        thFeat: "機能", r1: "macOS ユニバーサル & Windows ネイティブ", r2: "無料 & MIT オープンソース", r3: "オフライン機密マスク (Z) + 正規表現", r4: "自動ズーム録画 + トリム・倍速・GIF", r5: "美化透かし + ピン留め透過", r6: "オフライン OCR + スマート表抽出", r7: "画像翻訳 + AI ビジョンチャット", r8: "10言語ライブ切替 + アラビア語 RTL",
+        cBoth: "✅ 両 OS", cBothPlain: "両 OS", cBothOS: "✅ 両 OS 標準", cMac: "macOS のみ", cWin: "Win のみ", cPaid: "有料", cPin: "ピンのみ", cOcr: "OCR のみ", cPlug: "プラグイン", cEn: "英語のみ", cMulti: "多言語",
+        footText: "MIT ライセンス · Swift & .NET 8 純ネイティブ開発", footRel: "最新リリース"
+      },
+      ko: {
+        starBtn: "GitHub Star 누르기", badgeMit: "MIT 오픈소스", badgePlat: "macOS 14+ 유니버설 & Windows 10/11 네이티브 · 10개 언어",
+        heroTitle: '캡처, 개인정보 가리기, 자동 줌 녹화, <span class="grad">AI 비전</span>을 네이티브로.',
+        heroSub: "macOS 유니버설(~15MB)과 Windows HiDPI 네이티브 WPF(노 일렉트론) MIT 오픈소스 스튜디오. 오프라인 PII 자동 가리기, 원클릭 자동 줌 GIF 내보내기, 10개 언어 실시간 전환.",
+        dlMac: "⬇ macOS 다운로드 (.dmg)", dlWin: "⬇ Windows 다운로드 (.exe / .zip)", viewSource: "GitHub 소스 보기",
+        copyBtn: "복사", copiedBtn: "복사됨 ✓",
+        ctaNote: "100% 무료 · 로컬 우선 개인정보 보호 · 전역 lucidshot CLI · DeepSeek / Gemini / OpenAI / OpenRouter / Ollama",
+        tourTitle: "모든 스튜디오 기능 살펴보기", tourSub: "macOS 15 및 Windows 11에서 실제 렌더링된 UI 화면입니다.",
+        tab1: "캡처 및 주석", tab2: "PII 자동 가리기", tab3: "꾸미기 스튜디오", tab4: "자동 줌 녹화", tab5: "오프라인 OCR", tab6: "스마트 표 추출", tab7: "이미지 번역", tab8: "AI 비전 챗", tab9: "Windows 에디션",
+        cap_t1: "스마트 창 스냅 + 8배 픽셀 돋보기/HEX 복사 + 11종 실시간 벡터 주석 도구",
+        cap_t2: "스마트 PII 자동 가리기 (Z) — 오프라인 자동 모자이크, 개별 체크박스, 수동 드래그 및 사용자 정규식",
+        cap_t3: "6종 스튜디오 그라데이션 배경, 여백, 둥근 모서리, 그림자, 5종 비율 및 모서리 워터마크",
+        cap_t4: "자동 줌 녹화 — 구간 자르기, 0.75×~2× 배속, 수동 키프레임, 원클릭 GIF 내보내기 및 TTS",
+        cap_t5: "Apple Vision (macOS) 및 Windows 기본 오프라인 OCR + QR/바코드 스캐너",
+        cap_t6: "스마트 표 추출 — Excel용 TSV / Markdown 복사 및 CSV 내보내기 (양 플랫폼 지원)",
+        cap_t7: "10개 언어 원본 위치 오버레이 및 이중 언어 이미지 번역",
+        cap_t8: "추론 과정 포함 스트리밍 멀티모달 AI 비전 채팅 (DeepSeek, Gemini, OpenAI, Ollama)",
+        cap_t9: "Windows 10/11 네이티브 (.NET 8 WPF) — HiDPI 정밀도, 스크롤 HUD, 내장 비디오 플레이어 & CLI",
+        whyTitle: "완전한 네이티브, 가벼운 성능", whySub: "4개의 유료 앱을 대체하는 하나의 MIT 오픈소스 워크벤치.",
+        f1t: "🛡️ 스마트 PII 자동 가리기 (Z)", f1d: "API 키, JWT, 이메일, 전화번호, IP, 카드번호 100% 오프라인 감지. 개별 항목 토글, 수동 박스 드래그, 사용자 지정 키워드/정규식 지원.",
+        f2t: "⚡ macOS 유니버설 + Windows HiDPI", f2d: "순수 Swift 유니버설 바이너리(~15MB) + Homebrew Tap 및 전역 <code>lucidshot</code> CLI; Windows .NET 8 WPF HiDPI, WinRT OCR 및 CLI.",
+        f3t: "🎬 자동 줌 녹화 + 원클릭 GIF", f3d: "클릭 기반 자동 줌, 부드러운 커서, 트림, 0.75×~2× 배속, 수동 키프레임, Windows 내장 재생 및 원클릭 GIF 내보내기.",
+        f4t: "✨ 꾸미기 워터마크 + 핀 고스트 모드", f4d: "6종 배경 및 모서리 서명 워터마크, 화면 고정 핀, 휠 확대/투명도 및 클릭 통과 고스트 모드.",
+        f5t: "🔍 오프라인 OCR 및 스마트 표 내보내기", f5d: "Apple Vision과 Windows 기본 OCR로 텍스트·QR·표를 추출해 TSV, Markdown, CSV로 바로 저장.",
+        f6t: "🤖 원하는 AI 연결 + 10개 언어", f6d: "DeepSeek, Gemini, OpenAI, OpenRouter, 로컬 Ollama 지원 — 아랍어 RTL 포함 10개 언어 실시간 전환.",
+        cmpTitle: "기능 비교", cmpSub: "크로스 플랫폼 오픈소스 — 오프라인 PII 가리기, AI 및 자동 줌 녹화를 기본 제공.",
+        thFeat: "기능", r1: "macOS 유니버설 & Windows 네이티브", r2: "무료 & MIT 오픈소스", r3: "오프라인 PII 자동 가리기 (Z) + 정규식", r4: "자동 줌 녹화 + 자르기/배속/GIF", r5: "꾸미기 워터마크 + 핀 고스트 모드", r6: "오프라인 OCR + 스마트 표 내보내기", r7: "이미지 번역 + AI 비전 채팅", r8: "10개 언어 실시간 UI + 아랍어 RTL",
+        cBoth: "✅ 둘 다", cBothPlain: "둘 다", cBothOS: "✅ 양 OS 기본", cMac: "macOS 전용", cWin: "Win 전용", cPaid: "유료", cPin: "핀만", cOcr: "OCR만", cPlug: "플러그인", cEn: "영어만", cMulti: "다국어",
+        footText: "MIT 라이선스 · Swift 및 .NET 8 네이티브 제작", footRel: "최신 릴리스"
+      },
+      es: {
+        starBtn: "Dar Star en GitHub", badgeMit: "MIT Open Source", badgePlat: "macOS 14+ Universal y Windows 10/11 Nativo · 10 Idiomas",
+        heroTitle: 'Captura, Censura PII, Graba con Auto-Zoom y <span class="grad">Consulta a la IA</span> — Nativo.',
+        heroSub: "Estudio nativo open-source (MIT) para macOS Universal (~15 MB RAM) y Windows HiDPI sin Electron: censura PII offline, exportación GIF con auto-zoom en 1 clic, OCR nativo y 10 idiomas.",
+        dlMac: "⬇ Descargar macOS Universal (.dmg)", dlWin: "⬇ Descargar Windows (.exe / .zip)", viewSource: "Ver código en GitHub",
+        copyBtn: "Copiar", copiedBtn: "Copiado ✓",
+        ctaNote: "100% Gratis · Privacidad Local · CLI global lucidshot · DeepSeek / Gemini / OpenAI / OpenRouter / Ollama",
+        tourTitle: "Explora Cada Módulo", tourSub: "Capturas reales renderizadas en macOS 15 y Windows 11.",
+        tab1: "Captura y Anotación", tab2: "Censura PII", tab3: "Estudio Beautify", tab4: "Grabación Auto-Zoom", tab5: "OCR Offline", tab6: "Tablas Inteligentes", tab7: "Traducir Imagen", tab8: "Chat AI Vision", tab9: "Edición Windows",
+        cap_t1: "Ajuste inteligente de ventanas + Lupa 8× con HEX + 11 herramientas vectoriales en vivo",
+        cap_t2: "Censura PII Automática (Z) — Mosaico offline, casillas por elemento, recuadros manuales y regex",
+        cap_t3: "6 fondos degradados, márgenes, esquinas redondeadas, sombra, 5 proporciones y marca de agua",
+        cap_t4: "Grabación Auto-Zoom — Recorte, velocidad (0.75×–2×), fotogramas clave y exportación GIF en 1 clic",
+        cap_t5: "OCR instantáneo sin conexión con Apple Vision (macOS) y Windows + escáner QR/códigos",
+        cap_t6: "Extracción de tablas — Copia TSV / Markdown o exporta CSV para Excel (macOS y Windows)",
+        cap_t7: "Traducción bilingüe e integrada en imagen en 10 idiomas",
+        cap_t8: "Chat multimodal AI Vision en tiempo real (DeepSeek, Gemini, OpenAI, Ollama)",
+        cap_t9: "Edición nativa Windows 10/11 (.NET 8 WPF) — HiDPI, HUD de desplazamiento, reproductor integrado y CLI",
+        whyTitle: "Nativo de Verdad, Sin Peso Extra", whySub: "Una sola app MIT en lugar de 4 suscripciones de pago.",
+        f1t: "🛡️ Censura PII Inteligente (Z)", f1d: "Detección 100% offline de claves API, JWT, correos, teléfonos, IP y tarjetas — con casillas individuales, recuadros manuales y regex personalizados.",
+        f2t: "⚡ macOS Universal + Windows HiDPI", f2d: "Binario Universal en Swift (~15 MB) con Homebrew Tap y CLI global <code>lucidshot</code>; .NET 8 WPF en Windows con HiDPI, WinRT OCR y CLI.",
+        f3t: "🎬 Auto-Zoom + GIF en 1 Clic", f3d: "Zoom automático por clics, cursor suave, recorte, velocidad 0.75×–2×, fotogramas clave, reproductor Windows integrado y exportación GIF.",
+        f4t: "✨ Marca de Agua + Pines Modo Fantasma", f4d: "6 fondos de estudio, firma en esquina, pines flotantes en pantalla, zoom con rueda, opacidad y modo fantasma.",
+        f5t: "🔍 OCR Offline y Tablas Excel", f5d: "Apple Vision y OCR nativo de Windows extraen texto, códigos QR y tablas directamente a TSV, Markdown o CSV.",
+        f6t: "🤖 Tu Propia IA + 10 Idiomas", f6d: "DeepSeek, Gemini, OpenAI, OpenRouter y Ollama local — más 10 idiomas en vivo con soporte completo RTL en árabe.",
+        cmpTitle: "Comparativa", cmpSub: "Multiplataforma, open-source y con censura PII offline, IA y Auto-Zoom incluidos.",
+        thFeat: "Función", r1: "macOS Universal y Windows Nativo", r2: "Gratis y Open Source MIT", r3: "Censura PII Offline (Z) + Regex", r4: "Auto-Zoom + Recorte, Velocidad y GIF", r5: "Beautify Marca de Agua + Modo Fantasma", r6: "OCR Offline + Tablas Inteligentes", r7: "Traducir Imagen + AI Vision Chat", r8: "10 Idiomas en Vivo + Árabe RTL",
+        cBoth: "✅ Ambos", cBothPlain: "Ambos", cBothOS: "✅ Ambos SO", cMac: "Solo macOS", cWin: "Solo Win", cPaid: "De pago", cPin: "Solo pines", cOcr: "Solo OCR", cPlug: "Plugin", cEn: "Solo EN", cMulti: "Multi",
+        footText: "Licencia MIT · Desarrollado nativamente en Swift y .NET 8", footRel: "Últimos lanzamientos"
+      },
+      fr: {
+        starBtn: "Mettre une Star", badgeMit: "Open Source MIT", badgePlat: "macOS 14+ Universel & Windows 10/11 Natif · 10 Langues",
+        heroTitle: 'Capturez, Masquez, Filmez en Auto-Zoom &amp; <span class="grad">Interrogez l’IA</span> — En Natif.',
+        heroSub: "Studio natif open-source MIT pour macOS Universel (~15 Mo RAM) et Windows HiDPI sans Electron : masquage PII hors ligne, export GIF auto-zoom en 1 clic, OCR natif et 10 langues.",
+        dlMac: "⬇ Télécharger macOS (.dmg)", dlWin: "⬇ Télécharger Windows (.exe / .zip)", viewSource: "Code source GitHub",
+        copyBtn: "Copier", copiedBtn: "Copié ✓",
+        ctaNote: "100 % Gratuit · Confidentialité Locale · CLI global lucidshot · DeepSeek / Gemini / OpenAI / OpenRouter / Ollama",
+        tourTitle: "Découvrez Chaque Module", tourSub: "Captures réelles rendues sous macOS 15 et Windows 11.",
+        tab1: "Capture & Annotation", tab2: "Masquage PII", tab3: "Studio Beautify", tab4: "Enregistrement Auto-Zoom", tab5: "OCR Hors Ligne", tab6: "Tableau Intelligent", tab7: "Traduction Image", tab8: "Chat AI Vision", tab9: "Édition Windows",
+        cap_t1: "Aimantation intelligente des fenêtres + Loupe 8× HEX + 11 outils vectoriels en direct",
+        cap_t2: "Masquage PII Intelligent (Z) — Mosaïque hors ligne, cases individuelles, zones manuelles & regex",
+        cap_t3: "6 arrière-plans dégradés, marges, coins arrondis, ombre, 5 formats et filigrane d'angle",
+        cap_t4: "Auto-Zoom — Découpe, vitesse (0.75×–2×), images clés manuelles, export GIF en 1 clic & TTS",
+        cap_t5: "OCR hors ligne Apple Vision (macOS) & Windows natif + lecteur QR/codes-barres",
+        cap_t6: "Extraction de tableaux — Copie TSV / Markdown ou export Excel CSV (macOS & Windows)",
+        cap_t7: "Traduction d'image bilingue et sur place dans 10 langues",
+        cap_t8: "Chat multimodal AI Vision en streaming (DeepSeek, Gemini, OpenAI, Ollama)",
+        cap_t9: "Édition Windows 10/11 native (.NET 8 WPF) — Précision HiDPI, HUD défilement, lecteur intégré & CLI",
+        whyTitle: "100 % Natif, Zéro Lourdeur", whySub: "Un studio open-source MIT remplaçant 4 logiciels payants.",
+        f1t: "🛡️ Masquage PII Intelligent (Z)", f1d: "Détection 100 % hors ligne des clés API, JWT, e-mails, téléphones, IP et cartes — avec cases par élément, zones manuelles et regex.",
+        f2t: "⚡ macOS Universel + Windows HiDPI", f2d: "Binaire universel Swift (~15 Mo) avec Homebrew Tap et CLI <code>lucidshot</code> ; .NET 8 WPF sur Windows avec HiDPI, WinRT OCR et CLI.",
+        f3t: "🎬 Auto-Zoom + Export GIF en 1 Clic", f3d: "Zoom sur clics, curseur fluide, découpe, vitesse 0.75×–2×, images clés, lecteur Windows intégré et export GIF auto-zoom.",
+        f4t: "✨ Filigrane Beautify + Mode Fantôme", f4d: "6 fonds studio, filigrane de signature, épingles flottantes, zoom molette, opacité et mode fantôme transparent aux clics.",
+        f5t: "🔍 OCR Hors Ligne & Tableaux Excel", f5d: "Apple Vision et OCR natif Windows extraient texte, QR codes et tableaux vers TSV, Markdown ou CSV.",
+        f6t: "🤖 Votre Propre IA + 10 Langues", f6d: "DeepSeek, Gemini, OpenAI, OpenRouter et Ollama local — plus 10 langues en direct dont l'arabe RTL complet.",
+        cmpTitle: "Comparaison", cmpSub: "Multiplateforme, open-source, avec masquage PII hors ligne, IA et Auto-Zoom intégrés.",
+        thFeat: "Fonctionnalité", r1: "macOS Universel & Windows Natif", r2: "Gratuit & Open Source MIT", r3: "Masquage PII Hors Ligne (Z) + Regex", r4: "Auto-Zoom + Découpe, Vitesse & GIF", r5: "Filigrane Beautify + Mode Fantôme", r6: "OCR Hors Ligne + Tableaux", r7: "Traduction Image + AI Vision Chat", r8: "10 Langues en Direct + Arabe RTL",
+        cBoth: "✅ Les deux", cBothPlain: "Les deux", cBothOS: "✅ Les deux OS", cMac: "macOS seul", cWin: "Win seul", cPaid: "Payant", cPin: "Épingle", cOcr: "OCR seul", cPlug: "Extension", cEn: "EN seul", cMulti: "Multi",
+        footText: "Licence MIT · Construit nativement en Swift & .NET 8", footRel: "Dernières versions"
+      },
+      it: {
+        starBtn: "Metti una Stella", badgeMit: "Open Source MIT", badgePlat: "macOS 14+ Universale & Windows 10/11 Nativo · 10 Lingue",
+        heroTitle: 'Cattura, Oscura PII, Registra con Auto-Zoom e <span class="grad">Chiedi all’AI</span> — Nativo.',
+        heroSub: "Studio nativo open-source MIT per macOS Universale (~15 MB RAM) e Windows HiDPI senza Electron: oscuramento PII offline, export GIF auto-zoom in 1 clic, OCR nativo e 10 lingue.",
+        dlMac: "⬇ Scarica macOS (.dmg)", dlWin: "⬇ Scarica Windows (.exe / .zip)", viewSource: "Codice su GitHub",
+        copyBtn: "Copia", copiedBtn: "Copiato ✓",
+        ctaNote: "100% Gratuito · Privacy Locale · CLI globale lucidshot · DeepSeek / Gemini / OpenAI / OpenRouter / Ollama",
+        tourTitle: "Esplora Tutti i Moduli", tourSub: "Schermate reali renderizzate su macOS 15 e Windows 11.",
+        tab1: "Cattura e Annota", tab2: "Oscuramento PII", tab3: "Beautify Studio", tab4: "Registrazione Auto-Zoom", tab5: "OCR Offline", tab6: "Tabelle Smart", tab7: "Traduci Immagine", tab8: "Chat AI Vision", tab9: "Edizione Windows",
+        cap_t1: "Aggancio intelligente finestre + Lente 8× HEX + 11 strumenti vettoriali dal vivo",
+        cap_t2: "Oscuramento PII (Z) — Mosaico offline, spunte per elemento, riquadri manuali e regex",
+        cap_t3: "6 sfondi sfumati, margini, angoli arrotondati, ombra, 5 formati e filigrana nell'angolo",
+        cap_t4: "Auto-Zoom — Taglio, velocità (0.75×–2×), fotogrammi chiave, export GIF in 1 clic e TTS",
+        cap_t5: "OCR offline istantaneo Apple Vision (macOS) & Windows nativo + scanner QR",
+        cap_t6: "Estrazione tabelle — Copia TSV / Markdown o esporta CSV Excel (macOS e Windows)",
+        cap_t7: "Traduzione immagini bilingue e sul posto in 10 lingue",
+        cap_t8: "Chat AI Vision multimodale in streaming (DeepSeek, Gemini, OpenAI, Ollama)",
+        cap_t9: "Edizione nativa Windows 10/11 (.NET 8 WPF) — Precisione HiDPI, HUD scorrimento, player integrato e CLI",
+        whyTitle: "Nativo Puro, Zero Electron", whySub: "Un unico strumento MIT al posto di 4 app a pagamento.",
+        f1t: "🛡️ Oscuramento PII Smart (Z)", f1d: "Rilevamento 100% offline di chiavi API, JWT, email, telefoni, IP e carte — con spunte singole, riquadri manuali e regex personalizzati.",
+        f2t: "⚡ macOS Universale + Windows HiDPI", f2d: "Binario Universale Swift (~15 MB) con Homebrew Tap e CLI <code>lucidshot</code>; .NET 8 WPF su Windows con HiDPI, WinRT OCR e CLI.",
+        f3t: "🎬 Auto-Zoom + GIF in 1 Clic", f3d: "Zoom automatico sui clic, cursore fluido, taglio, velocità 0.75×–2×, keyframe manuali, player Windows integrato ed export GIF.",
+        f4t: "✨ Filigrana Beautify + Modalità Ghost", f4d: "6 sfondi studio, firma nell'angolo, pin flottanti su schermo, zoom con rotella, opacità e modalità ghost.",
+        f5t: "🔍 OCR Offline & Tabelle Excel", f5d: "Apple Vision e OCR nativo Windows estraggono testo, codici QR e tabelle in TSV, Markdown o CSV.",
+        f6t: "🤖 La Tua AI + 10 Lingue", f6d: "DeepSeek, Gemini, OpenAI, OpenRouter e Ollama locale — più 10 lingue live con supporto arabo RTL completo.",
+        cmpTitle: "Confronto", cmpSub: "Multipiattaforma, open-source e completo di oscuramento PII offline, AI e Auto-Zoom.",
+        thFeat: "Funzionalità", r1: "macOS Universale & Windows Nativo", r2: "Gratuito & Open Source MIT", r3: "Oscuramento PII Offline (Z) + Regex", r4: "Auto-Zoom + Taglio, Velocità & GIF", r5: "Filigrana Beautify + Modalità Ghost", r6: "OCR Offline + Tabelle Smart", r7: "Traduci Immagine + AI Vision Chat", r8: "10 Lingue Live + Arabo RTL",
+        cBoth: "✅ Entrambi", cBothPlain: "Entrambi", cBothOS: "✅ Entrambi OS", cMac: "Solo macOS", cWin: "Solo Win", cPaid: "A pagamento", cPin: "Solo pin", cOcr: "Solo OCR", cPlug: "Plugin", cEn: "Solo EN", cMulti: "Multi",
+        footText: "Licenza MIT · Sviluppato nativamente con Swift & .NET 8", footRel: "Ultime release"
+      },
+      de: {
+        starBtn: "Auf GitHub markieren", badgeMit: "MIT Open Source", badgePlat: "macOS 14+ Universal & Windows 10/11 Nativ · 10 Sprachen",
+        heroTitle: 'Aufnehmen, PII-Schwärzung, Auto-Zoom &amp; <span class="grad">KI-Analyse</span> — Nativ.',
+        heroSub: "Ultraleichtes MIT-Open-Source-Studio für macOS Universal (~15 MB RAM) & Windows HiDPI ohne Electron: Offline-PII-Schwärzung, 1-Klick-Auto-Zoom-GIF, natives OCR und 10 Sprachen live.",
+        dlMac: "⬇ Für macOS laden (.dmg)", dlWin: "⬇ Für Windows laden (.exe / .zip)", viewSource: "Quellcode auf GitHub",
+        copyBtn: "Kopieren", copiedBtn: "Kopiert ✓",
+        ctaNote: "100 % Kostenlos · Lokal & Privat · Globale lucidshot CLI · DeepSeek / Gemini / OpenAI / OpenRouter / Ollama",
+        tourTitle: "Alle Studio-Module entdecken", tourSub: "Echte Screenshots direkt von macOS 15 und Windows 11.",
+        tab1: "Aufnahme & Markierung", tab2: "PII-Schwärzung", tab3: "Beautify-Studio", tab4: "Auto-Zoom-Aufnahme", tab5: "Offline-OCR", tab6: "Smarte Tabellen", tab7: "Bildübersetzung", tab8: "KI-Vision-Chat", tab9: "Windows-Edition",
+        cap_t1: "Smartes Fenster-Einrasten + 8× Pixellupe & HEX + 11 Live-Vektorwerkzeuge",
+        cap_t2: "Smarte PII-Schwärzung (Z) — Offline-Mosaik, Einzel-Auswahl, manuelle Felder & eigene Regex",
+        cap_t3: "6 Studio-Verläufe, Abstand, Eckenradius, Schatten, 5 Formate & Ecken-Wasserzeichen",
+        cap_t4: "Auto-Zoom-Aufnahme — Zuschnitt, Tempo (0.75×–2×), Keyframes, 1-Klick-GIF-Export & TTS",
+        cap_t5: "Sofortiges Offline-OCR via Apple Vision (macOS) & Windows nativ + QR-Scanner",
+        cap_t6: "Tabellenextraktion — TSV / Markdown kopieren oder Excel-CSV exportieren (beide Systeme)",
+        cap_t7: "Direkte & zweisprachige Bildübersetzung in 10 Sprachen",
+        cap_t8: "Multimodaler Streaming-KI-Chat mit Denkschritten (DeepSeek, Gemini, OpenAI, Ollama)",
+        cap_t9: "Native Windows 10/11 Edition (.NET 8 WPF) — HiDPI-Präzision, Scroll-HUD, Videoplayer & CLI",
+        whyTitle: "Echt Nativ, Kein Ballast", whySub: "Ein MIT-Open-Source-Tool statt 4 kostenpflichtiger Abos.",
+        f1t: "🛡️ Smarte PII-Schwärzung (Z)", f1d: "100 % Offline-Erkennung für API-Keys, JWTs, E-Mails, Telefonnummern, IPs & Karten — inkl. Einzel-Checkboxen, manueller Auswahl und Regex.",
+        f2t: "⚡ macOS Universal + Windows HiDPI", f2d: "Reines Swift-Universal-Binary (~15 MB) mit Homebrew Tap & globaler <code>lucidshot</code> CLI; natives .NET 8 WPF unter Windows mit HiDPI, WinRT-OCR & CLI.",
+        f3t: "🎬 Auto-Zoom + 1-Klick-GIF", f3d: "Klick-Zoom, flüssiger Cursor, Zuschnitt, 0.75×–2× Tempo, manuelle Keyframes, eingebetteter Windows-Player & 1-Klick-GIF-Export.",
+        f4t: "✨ Beautify-Wasserzeichen + Ghost-Modus", f4d: "6 Studio-Hintergründe, Ecken-Signatur, schwebende Pins, Mausrad-Zoom, Transparenz & Klick-durch-Ghost-Modus.",
+        f5t: "🔍 Offline-OCR & Excel-Tabellen", f5d: "Apple Vision & Windows-OCR extrahieren Text, QR-Codes und Tabellen direkt als TSV, Markdown oder CSV.",
+        f6t: "🤖 Eigene KI + 10 Sprachen", f6d: "DeepSeek, Gemini, OpenAI, OpenRouter & lokales Ollama — plus 10 Live-Sprachen inkl. vollständigem Arabisch-RTL.",
+        cmpTitle: "Funktionsvergleich", cmpSub: "Plattformübergreifend, Open Source und ab Werk mit Offline-PII-Schutz, KI & Auto-Zoom.",
+        thFeat: "Funktion", r1: "macOS Universal & Windows Nativ", r2: "Kostenlos & MIT Open Source", r3: "Offline PII-Schwärzung (Z) + Regex", r4: "Auto-Zoom + Zuschnitt, Tempo & GIF", r5: "Beautify-Wasserzeichen + Ghost-Modus", r6: "Offline-OCR + Tabellenexport", r7: "Bildübersetzung + KI-Vision-Chat", r8: "10 Live-Sprachen + Arabisch RTL",
+        cBoth: "✅ Beide", cBothPlain: "Beide", cBothOS: "✅ Beide OS", cMac: "Nur macOS", cWin: "Nur Win", cPaid: "Bezahlt", cPin: "Nur Pins", cOcr: "Nur OCR", cPlug: "Plugin", cEn: "Nur EN", cMulti: "Multi",
+        footText: "MIT-Lizenz · Nativ entwickelt mit Swift & .NET 8", footRel: "Neueste Releases"
+      },
+      ar: {
+        starBtn: "أضف نجمة على GitHub", badgeMit: "مفتوح المصدر MIT", badgePlat: "macOS 14+ الشامل و Windows 10/11 الأصلي · 10 لغات",
+        heroTitle: 'التقاط، إخفاء الخصوصية، تسجيل بالتكبير التلقائي و<span class="grad">الذكاء الاصطناعي</span> — أصلياً.',
+        heroSub: "استوديو مفتوح المصدر (MIT) لنظامي macOS الشامل (~15 ميجابايت) و Windows HiDPI دون Electron: إخفاء تلقائي للمعلومات الحساسة دون اتصال، تصدير GIF بنقرة واحدة، و10 لغات حية.",
+        dlMac: "⬇ تنزيل لنظام macOS (.dmg)", dlWin: "⬇ تنزيل لنظام Windows (.exe / .zip)", viewSource: "عرض المصدر على GitHub",
+        copyBtn: "نسخ", copiedBtn: "تم النسخ ✓",
+        ctaNote: "مجاني 100% · خصوصية محلية · أداة lucidshot CLI · DeepSeek / Gemini / OpenAI / OpenRouter / Ollama",
+        tourTitle: "استكشف جميع وحدات التطبيق", tourSub: "لقطات حقيقية مُصيّرة مباشرة من macOS 15 و Windows 11.",
+        tab1: "الالتقاط والتعليق", tab2: "إخفاء الخصوصية PII", tab3: "استوديو التجميل", tab4: "تسجيل بالتكبير التلقائي", tab5: "OCR دون اتصال", tab6: "استخراج الجداول", tab7: "ترجمة الصور", tab8: "محادثة AI Vision", tab9: "إصدار Windows",
+        cap_t1: "التقاط ذكي للنوافذ + عدسة تكبير 8× مع نسخ الألوان + 11 أداة تعليق متجهة",
+        cap_t2: "إخفاء الخصوصية الذكي (Z) — تمويه تلقائي دون اتصال، تحكم فردي، مربعات يدوية وتعبيرات نمطية",
+        cap_t3: "6 خلفيات متدرجة، حواف دائرية، ظلال، 5 نسب عرض وعلامة مائية في الزاوية",
+        cap_t4: "تسجيل بالتكبير التلقائي — قص، سرعة 0.75×–2×، إطارات مفتاحية، تصدير GIF بنقرة واحدة وتعليق صوتي",
+        cap_t5: "قراءة نصوص فورية دون اتصال عبر Apple Vision و Windows OCR + ماسح رموز QR",
+        cap_t6: "استخراج الجداول — نسخ TSV / Markdown أو تصدير CSV لبرنامج Excel",
+        cap_t7: "ترجمة الصور في مكانها وبعرض ثنائي اللغة عبر 10 لغات",
+        cap_t8: "محادثة AI Vision متعددة الوسائط مع عرض خطوات التفكير (DeepSeek, Gemini, OpenAI, Ollama)",
+        cap_t9: "إصدار Windows 10/11 الأصلي (.NET 8 WPF) — دقة HiDPI، شريط التمرير، مشغل فيديو مدمج و CLI",
+        whyTitle: "أصلي وخفيف بلا تضخم", whySub: "أداة واحدة مفتوحة المصدر تغنيك عن 4 تطبيقات مدفوعة.",
+        f1t: "🛡️ إخفاء الخصوصية الذكي (Z)", f1d: "اكتشاف محلي 100% لمفاتيح API و JWT والبريد والهاتف و IP والبطاقات — مع مربعات اختيار فردية ورسم يدوي وكلمات/Regex مخصصة.",
+        f2t: "⚡ macOS الشامل + Windows HiDPI", f2d: "تطبيق Swift شامل (~15 ميجابايت) مع Homebrew Tap وأداة <code>lucidshot</code> CLI؛ وتطبيق .NET 8 WPF لـ Windows بدقة HiDPI و WinRT OCR.",
+        f3t: "🎬 تسجيل Auto-Zoom + تصدير GIF", f3d: "تكبير تلقائي عند النقرات، مؤشر سلس، قص، سرعة 0.75×–2×، مشغل مدمج على Windows وتصدير GIF بنقرة واحدة.",
+        f4t: "✨ علامة مائية + وضع الشبح للتثبيت", f4d: "6 خلفيات استوديو، توقيع اختياري في الزاوية، تثبيت اللقطات فوق النوافذ، شفافية ووضع الشبح.",
+        f5t: "🔍 OCR دون اتصال وتصدير الجداول", f5d: "Apple Vision و Windows OCR لاستخراج النصوص ورموز QR والجداول مباشرة إلى TSV و Markdown و CSV.",
+        f6t: "🤖 نماذج AI متعددة + 10 لغات", f6d: "دعم DeepSeek و Gemini و OpenAI و OpenRouter و Ollama المحلي — مع 10 لغات حية وتخطيط RTL عربي كامل.",
+        cmpTitle: "مقارنة الميزات", cmpSub: "متعدد المنصات ومفتوح المصدر مع إخفاء الخصوصية دون اتصال و AI والتكبير التلقائي.",
+        thFeat: "الميزة", r1: "macOS الشامل و Windows الأصلي", r2: "مجاني ومفتوح المصدر MIT", r3: "إخفاء الخصوصية دون اتصال (Z) + Regex", r4: "تسجيل Auto-Zoom + قص وسرعة و GIF", r5: "تجميل بالعلامة المائية + وضع الشبح", r6: "OCR دون اتصال + استخراج الجداول", r7: "ترجمة الصور + محادثة AI Vision", r8: "10 لغات حية + دعم العربية RTL",
+        cBoth: "✅ كلاهما", cBothPlain: "كلاهما", cBothOS: "✅ كلا النظامين", cMac: "macOS فقط", cWin: "Win فقط", cPaid: "مدفوع", cPin: "تثبيت فقط", cOcr: "OCR فقط", cPlug: "إضافة", cEn: "إنجليزي فقط", cMulti: "متعدد",
+        footText: "مرخّص تحت MIT · مطوّر أصلياً بلغة Swift و .NET 8", footRel: "أحدث الإصدارات"
+      }
     };
 
+    let currentLang = "en";
+    let activeTabKey = "t1";
     const langSelect = document.getElementById("langSelect");
-    langSelect.addEventListener("change", () => {
-      const code = langSelect.value;
-      const dict = i18n[code] || i18n.en;
-      document.documentElement.lang = code;
-      document.documentElement.dir = code === "ar" ? "rtl" : "ltr";
+    const stageImg = document.getElementById("stageImg");
+    const stageCap = document.getElementById("stageCap");
+    const copyBrewBtn = document.getElementById("copyBrewBtn");
+
+    function applyLanguage(code) {
+      currentLang = i18n[code] ? code : "en";
+      const dict = i18n[currentLang];
+      document.documentElement.lang = currentLang;
+      document.documentElement.dir = currentLang === "ar" ? "rtl" : "ltr";
       document.querySelectorAll("[data-i18n]").forEach(el => {
         const key = el.getAttribute("data-i18n");
         if (dict[key]) el.innerHTML = dict[key];
       });
-    });
+      const capKey = "cap_" + activeTabKey;
+      if (dict[capKey]) stageCap.textContent = dict[capKey];
+    }
+
+    langSelect.addEventListener("change", () => applyLanguage(langSelect.value));
 
     document.getElementById("themeBtn").addEventListener("click", () => {
       const cur = document.documentElement.getAttribute("data-theme");
       document.documentElement.setAttribute("data-theme", cur === "dark" ? "light" : "dark");
     });
 
-    const copyBrewBtn = document.getElementById("copyBrewBtn");
     copyBrewBtn.addEventListener("click", async () => {
       try {
         await navigator.clipboard.writeText(document.getElementById("brewCmd").textContent.trim());
-        copyBrewBtn.textContent = "Copied ✓";
-        setTimeout(() => { copyBrewBtn.textContent = "Copy"; }, 1800);
+        const dict = i18n[currentLang] || i18n.en;
+        copyBrewBtn.textContent = dict.copiedBtn || "Copied ✓";
+        setTimeout(() => { copyBrewBtn.textContent = dict.copyBtn || "Copy"; }, 1800);
       } catch {}
     });
 
-    const stageImg = document.getElementById("stageImg");
-    const stageCap = document.getElementById("stageCap");
     document.querySelectorAll(".tab-btn").forEach(btn => {
       btn.addEventListener("click", () => {
         document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
         btn.classList.add("active");
+        activeTabKey = btn.dataset.tab || "t1";
         stageImg.src = btn.dataset.img;
-        stageCap.textContent = btn.dataset.cap;
+        const dict = i18n[currentLang] || i18n.en;
+        stageCap.textContent = dict["cap_" + activeTabKey] || "";
       });
     });
 

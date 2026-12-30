@@ -9,6 +9,7 @@ public enum SensitiveInfoKind: String, CaseIterable, Codable, Sendable, Identifi
     case phone
     case ipAddress
     case bankCard
+    case custom
 
     public var id: String { rawValue }
 
@@ -20,6 +21,7 @@ public enum SensitiveInfoKind: String, CaseIterable, Codable, Sendable, Identifi
         case .phone:     return L10n.tr("Phone Number")
         case .ipAddress: return L10n.tr("IP Address")
         case .bankCard:  return L10n.tr("Card Number")
+        case .custom:    return L10n.tr("Custom / Manual")
         }
     }
 }
@@ -63,20 +65,22 @@ public struct SensitiveMatch: Sendable, Equatable {
     }
 }
 
-public struct SensitiveFinding: Sendable, Equatable {
+public struct SensitiveFinding: Sendable, Equatable, Identifiable {
+    public let id: UUID
     public let kind: SensitiveInfoKind
     public let matchedText: String
     /// Normalized [0, 1] bounding box (bottom-left origin, matching Apple Vision).
     public let boundingBox: CGRect
 
-    public init(kind: SensitiveInfoKind, matchedText: String, boundingBox: CGRect) {
+    public init(id: UUID = UUID(), kind: SensitiveInfoKind, matchedText: String, boundingBox: CGRect) {
+        self.id = id
         self.kind = kind
         self.matchedText = matchedText
         self.boundingBox = boundingBox
     }
 }
 
-/// 100% offline PII & Secret detector for screenshots (API keys, JWTs, emails, phones, IPs, Luhn cards).
+/// 100% offline PII & Secret detector for screenshots (API keys, JWTs, emails, phones, IPs, Luhn cards, plus custom keywords/regex).
 public enum SensitiveInfoDetector {
     private struct Rule {
         let kind: SensitiveInfoKind
@@ -105,9 +109,31 @@ public enum SensitiveInfoDetector {
         ].compactMap { $0 }
     }()
 
+    public static func parseCustomPatternList(_ raw: String) -> [String] {
+        raw.components(separatedBy: CharacterSet(charactersIn: ",;\n\r"))
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+    }
+
+    private static func compileCustomRegexes(_ patterns: [String]) -> [NSRegularExpression] {
+        patterns.compactMap { raw in
+            let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !trimmed.isEmpty else { return nil }
+            if trimmed.count >= 3 && trimmed.hasPrefix("/") && trimmed.hasSuffix("/") {
+                let inner = String(trimmed.dropFirst().dropLast())
+                if let re = try? NSRegularExpression(pattern: inner, options: [.caseInsensitive]) {
+                    return re
+                }
+            }
+            let escaped = NSRegularExpression.escapedPattern(for: trimmed)
+            return try? NSRegularExpression(pattern: escaped, options: [.caseInsensitive])
+        }
+    }
+
     public static func detectMatches(
         in text: String,
-        enabledKinds: Set<SensitiveInfoKind> = Set(SensitiveInfoKind.allCases)
+        enabledKinds: Set<SensitiveInfoKind> = Set(SensitiveInfoKind.allCases),
+        customPatterns: [String] = []
     ) -> [SensitiveMatch] {
         guard !text.isEmpty else { return [] }
         let nsText = text as NSString
@@ -119,6 +145,17 @@ public enum SensitiveInfoDetector {
                 let substr = nsText.substring(with: hit.range).trimmingCharacters(in: .whitespaces)
                 if let validator = rule.validator, !validator(substr) { continue }
                 rawMatches.append((hit.range, rule.kind, substr))
+            }
+        }
+
+        if enabledKinds.contains(.custom) && !customPatterns.isEmpty {
+            for re in compileCustomRegexes(customPatterns) {
+                for hit in re.matches(in: text, options: [], range: fullRange) where hit.range.length > 0 {
+                    let substr = nsText.substring(with: hit.range).trimmingCharacters(in: .whitespaces)
+                    if !substr.isEmpty {
+                        rawMatches.append((hit.range, .custom, substr))
+                    }
+                }
             }
         }
 
@@ -142,11 +179,12 @@ public enum SensitiveInfoDetector {
     /// Detect sensitive tokens across OCR spans and estimate precise sub-box coordinates for each match.
     public static func detect(
         in spans: [OCRTextSpan],
-        enabledKinds: Set<SensitiveInfoKind> = Set(SensitiveInfoKind.allCases)
+        enabledKinds: Set<SensitiveInfoKind> = Set(SensitiveInfoKind.allCases),
+        customPatterns: [String] = []
     ) -> [SensitiveFinding] {
         var findings: [SensitiveFinding] = []
         for span in spans {
-            let matches = detectMatches(in: span.text, enabledKinds: enabledKinds)
+            let matches = detectMatches(in: span.text, enabledKinds: enabledKinds, customPatterns: customPatterns)
             guard !matches.isEmpty else { continue }
             let totalChars = max(1, span.text.count)
             for m in matches {

@@ -206,14 +206,23 @@ public static class ScrollCaptureService
     public static async Task<RgbaImage> CaptureScrollingAsync(
         Rectangle region,
         RgbaImage initialFrame,
-        int maxSteps = 14,
+        int maxSteps = 18,
+        Action<int>? onProgress = null,
         CancellationToken ct = default)
     {
         var frames = new List<RgbaImage> { initialFrame };
         var previous = initialFrame;
+        onProgress?.Invoke(frames.Count);
+
+        // Move cursor to center of capture region so wheel events scroll the intended pane
+        int cx = region.Left + Math.Max(1, region.Width / 2);
+        int cy = region.Top + Math.Max(1, region.Height / 2);
+        Win32Interop.SetCursorPos(cx, cy);
+        try { await Task.Delay(80, ct); } catch { return initialFrame; }
 
         for (int step = 0; step < maxSteps && !ct.IsCancellationRequested; step++)
         {
+            Win32Interop.SetCursorPos(cx, cy);
             Win32Interop.SendMouseWheelScroll(-420);
             try { await Task.Delay(260, ct); } catch { break; }
 
@@ -226,6 +235,7 @@ public static class ScrollCaptureService
             }
             frames.Add(next);
             previous = next;
+            onProgress?.Invoke(frames.Count);
         }
 
         return ScrollStitcher.StitchVertical(frames);

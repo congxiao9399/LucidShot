@@ -70,6 +70,15 @@ public static class Win32Interop
     public static extern bool GetCursorPos(out POINT lpPoint);
 
     [DllImport("user32.dll")]
+    public static extern bool SetCursorPos(int X, int Y);
+
+    [DllImport("user32.dll")]
+    private static extern uint GetDpiForSystem();
+
+    [DllImport("kernel32.dll")]
+    private static extern bool AttachConsole(int dwProcessId);
+
+    [DllImport("user32.dll")]
     private static extern short GetAsyncKeyState(int vKey);
 
     [DllImport("user32.dll")]
@@ -92,6 +101,41 @@ public static class Win32Interop
     public static void SendMouseWheelScroll(int delta)
     {
         try { mouse_event(MOUSEEVENTF_WHEEL, 0, 0, delta, UIntPtr.Zero); } catch { }
+    }
+
+    /// <summary>
+    /// Returns the system DPI scale factor (1.0 at 96 DPI, 1.25 at 120 DPI, 1.5 at 144 DPI, 2.0 at 192 DPI).
+    /// </summary>
+    public static double GetSystemDpiScale()
+    {
+        try
+        {
+            uint dpi = GetDpiForSystem();
+            if (dpi >= 72 && dpi <= 480)
+            {
+                return Math.Clamp(dpi / 96.0, 1.0, 4.0);
+            }
+        }
+        catch { }
+        return 1.0;
+    }
+
+    public static void TryAttachParentConsole()
+    {
+        try
+        {
+            if (!Console.IsOutputRedirected)
+            {
+                AttachConsole(-1);
+            }
+        }
+        catch { }
+    }
+
+    public static RgbaImage LoadRgbaFromFile(string path)
+    {
+        using var bmp = new Bitmap(path);
+        return BitmapToRgba(bmp);
     }
 
     /// <summary>

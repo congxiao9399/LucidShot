@@ -355,7 +355,7 @@ public sealed class SettingsWindow : Window
                 AppSettingsStore.Shared.AppearanceMode = mode;
             }
         };
-        prefCard.Children.Add(ControlRow(p, L10n.Tr("Appearance Theme"), L10n.Tr("Choose Light Frost, Obsidian Dark, or follow macOS appearance"), themePicker));
+        prefCard.Children.Add(ControlRow(p, L10n.Tr("Appearance Theme"), L10n.Tr("Choose Light Frost, Obsidian Dark, or follow system appearance"), themePicker));
         prefCard.Children.Add(RowDivider(p));
 
         // Launch at Login
@@ -398,7 +398,7 @@ public sealed class SettingsWindow : Window
             try
             {
                 var v = Assembly.GetExecutingAssembly().GetName().Version;
-                var cur = v is not null ? $"{v.Major}.{v.Minor}.{v.Build}" : "1.2.0";
+                var cur = v is not null ? $"{v.Major}.{v.Minor}.{v.Build}" : "1.3.0";
                 var info = await UpdateChecker.CheckLatestAsync(cur);
                 if (info.IsUpdateAvailable)
                 {

@@ -3,6 +3,7 @@ import AppKit
 import SwiftUI
 import AVFoundation
 import AVKit
+import ImageIO
 import UniformTypeIdentifiers
 import LucidShotCore
 
@@ -85,6 +86,7 @@ final class RecordingPreviewViewModel: ObservableObject {
 
     @Published var subtitleCues: [SubtitleCue] = []
     @Published var isRenderingVideo: Bool = false
+    @Published var isExportingGIF: Bool = false
     @Published var isSynthesizingVoice: Bool = false
     @Published var voiceErrorText: String? = nil
     @Published var voiceSuccessText: String? = nil
@@ -429,6 +431,116 @@ final class RecordingPreviewViewModel: ObservableObject {
             finishSave(panel.url)
         }
     }
+
+    func exportAutoZoomGIF() {
+        guard !isExportingGIF else { return }
+        let panel = NSSavePanel()
+        panel.title = L10n.tr("Export Auto-Zoom GIF")
+        let dirURL = URL(fileURLWithPath: AppSettings.shared.localSaveFolder, isDirectory: true)
+        try? FileManager.default.createDirectory(at: dirURL, withIntermediateDirectories: true)
+        panel.directoryURL = dirURL
+        let stem = result.videoURL.deletingPathExtension().lastPathComponent
+        panel.nameFieldStringValue = "\(stem).gif"
+        panel.allowedContentTypes = [.gif]
+
+        let runExport: (URL?) -> Void = { [weak self] dest in
+            guard let self, let dest else { return }
+            self.isExportingGIF = true
+            let sourceVideo = self.result.videoURL
+            Task {
+                do {
+                    try await Self.encodeAnimatedGIF(from: sourceVideo, to: dest, gifFPS: 12.0, maxFrames: 180, maxDimension: 960)
+                    self.isExportingGIF = false
+                    self.savedURL = dest
+                    HUDToast.show(
+                        title: L10n.tr("Auto-Zoom GIF Exported"),
+                        subtitle: dest.lastPathComponent,
+                        icon: "photo.on.rectangle.angled",
+                        accentColor: .systemGreen,
+                        duration: 4.0,
+                        actionTitle: L10n.tr("Show in Finder"),
+                        onAction: { NSWorkspace.shared.activateFileViewerSelecting([dest]) }
+                    )
+                } catch {
+                    self.isExportingGIF = false
+                    HUDToast.show(
+                        title: L10n.tr("GIF Export Failed"),
+                        subtitle: error.localizedDescription,
+                        icon: "exclamationmark.triangle.fill",
+                        accentColor: .systemOrange
+                    )
+                }
+            }
+        }
+
+        if let win = hostWindow {
+            panel.beginSheetModal(for: win) { response in
+                if response == .OK {
+                    Task { @MainActor in runExport(panel.url) }
+                }
+            }
+        } else if panel.runModal() == .OK {
+            runExport(panel.url)
+        }
+    }
+
+    private nonisolated static func encodeAnimatedGIF(
+        from videoURL: URL,
+        to destURL: URL,
+        gifFPS: Double,
+        maxFrames: Int,
+        maxDimension: CGFloat
+    ) async throws {
+        let asset = AVURLAsset(url: videoURL)
+        let durCM = try await asset.load(.duration)
+        let duration = max(0.2, CMTimeGetSeconds(durCM))
+        let desiredCount = max(2, min(maxFrames, Int(round(duration * gifFPS))))
+        let frameDelay = duration / Double(desiredCount)
+
+        let generator = AVAssetImageGenerator(asset: asset)
+        generator.appliesPreferredTrackTransform = true
+        generator.maximumSize = CGSize(width: maxDimension, height: maxDimension)
+        generator.requestedTimeToleranceBefore = CMTime(seconds: 0.04, preferredTimescale: 600)
+        generator.requestedTimeToleranceAfter = CMTime(seconds: 0.04, preferredTimescale: 600)
+
+        var frames: [CGImage] = []
+        frames.reserveCapacity(desiredCount)
+        for i in 0..<desiredCount {
+            let t = min(max(0, duration - 0.02), Double(i) * frameDelay)
+            let cm = CMTime(seconds: t, preferredTimescale: 600)
+            if let cg = try? generator.copyCGImage(at: cm, actualTime: nil) {
+                frames.append(cg)
+            }
+        }
+        guard !frames.isEmpty else {
+            throw NSError(domain: "LucidShotGIFExport", code: 1, userInfo: [NSLocalizedDescriptionKey: "No video frames could be decoded."])
+        }
+
+        if FileManager.default.fileExists(atPath: destURL.path) {
+            try FileManager.default.removeItem(at: destURL)
+        }
+        guard let dest = CGImageDestinationCreateWithURL(destURL as CFURL, UTType.gif.identifier as CFString, frames.count, nil) else {
+            throw NSError(domain: "LucidShotGIFExport", code: 2, userInfo: [NSLocalizedDescriptionKey: "Unable to create GIF destination."])
+        }
+        let fileProps: [CFString: Any] = [
+            kCGImagePropertyGIFDictionary: [kCGImagePropertyGIFLoopCount: 0]
+        ]
+        CGImageDestinationSetProperties(dest, fileProps as CFDictionary)
+
+        let clampedDelay = max(0.04, min(0.5, frameDelay))
+        let frameProps: [CFString: Any] = [
+            kCGImagePropertyGIFDictionary: [
+                kCGImagePropertyGIFDelayTime: clampedDelay,
+                kCGImagePropertyGIFUnclampedDelayTime: clampedDelay
+            ]
+        ]
+        for cg in frames {
+            CGImageDestinationAddImage(dest, cg, frameProps as CFDictionary)
+        }
+        guard CGImageDestinationFinalize(dest) else {
+            throw NSError(domain: "LucidShotGIFExport", code: 3, userInfo: [NSLocalizedDescriptionKey: "Failed to finalize animated GIF."])
+        }
+    }
 }
 
 private struct AVPlayerStageView: NSViewRepresentable {
@@ -558,6 +670,12 @@ struct RecordingPreviewStudioView: View {
                         model.quickSaveLocal()
                     }
                     .buttonStyle(StudioSecondaryButtonStyle(compact: true))
+
+                    Button(model.isExportingGIF ? L10n.tr("Exporting GIF…") : L10n.tr("Export GIF…")) {
+                        model.exportAutoZoomGIF()
+                    }
+                    .buttonStyle(StudioSecondaryButtonStyle(compact: true))
+                    .disabled(model.isExportingGIF || model.isRenderingVideo)
 
                     Button(L10n.tr("Export MP4 + SRT…")) {
                         model.saveAsLocal()

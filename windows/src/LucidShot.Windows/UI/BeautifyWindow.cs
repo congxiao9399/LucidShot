@@ -26,10 +26,12 @@ public sealed class BeautifyWindow : Window
     private double _cornerRadius = 16;
     private double _shadow = 0.70;
     private bool _showWindowBar = false;
+    private string _watermarkText = "";
     private RgbaImage _rendered;
     private readonly System.Windows.Controls.Image _previewImage = new() { Stretch = Stretch.Uniform };
     private readonly Dictionary<BeautifyBackgroundPreset, Border> _backdropCards = new();
     private readonly Dictionary<BeautifyAspectPreset, System.Windows.Controls.Button> _aspectButtons = new();
+    private readonly System.Windows.Controls.TextBox _watermarkBox = new();
     private TextBlock? _padVal, _radVal, _shdVal;
 
     public BeautifyWindow(
@@ -37,12 +39,14 @@ public sealed class BeautifyWindow : Window
         Action<RgbaImage> onPin,
         Action<RgbaImage> onDrive,
         Action<RgbaImage> onSaveLocal,
-        bool? forceDark = null)
+        bool? forceDark = null,
+        string initialWatermark = "")
     {
         _source = source;
         _onPin = onPin;
         _onDrive = onDrive;
         _onSaveLocal = onSaveLocal;
+        _watermarkText = initialWatermark;
         _rendered = source;
 
         Title = L10n.Tr("LucidShot · Beautify Studio");
@@ -190,11 +194,25 @@ public sealed class BeautifyWindow : Window
             Foreground = p.InkPrimary,
             FontFamily = StudioTheme.UiFont,
             FontSize = 12.5,
-            Margin = new Thickness(0, 10, 0, 0)
+            Margin = new Thickness(0, 10, 0, 12)
         };
         barCheck.Checked += (_, _) => { _showWindowBar = true; RefreshRender(); };
         barCheck.Unchecked += (_, _) => { _showWindowBar = false; RefreshRender(); };
         scrollStack.Children.Add(barCheck);
+
+        scrollStack.Children.Add(SectionLabel(p, L10n.Tr("Corner Watermark")));
+        _watermarkBox.Text = _watermarkText;
+        _watermarkBox.FontFamily = StudioTheme.UiFont;
+        _watermarkBox.FontSize = 12;
+        _watermarkBox.Padding = new Thickness(7, 5, 7, 5);
+        _watermarkBox.Margin = new Thickness(0, 5, 0, 4);
+        _watermarkBox.ToolTip = L10n.Tr("Optional signature (e.g. @yourhandle)");
+        _watermarkBox.TextChanged += (_, _) =>
+        {
+            _watermarkText = _watermarkBox.Text;
+            RefreshRender();
+        };
+        scrollStack.Children.Add(_watermarkBox);
 
         var scroller = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = scrollStack };
         Grid.SetRow(scroller, 0);
@@ -235,13 +253,15 @@ public sealed class BeautifyWindow : Window
     public void RefreshRender()
     {
         var p = StudioTheme.Palette();
-        _rendered = BeautifyEngine.Render(_source, new BeautifyOptions(
+        var baseImg = BeautifyEngine.Render(_source, new BeautifyOptions(
             Background: _backdrop,
             Padding: _padding,
             CornerRadius: _cornerRadius,
             ShadowStrength: _shadow,
             Aspect: _aspect,
-            ShowWindowBar: _showWindowBar));
+            ShowWindowBar: _showWindowBar,
+            WatermarkText: _watermarkText));
+        _rendered = ApplyCornerWatermark(baseImg, _watermarkText, _backdrop);
         _previewImage.Source = Win32Interop.RgbaToBitmapSource(_rendered);
 
         foreach (var (preset, card) in _backdropCards)
@@ -255,6 +275,63 @@ public sealed class BeautifyWindow : Window
             bool sel = a == _aspect;
             btn.BorderBrush = sel ? p.Accent : p.BorderStrong;
             btn.Background = sel ? p.AccentSoft : p.SurfaceElevated;
+        }
+    }
+
+    private static RgbaImage ApplyCornerWatermark(RgbaImage img, string watermark, BeautifyBackgroundPreset backdrop)
+    {
+        var trimmed = watermark?.Trim() ?? "";
+        if (string.IsNullOrEmpty(trimmed)) return img;
+
+        try
+        {
+            var bmpSrc = Win32Interop.RgbaToBitmapSource(img);
+            bool darkBg = backdrop is BeautifyBackgroundPreset.ObsidianDark or BeautifyBackgroundPreset.CobaltAurora;
+            double fontSize = Math.Clamp(img.Height * 0.024, 12.0, 20.0);
+            var typeface = new Typeface(StudioTheme.UiFont, FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal);
+            var ink = darkBg
+                ? new SolidColorBrush(System.Windows.Media.Color.FromArgb(204, 255, 255, 255))
+                : new SolidColorBrush(System.Windows.Media.Color.FromArgb(165, 15, 23, 42));
+            var shadow = darkBg
+                ? new SolidColorBrush(System.Windows.Media.Color.FromArgb(95, 0, 0, 0))
+                : new SolidColorBrush(System.Windows.Media.Color.FromArgb(140, 255, 255, 255));
+
+            var ftMain = new FormattedText(
+                trimmed,
+                System.Globalization.CultureInfo.CurrentUICulture,
+                System.Windows.FlowDirection.LeftToRight,
+                typeface,
+                fontSize,
+                ink,
+                1.0);
+            var ftShadow = new FormattedText(
+                trimmed,
+                System.Globalization.CultureInfo.CurrentUICulture,
+                System.Windows.FlowDirection.LeftToRight,
+                typeface,
+                fontSize,
+                shadow,
+                1.0);
+
+            double marginX = Math.Clamp(img.Width * 0.028, 16.0, 34.0);
+            double marginY = Math.Clamp(img.Height * 0.024, 12.0, 24.0);
+            double x = Math.Max(marginX, img.Width - marginX - ftMain.Width);
+            double y = Math.Max(marginY, img.Height - marginY - ftMain.Height);
+
+            var visual = new DrawingVisual();
+            using (var dc = visual.RenderOpen())
+            {
+                dc.DrawImage(bmpSrc, new Rect(0, 0, img.Width, img.Height));
+                dc.DrawText(ftShadow, new System.Windows.Point(x, y + 1));
+                dc.DrawText(ftMain, new System.Windows.Point(x, y));
+            }
+            var rtb = new System.Windows.Media.Imaging.RenderTargetBitmap(img.Width, img.Height, 96, 96, PixelFormats.Pbgra32);
+            rtb.Render(visual);
+            return Win32Interop.BitmapSourceToRgba(rtb);
+        }
+        catch
+        {
+            return img;
         }
     }
 

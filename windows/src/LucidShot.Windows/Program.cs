@@ -1,6 +1,8 @@
 using System.IO;
+using System.Reflection;
 using System.Windows;
 using LucidShot.Core;
+using LucidShot.Windows.Native;
 using LucidShot.Windows.Tray;
 using LucidShot.Windows.UI;
 
@@ -13,6 +15,11 @@ public static class Program
     [STAThread]
     public static int Main(string[] args)
     {
+        if (TryHandleCli(args, out int cliExitCode))
+        {
+            return cliExitCode;
+        }
+
         // Headless CI snapshot mode: LucidShot.exe --snapshot <dir>
         int snapIdx = Array.IndexOf(args, "--snapshot");
         if (snapIdx >= 0 && snapIdx + 1 < args.Length)
@@ -69,5 +76,102 @@ public static class Program
             _singleInstanceMutex?.ReleaseMutex();
             _singleInstanceMutex?.Dispose();
         }
+    }
+
+    private static bool TryHandleCli(string[] args, out int exitCode)
+    {
+        exitCode = 0;
+        if (args.Length == 0) return false;
+        string cmd = args[0].Trim().ToLowerInvariant();
+
+        if (cmd is "--version" or "-v" or "version")
+        {
+            Win32Interop.TryAttachParentConsole();
+            var v = Assembly.GetExecutingAssembly().GetName().Version;
+            var verStr = v is not null ? $"{v.Major}.{v.Minor}.{v.Build}" : "1.3.0";
+            Console.WriteLine($"LucidShot {verStr} (win-x64)");
+            return true;
+        }
+
+        if (cmd is "--help" or "-h" or "help")
+        {
+            Win32Interop.TryAttachParentConsole();
+            Console.WriteLine("LucidShot CLI (Windows)");
+            Console.WriteLine();
+            Console.WriteLine("Usage:");
+            Console.WriteLine("  LucidShot.exe                                       Launch background tray app");
+            Console.WriteLine("  LucidShot.exe --settings                            Open Settings window");
+            Console.WriteLine("  LucidShot.exe --version                             Show app version");
+            Console.WriteLine("  LucidShot.exe redact <in.png> <out.png> [options]   Offline Smart PII Auto-Redact");
+            Console.WriteLine();
+            Console.WriteLine("Options for redact:");
+            Console.WriteLine("  --style mosaic|blur|solid                           Redaction mask style (default: mosaic)");
+            Console.WriteLine("  --custom <kw1,kw2>                                  Comma-separated custom keywords or /regex/");
+            return true;
+        }
+
+        if (cmd == "redact")
+        {
+            Win32Interop.TryAttachParentConsole();
+            if (args.Length < 3)
+            {
+                Console.Error.WriteLine("Usage: LucidShot.exe redact <input.png> <output.png> [--style mosaic|blur|solid] [--custom kw1,kw2]");
+                exitCode = 2;
+                return true;
+            }
+
+            string inputPath = args[1];
+            string outputPath = args[2];
+            var style = RedactionStyle.Mosaic;
+            var customPatterns = new List<string>();
+
+            for (int i = 3; i < args.Length; i++)
+            {
+                if (args[i].Equals("--style", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
+                {
+                    style = args[++i].ToLowerInvariant() switch
+                    {
+                        "blur" => RedactionStyle.Blur,
+                        "solid" or "black" => RedactionStyle.SolidBar,
+                        _ => RedactionStyle.Mosaic
+                    };
+                }
+                else if (args[i].Equals("--custom", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
+                {
+                    customPatterns.AddRange(args[++i].Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+                }
+            }
+
+            try
+            {
+                if (!File.Exists(inputPath))
+                {
+                    Console.Error.WriteLine($"Input image not found: {inputPath}");
+                    exitCode = 1;
+                    return true;
+                }
+
+                var rgba = Win32Interop.LoadRgbaFromFile(inputPath);
+                var ocr = WindowsOcrService.RecognizeAsync(rgba, AppSettingsStore.Shared).GetAwaiter().GetResult();
+                var findings = SensitiveInfoDetector.Detect(ocr.Boxes, customPatterns: customPatterns);
+                var output = findings.Count > 0
+                    ? SensitiveInfoDetector.RedactImage(rgba, findings, style)
+                    : rgba;
+
+                var outDir = Path.GetDirectoryName(Path.GetFullPath(outputPath));
+                if (!string.IsNullOrEmpty(outDir)) Directory.CreateDirectory(outDir);
+                File.WriteAllBytes(outputPath, output.ToPngBytes());
+                Console.WriteLine($"Redacted {findings.Count} sensitive item(s) -> {outputPath}");
+                exitCode = 0;
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"Redact failed: {ex.Message}");
+                exitCode = 1;
+            }
+            return true;
+        }
+
+        return false;
     }
 }

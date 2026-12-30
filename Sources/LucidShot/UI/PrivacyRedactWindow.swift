@@ -44,11 +44,19 @@ final class PrivacyRedactWindowController {
 @MainActor
 final class PrivacyRedactViewModel: ObservableObject {
     let sourceImage: NSImage
+    private var cachedSpans: [OCRTextSpan] = []
 
     @Published var allFindings: [SensitiveFinding] = []
+    @Published var manualFindings: [SensitiveFinding] = [] {
+        didSet { reapplyRedaction() }
+    }
+    @Published var excludedFindingIDs: Set<UUID> = [] {
+        didSet { reapplyRedaction() }
+    }
     @Published var enabledKinds: Set<SensitiveInfoKind> = Set(SensitiveInfoKind.allCases) {
         didSet { reapplyRedaction() }
     }
+    @Published var customKeywordsText: String = ""
     @Published var style: RedactionStyle = .mosaic {
         didSet { reapplyRedaction() }
     }
@@ -59,8 +67,14 @@ final class PrivacyRedactViewModel: ObservableObject {
     @Published var redactedImage: NSImage? = nil
     @Published var copied: Bool = false
 
-    init(sourceImage: NSImage, preloadedFindings: [SensitiveFinding]? = nil, durationMs: Int = 0) {
+    init(
+        sourceImage: NSImage,
+        preloadedFindings: [SensitiveFinding]? = nil,
+        preloadedSpans: [OCRTextSpan] = [],
+        durationMs: Int = 0
+    ) {
         self.sourceImage = sourceImage
+        self.cachedSpans = preloadedSpans
         if let preloaded = preloadedFindings {
             self.allFindings = preloaded
             self.durationMs = durationMs
@@ -76,8 +90,16 @@ final class PrivacyRedactViewModel: ObservableObject {
         }
     }
 
+    var allCombinedFindings: [SensitiveFinding] {
+        allFindings + manualFindings
+    }
+
+    var visibleCategoryFindings: [SensitiveFinding] {
+        allCombinedFindings.filter { enabledKinds.contains($0.kind) }
+    }
+
     var activeFindings: [SensitiveFinding] {
-        allFindings.filter { enabledKinds.contains($0.kind) }
+        visibleCategoryFindings.filter { !excludedFindingIDs.contains($0.id) }
     }
 
     var displayedImage: NSImage {
@@ -92,7 +114,7 @@ final class PrivacyRedactViewModel: ObservableObject {
     }
 
     func count(for kind: SensitiveInfoKind) -> Int {
-        allFindings.filter { $0.kind == kind }.count
+        allCombinedFindings.filter { $0.kind == kind }.count
     }
 
     func toggleKind(_ kind: SensitiveInfoKind) {
@@ -103,14 +125,61 @@ final class PrivacyRedactViewModel: ObservableObject {
         }
     }
 
+    func toggleFinding(_ id: UUID) {
+        if excludedFindingIDs.contains(id) {
+            excludedFindingIDs.remove(id)
+        } else {
+            excludedFindingIDs.insert(id)
+        }
+    }
+
+    func isFindingEnabled(_ finding: SensitiveFinding) -> Bool {
+        !excludedFindingIDs.contains(finding.id)
+    }
+
+    func addManualBox(normalizedVisionRect: CGRect) {
+        guard normalizedVisionRect.width >= 0.008, normalizedVisionRect.height >= 0.008 else { return }
+        let label = L10n.tr("Manual Box #{n}", ["n": "\(manualFindings.count + 1)"])
+        let finding = SensitiveFinding(kind: .custom, matchedText: label, boundingBox: normalizedVisionRect)
+        enabledKinds.insert(.custom)
+        showOriginal = false
+        manualFindings.append(finding)
+    }
+
+    func undoManualBox() {
+        guard !manualFindings.isEmpty else { return }
+        let removed = manualFindings.removeLast()
+        excludedFindingIDs.remove(removed.id)
+    }
+
+    func clearManualBoxes() {
+        for f in manualFindings { excludedFindingIDs.remove(f.id) }
+        manualFindings.removeAll()
+    }
+
+    func applyCustomKeywords() {
+        let patterns = SensitiveInfoDetector.parseCustomPatternList(customKeywordsText)
+        if !cachedSpans.isEmpty {
+            allFindings = SensitiveInfoDetector.detect(in: cachedSpans, customPatterns: patterns)
+            excludedFindingIDs.removeAll()
+            enabledKinds.insert(.custom)
+            reapplyRedaction()
+        } else {
+            runScan()
+        }
+    }
+
     func runScan() {
         isScanning = true
         errorMessage = nil
         let img = sourceImage
+        let patterns = SensitiveInfoDetector.parseCustomPatternList(customKeywordsText)
         Task {
             do {
-                let res = try await PrivacyRedactService.scan(image: img)
+                let res = try await PrivacyRedactService.scan(image: img, customPatterns: patterns)
+                self.cachedSpans = res.spans
                 self.allFindings = res.allFindings
+                self.excludedFindingIDs.removeAll()
                 self.durationMs = res.durationMs
                 self.isScanning = false
                 self.reapplyRedaction()
@@ -147,6 +216,9 @@ struct PrivacyRedactView: View {
     let onBeautify: (NSImage) -> Void
     let onGoogleDrive: (NSImage) -> Void
     let onSaveLocal: (NSImage) -> Void
+
+    @State private var dragStart: CGPoint? = nil
+    @State private var dragCurrent: CGPoint? = nil
 
     var body: some View {
         HStack(spacing: 0) {
@@ -202,16 +274,74 @@ struct PrivacyRedactView: View {
                 ZStack {
                     StudioTheme.surfaceWell
 
-                    Image(nsImage: model.displayedImage)
-                        .resizable()
-                        .aspectRatio(contentMode: .fit)
-                        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                .strokeBorder(StudioTheme.borderSubtle, lineWidth: 1)
+                    GeometryReader { geo in
+                        let fitted = fittedImageRect(in: geo.size, imageSize: model.sourceImage.size)
+                        ZStack(alignment: .topLeading) {
+                            Image(nsImage: model.displayedImage)
+                                .resizable()
+                                .frame(width: fitted.width, height: fitted.height)
+                                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                        .strokeBorder(StudioTheme.borderSubtle, lineWidth: 1)
+                                )
+                                .shadow(color: .black.opacity(0.12), radius: 14, y: 5)
+                                .position(x: fitted.midX, y: fitted.midY)
+
+                            if let start = dragStart, let cur = dragCurrent {
+                                let dragRect = normalizedRect(from: start, to: cur, clampedTo: fitted)
+                                RoundedRectangle(cornerRadius: 4)
+                                    .fill(Color(hex: 0xDC2626).opacity(0.22))
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: 4)
+                                            .strokeBorder(Color(hex: 0xDC2626), style: StrokeStyle(lineWidth: 1.5, dash: [5, 3]))
+                                    )
+                                    .frame(width: dragRect.width, height: dragRect.height)
+                                    .offset(x: dragRect.minX, y: dragRect.minY)
+                            }
+                        }
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .contentShape(Rectangle())
+                        .gesture(
+                            DragGesture(minimumDistance: 4, coordinateSpace: .local)
+                                .onChanged { value in
+                                    guard !model.isScanning else { return }
+                                    if dragStart == nil { dragStart = value.startLocation }
+                                    dragCurrent = value.location
+                                }
+                                .onEnded { value in
+                                    defer {
+                                        dragStart = nil
+                                        dragCurrent = nil
+                                    }
+                                    guard !model.isScanning, fitted.width > 10, fitted.height > 10 else { return }
+                                    let rect = normalizedRect(from: value.startLocation, to: value.location, clampedTo: fitted)
+                                    guard rect.width >= 6, rect.height >= 6 else { return }
+                                    let nx = (rect.minX - fitted.minX) / fitted.width
+                                    let nw = rect.width / fitted.width
+                                    let nh = rect.height / fitted.height
+                                    let nyTop = (rect.minY - fitted.minY) / fitted.height
+                                    let nyVision = max(0, min(1.0 - nh, 1.0 - nyTop - nh))
+                                    model.addManualBox(normalizedVisionRect: CGRect(x: nx, y: nyVision, width: nw, height: nh))
+                                }
                         )
-                        .shadow(color: .black.opacity(0.12), radius: 14, y: 5)
-                        .padding(22)
+                    }
+                    .padding(22)
+
+                    if !model.isScanning {
+                        VStack {
+                            Spacer()
+                            Text(L10n.tr("Drag on preview to manually redact any area"))
+                                .font(.system(size: 11, weight: .medium))
+                                .foregroundStyle(StudioTheme.inkSecondary)
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 4)
+                                .background(StudioTheme.surfaceElevated.opacity(0.92), in: Capsule())
+                                .overlay(Capsule().strokeBorder(StudioTheme.borderSubtle, lineWidth: 1))
+                                .padding(.bottom, 10)
+                        }
+                        .allowsHitTesting(false)
+                    }
 
                     if model.isScanning {
                         VStack(spacing: 10) {
@@ -238,6 +368,13 @@ struct PrivacyRedactView: View {
                     }
                     .buttonStyle(StudioSecondaryButtonStyle(compact: true))
                     .disabled(model.isScanning)
+
+                    if !model.manualFindings.isEmpty {
+                        Button(L10n.tr("Undo Box")) {
+                            model.undoManualBox()
+                        }
+                        .buttonStyle(StudioSecondaryButtonStyle(compact: true))
+                    }
 
                     Spacer()
 
@@ -274,7 +411,7 @@ struct PrivacyRedactView: View {
 
             Rectangle().fill(StudioTheme.divider).frame(width: 1)
 
-            // Right: Style & Category Controls
+            // Right: Style, Custom Keywords & Per-Item Category Controls
             VStack(spacing: 0) {
                 ScrollView(showsIndicators: true) {
                     VStack(alignment: .leading, spacing: 14) {
@@ -321,6 +458,25 @@ struct PrivacyRedactView: View {
 
                         Rectangle().fill(StudioTheme.divider).frame(height: 1)
 
+                        // Custom Keywords / Regex
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text(L10n.tr("Custom Keywords / Regex"))
+                                .font(StudioTheme.fontCaptionMedium)
+                                .foregroundStyle(StudioTheme.inkSecondary)
+                            HStack(spacing: 6) {
+                                TextField("acme-corp, /EMP-\\d{4}/", text: $model.customKeywordsText)
+                                    .textFieldStyle(.roundedBorder)
+                                    .font(StudioTheme.fontMonoCaption)
+                                    .onSubmit { model.applyCustomKeywords() }
+                                Button(L10n.tr("Apply")) {
+                                    model.applyCustomKeywords()
+                                }
+                                .buttonStyle(StudioSecondaryButtonStyle(compact: true))
+                            }
+                        }
+
+                        Rectangle().fill(StudioTheme.divider).frame(height: 1)
+
                         StudioSectionHeader(
                             title: L10n.tr("Sensitive Categories"),
                             subtitle: L10n.tr("Toggle categories to redact or keep visible")
@@ -360,31 +516,39 @@ struct PrivacyRedactView: View {
                             }
                         }
 
-                        if !model.activeFindings.isEmpty {
+                        if !model.visibleCategoryFindings.isEmpty {
                             Rectangle().fill(StudioTheme.divider).frame(height: 1)
 
-                            Text(L10n.tr("Detected Items ({count})", ["count": "\(model.activeFindings.count)"]))
+                            Text(L10n.tr("Detected Items ({count})", ["count": "\(model.activeFindings.count)/\(model.visibleCategoryFindings.count)"]))
                                 .font(StudioTheme.fontCaptionMedium)
                                 .foregroundStyle(StudioTheme.inkSecondary)
 
                             VStack(alignment: .leading, spacing: 5) {
-                                ForEach(Array(model.activeFindings.prefix(12).enumerated()), id: \.offset) { _, finding in
-                                    HStack(spacing: 6) {
-                                        Circle()
-                                            .fill(Color(hex: 0xDC2626))
-                                            .frame(width: 6, height: 6)
-                                        Text(finding.kind.displayName)
-                                            .font(.system(size: 11, weight: .semibold))
-                                            .foregroundStyle(StudioTheme.inkPrimary)
-                                        Spacer()
-                                        Text(PrivacyRedactService.maskedPreview(for: finding.matchedText))
-                                            .font(StudioTheme.fontMonoCaption)
-                                            .foregroundStyle(StudioTheme.inkMuted)
-                                            .lineLimit(1)
+                                ForEach(Array(model.visibleCategoryFindings.prefix(16))) { finding in
+                                    let checked = model.isFindingEnabled(finding)
+                                    Button {
+                                        model.toggleFinding(finding.id)
+                                    } label: {
+                                        HStack(spacing: 6) {
+                                            Image(systemName: checked ? "checkmark.square.fill" : "square")
+                                                .font(.system(size: 12.5))
+                                                .foregroundStyle(checked ? Color(hex: 0xDC2626) : StudioTheme.inkMuted)
+                                            Text(finding.kind.displayName)
+                                                .font(.system(size: 11, weight: .semibold))
+                                                .foregroundStyle(checked ? StudioTheme.inkPrimary : StudioTheme.inkMuted)
+                                                .strikethrough(!checked)
+                                            Spacer()
+                                            Text(finding.kind == .custom ? finding.matchedText : PrivacyRedactService.maskedPreview(for: finding.matchedText))
+                                                .font(StudioTheme.fontMonoCaption)
+                                                .foregroundStyle(StudioTheme.inkMuted)
+                                                .lineLimit(1)
+                                        }
+                                        .padding(.horizontal, 9)
+                                        .padding(.vertical, 5)
+                                        .background(StudioTheme.surfaceElevated, in: RoundedRectangle(cornerRadius: 6))
+                                        .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(StudioTheme.borderSubtle, lineWidth: 0.8))
                                     }
-                                    .padding(.horizontal, 9)
-                                    .padding(.vertical, 5)
-                                    .background(StudioTheme.surfaceElevated, in: RoundedRectangle(cornerRadius: 6))
+                                    .buttonStyle(.plain)
                                 }
                             }
                         }
@@ -415,12 +579,29 @@ struct PrivacyRedactView: View {
                 .padding(.horizontal, 16)
                 .padding(.vertical, 10)
             }
-            .frame(width: 288)
+            .frame(width: 296)
             .background(StudioTheme.sidebarBG)
         }
-        .frame(minWidth: 780, minHeight: 540)
+        .frame(minWidth: 800, minHeight: 560)
         .background(StudioTheme.canvasBG)
         .ignoresSafeArea(.container, edges: .top)
+    }
+
+    private func fittedImageRect(in container: CGSize, imageSize: NSSize) -> CGRect {
+        let iw = max(1, imageSize.width)
+        let ih = max(1, imageSize.height)
+        let scale = min(container.width / iw, container.height / ih)
+        let w = iw * scale
+        let h = ih * scale
+        return CGRect(x: (container.width - w) * 0.5, y: (container.height - h) * 0.5, width: w, height: h)
+    }
+
+    private func normalizedRect(from a: CGPoint, to b: CGPoint, clampedTo bounds: CGRect) -> CGRect {
+        let minX = max(bounds.minX, min(bounds.maxX, min(a.x, b.x)))
+        let maxX = max(bounds.minX, min(bounds.maxX, max(a.x, b.x)))
+        let minY = max(bounds.minY, min(bounds.maxY, min(a.y, b.y)))
+        let maxY = max(bounds.minY, min(bounds.maxY, max(a.y, b.y)))
+        return CGRect(x: minX, y: minY, width: max(0, maxX - minX), height: max(0, maxY - minY))
     }
 
     private func iconForStyle(_ style: RedactionStyle) -> String {
