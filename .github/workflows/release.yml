@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag to build and publish (e.g. v1.2.0)'
+        description: 'Release tag to build and publish (e.g. v1.3.0)'
         required: true
-        default: 'v1.2.0'
+        default: 'v1.3.0'
 
 permissions:
   contents: write
@@ -97,7 +97,7 @@ jobs:
           Compress-Archive -Path "windows/publish/win-x64/*" -DestinationPath "dist/LucidShot-${version}-win-x64-portable.zip" -Force
           iscc "/DMyAppVersion=${version}" windows/installer/LucidShot.iss
 
-          # 2. Framework-dependent Lite package (~3 MB for PCs with .NET 8 Desktop Runtime)
+          # 2. Framework-dependent Lite package (~7 MB for PCs with .NET 8 Desktop Runtime)
           dotnet publish windows/src/LucidShot.Windows/LucidShot.Windows.csproj `
             -c Release -r win-x64 --self-contained false `
             -p:PublishSingleFile=false `
@@ -143,28 +143,25 @@ jobs:
           cat > /tmp/release_notes.md <<'EOF'
           ## LucidShot __TAG__ (macOS Universal + Windows Native)
 
-          Ultra-lightweight native visual capture, Smart PII Auto-Redact, auto-zoom screen recording, offline OCR & table extraction, in-place translation, and multimodal AI vision studio — built natively for **macOS (Apple Silicon & Intel)** and **Windows 10/11**.
+          Ultra-lightweight native visual capture, offline Smart PII Auto-Redact, auto-zoom screen & GIF recording, offline OCR & Smart Table extraction, in-place translation, and multimodal AI vision studio — built natively for **macOS (Apple Silicon & Intel)** and **Windows 10/11** with zero Electron.
 
           ### What's New in __TAG__
-          - **Smart PII Auto-Redact (`Z`) — macOS & Windows**: 100% offline detection and one-click redaction of API Keys (`sk-`, `ghp_`, `AIza`, `AKIA`, `xoxb-`), JWTs, emails, phone numbers, IPv4 addresses, and Luhn-validated card numbers with Pixel Mosaic, Gaussian Blur, or Solid Privacy Bar.
-          - **macOS Universal Binary (`arm64` + `x86_64`) & Official Homebrew Tap**: Install on Apple Silicon or Intel Macs in one line:
-            ```bash
-            brew install --cask congxiao9399/tap/lucidshot
-            ```
-          - **Recording Studio Trim, Playback Speed & Manual Zoom Keyframes**: Trim In/Out points, adjust playback speed (`0.75×` – `2.0×`), and drop manual zoom keyframes right on the timeline.
-          - **macOS CLI Subcommands**: Automate captures and offline redaction from Raycast, Alfred, or shell scripts (`LucidShot capture --redact --output shot.png`, `LucidShot redact in.png out.png`).
-          - **Windows Native Offline OCR, Smart Table & Full Feature Parity**: Built-in Windows 10/11 `Windows.Media.Ocr` (zero external dependencies), Smart Table Extraction (`E` → TSV / Markdown / UTF-8 CSV), Text (`T`), Gaussian Blur (`F`), Circular Selection (`X`), Scrolling Long Capture (`W`), Custom Global Hotkey Recorder, Windows 11 Dark Titlebar, In-App Update Checker, and a ~3 MB **Lite ZIP** option!
-          - **100% 10-Language UI Parity**: All 689 UI strings natively translated across English, 简体中文, 繁體中文, 日本語, 한국어, Español, Français, Italiano, Deutsch, and العربية (RTL).
+          - **Fine-Grained Smart PII Auto-Redact (`Z`, macOS & Windows)**: Per-item checkboxes to uncheck false positives, interactive **drag-to-redact manual boxes** (`Undo Box`), and **Custom Keywords / `/regex/`** matching offline on cached OCR spans.
+          - **1-Click Auto-Zoom GIF Export (macOS)**: Export trimmed, sped-up, auto-zoomed recordings straight to animated GIF inside Recording Studio using pure Apple `AVAssetImageGenerator` + `ImageIO` (zero external dependencies).
+          - **Beautify Studio Corner Watermark (macOS & Windows)**: Add an optional corner signature watermark (`@yourhandle · LucidShot`) rendered with full multilingual Unicode support via CoreText (macOS) and WPF `DrawingVisual` (Windows).
+          - **Windows HiDPI Capture Precision, Scroll HUD & Vector Arrows**: Fixed `125%–250%` multi-DPI scaling coordinate conversion with native-resolution export, added `SetCursorPos` + floating **Stop & Stitch Scroll HUD**, crisp filled vector arrowheads (`V`), `Shift` lock for squares/circles/45° arrows, and an **embedded WPF `MediaElement` video player** inside Recording Studio.
+          - **Global `lucidshot` CLI via Homebrew + Windows CLI Subcommands**: Homebrew Cask now links `lucidshot` globally onto `PATH`; both macOS `lucidshot` and Windows `LucidShot.exe` support `--version`, `--help`, and `redact <in.png> <out.png> [--style mosaic|blur|solid] [--custom kw1,/regex/]`.
+          - **Full-Site 10-Language Website & 706-String UI Parity**: All 10 languages now dynamically translate 100% of the official website and all 706 native app strings (including full Arabic RTL layout).
 
           ### Downloads
 
           | Platform | Package | Notes |
           | :--- | :--- | :--- |
-          | **macOS 14+ (Homebrew — Recommended)** | `brew install --cask congxiao9399/tap/lucidshot` | Universal (`arm64` + `x86_64`), auto-clears quarantine attribute |
+          | **macOS 14+ (Homebrew — Recommended)** | `brew install --cask congxiao9399/tap/lucidshot` | Universal (`arm64` + `x86_64`), auto-clears quarantine & links global `lucidshot` CLI |
           | **macOS 14+ (Universal DMG)** | `LucidShot-__VERSION__.dmg` | Apple Silicon & Intel. Drag to Applications, then run `xattr -cr /Applications/LucidShot.app` once |
           | **Windows 10/11 (x64 Installer)** | `LucidShot-__VERSION__-win-x64-Setup.exe` | Guided Windows installer (self-contained, no runtime needed) |
           | **Windows 10/11 (x64 Portable)** | `LucidShot-__VERSION__-win-x64-portable.zip` | Unzip anywhere and launch `LucidShot.exe` (self-contained) |
-          | **Windows 10/11 (x64 Lite ~3 MB)** | `LucidShot-__VERSION__-win-x64-lite.zip` | Ultra-tiny framework-dependent ZIP (requires .NET 8 Desktop Runtime) |
+          | **Windows 10/11 (x64 Lite ~7 MB)** | `LucidShot-__VERSION__-win-x64-lite.zip` | Ultra-tiny framework-dependent ZIP (requires .NET 8 Desktop Runtime) |
 
           Website: https://congxiao9399.github.io/LucidShot/
           EOF
