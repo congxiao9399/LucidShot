@@ -233,10 +233,16 @@ public sealed class BeautifyWindow : Window
 
         var secRow = new UniformGrid { Columns = 3, Margin = new Thickness(0, 8, 0, 0) };
         var pinBtn = StudioTheme.SecondaryButton(p, L10n.Tr("Pin"), () => _onPin(_rendered), compact: true);
-        pinBtn.Margin = new Thickness(0, 0, 6, 0);
+        pinBtn.Padding = new Thickness(4, 6, 4, 6);
+        pinBtn.FontSize = 11.5;
+        pinBtn.Margin = new Thickness(0, 0, 5, 0);
         var driveBtn = StudioTheme.SecondaryButton(p, L10n.Tr("Save to Drive"), () => _onDrive(_rendered), compact: true);
-        driveBtn.Margin = new Thickness(0, 0, 6, 0);
+        driveBtn.Padding = new Thickness(4, 6, 4, 6);
+        driveBtn.FontSize = 11.5;
+        driveBtn.Margin = new Thickness(0, 0, 5, 0);
         var localBtn = StudioTheme.SecondaryButton(p, L10n.Tr("Save Local"), () => _onSaveLocal(_rendered), compact: true);
+        localBtn.Padding = new Thickness(4, 6, 4, 6);
+        localBtn.FontSize = 11.5;
         secRow.Children.Add(pinBtn);
         secRow.Children.Add(driveBtn);
         secRow.Children.Add(localBtn);

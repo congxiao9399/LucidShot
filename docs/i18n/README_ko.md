@@ -25,6 +25,8 @@
 
 ---
 
+> **v1.3.0 주요 업데이트**: 오프라인 **스마트 PII 자동 가리기(`Z`)**(항목별 체크박스·수동 드래그·사용자 `/정규식/`), 꾸미기 스튜디오 **모서리 워터마크**, macOS 원클릭 자동 줌 GIF 내보내기, Windows HiDPI 정밀 지원 및 내장 플레이어, Homebrew 원클릭 설치 및 전역 `lucidshot` CLI: `brew install --cask congxiao9399/tap/lucidshot`
+
 ## 왜 LucidShot인가요?
 
 대부분의 화면 캡처 도구는 불편한 양자택일을 강요합니다. 여러 유료 앱(CleanShot X + Screen Studio + Snipaste + OCR 도구)을 따로 구독하며 매년 $80 이상을 지출하거나, RAM을 400 MB 이상 차지하는 무거운 Electron 래퍼 앱을 감수해야 합니다.
@@ -226,5 +228,5 @@ LucidShot이 작업 시간을 줄여 주었거나 유료 유틸리티를 대체�
   brew install --cask congxiao9399/tap/lucidshot
   ```
 - **녹화 스튜디오 자르기 · 배속 · 수동 줌 키프레임**: 시작/종료 구간 자르기, `0.75×`–`2.0×` 재생 속도, 타임라인 수동 줌 키프레임 추가 지원.
-- **Windows 내장 네이티브 오프라인 OCR & ~3 MB Lite 패키지**: Windows 10/11 기본 `Windows.Media.Ocr`(외부 설치 불필요) 기반 스마트 표 추출(`E`), 텍스트(`T`), 블러(`F`), 원형 선택(`X`), 스크롤 캡처(`W`), 사용자 지정 단축키 녹화, Windows 11 다크 타이틀바 및 초경량 `win-x64-lite.zip` 지원.
+- **Windows 내장 네이티브 오프라인 OCR & ~7 MB Lite 패키지**: Windows 10/11 기본 `Windows.Media.Ocr`(외부 설치 불필요) 기반 스마트 표 추출(`E`), 텍스트(`T`), 블러(`F`), 원형 선택(`X`), 스크롤 캡처(`W`), 사용자 지정 단축키 녹화, Windows 11 다크 타이틀바 및 초경량 `win-x64-lite.zip` 지원.
 - **macOS CLI 자동화 & 앱 내 업데이트 확인**: Raycast / Alfred / 셸 스크립트에서 `LucidShot capture --redact --output shot.png` 실행 가능.

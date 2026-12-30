@@ -17,9 +17,9 @@
 
 <br />
 
-<img src="docs/assets/lucidshot-showcase.gif" alt="LucidShot Full-Feature Product Tour — Capture, Annotate, Beautify, Auto-Zoom Recording, OCR, Table, Translate, AI Vision & 10 Languages" width="880" />
+<img src="docs/assets/lucidshot-showcase.gif" alt="LucidShot Full-Feature Product Tour — Capture, PII Auto-Redact, Beautify, Auto-Zoom Recording, OCR, Table, Translate, AI Vision & 10 Languages" width="880" />
 
-*Full-feature walkthrough: Smart Capture & 11 Annotation Tools → One-Click Beautify Studio → Auto-Zoom Screen Recording → Offline OCR & Table Extraction → Image Translation & AI Vision Chat → 10-Language Live Switcher (macOS & Windows).*
+*Full-feature walkthrough: Smart Capture & Vector Annotations → Offline Smart PII Auto-Redact (`Z`) → Beautify & Watermark → Auto-Zoom Screen & GIF Recording → Offline OCR & Smart Table → Image Translation & AI Vision → 10-Language Live Switcher (macOS & Windows).*
 
 </div>
 
@@ -30,8 +30,8 @@
 Most capture tools force a painful trade-off: either pay $80+/year across separate apps (CleanShot X + Screen Studio + Snipaste + OCR tool), or settle for bloated Electron wrappers eating 400+ MB RAM.
 
 **LucidShot** is 100% free, MIT open-source, and built natively on both desktop platforms:
-- **macOS (`Swift + AppKit + SwiftUI + ScreenCaptureKit + Apple Vision`)**: Transient `VisionWorker` subprocess reclaims ML/GPU memory immediately — staying around **~15 MB idle RAM**.
-- **Windows (`C# + .NET 8 WPF + Win32/DWM`)**: Zero Electron overhead, native multi-monitor HiDPI capture, system tray, global hotkeys, portable `.zip` & `Setup.exe` installer.
+- **macOS (`Swift + AppKit + SwiftUI + ScreenCaptureKit + Apple Vision`)**: Universal Binary (`arm64` + `x86_64`), transient `VisionWorker` subprocess reclaims ML/GPU memory immediately — staying around **~15 MB idle RAM**, with official Homebrew Tap & global `lucidshot` CLI.
+- **Windows (`C# + .NET 8 WPF + Win32/DWM + WinRT OCR`)**: Zero Electron overhead, native multi-DPI (`125%–250%`) capture precision, built-in offline OCR, embedded video playback, CLI subcommands, portable `.zip`, ~7 MB Lite ZIP & `Setup.exe` installer.
 
 ### How LucidShot Compares
 
@@ -39,11 +39,11 @@ Most capture tools force a painful trade-off: either pay $80+/year across separa
 | :--- | :---: | :---: | :---: | :---: | :---: |
 | **Platform** | **macOS Universal & Win** | macOS only | macOS only | macOS & Win | Windows only |
 | **Price & License** | **Free · MIT OSS** | Paid | Paid | Freemium | Free · GPL |
-| **Offline Smart PII Auto-Redact (`Z`)** | ✅ | ❌ | ❌ | ❌ | ❌ |
-| **Smart Snap + 11 Annotations + Magnifier** | ✅ | ✅ | ❌ | ✅ | ✅ |
+| **Offline Smart PII Auto-Redact (`Z`) + Regex** | ✅ | ❌ | ❌ | ❌ | ❌ |
+| **Smart Snap + 11 Vector Annotations + Magnifier** | ✅ | ✅ | ❌ | ✅ | ✅ |
 | **Floating Pin + Click-Through Ghost Mode** | ✅ | ✅ | ❌ | ✅ | ❌ |
-| **One-Click Studio Beautify (6 Backdrops)** | ✅ | ✅ | ❌ | ❌ | ❌ |
-| **Auto-Zoom Recording + Trim & Speed** | ✅ | ❌ | ✅ | ❌ | ❌ |
+| **Beautify Studio + Corner Watermark** | ✅ | ✅ | ❌ | ❌ | ❌ |
+| **Auto-Zoom Recording + Trim, Speed & GIF** | ✅ | ❌ | ✅ | ❌ | ❌ |
 | **Built-in Offline OCR + Smart Table CSV** | ✅ Both OS | OCR only | ❌ | ❌ | Plugin |
 | **In-Place Image Translation + AI Vision Chat** | ✅ | ❌ | ❌ | ❌ | ❌ |
 | **10-Language Live UI (incl. Arabic RTL)** | ✅ | English | English | Multi | Multi |
@@ -56,21 +56,21 @@ Most capture tools force a painful trade-off: either pay $80+/year across separa
   <tr>
     <td width="50%" align="center">
       <img src="docs/assets/showcase-capture-overlay.png" alt="Smart Capture Overlay, Annotations & 8x Magnifier" />
-      <sub><b>1. Precision Capture & 11 Annotation Tools (<code>⌥A</code> / <code>Alt+A</code>)</b><br />Window/UI snapping, 8× magnifier + HEX copy, arrows, steps ①②, highlight, blur & stickers</sub>
+      <sub><b>1. Precision Capture & Vector Annotations (<code>⌥A</code> / <code>Alt+A</code>)</b><br />Window/UI snapping, 8× magnifier + HEX copy, filled vector arrows, <code>Shift</code> lock, steps ①② & blur</sub>
     </td>
     <td width="50%" align="center">
       <img src="docs/assets/showcase-pii-redact.png" alt="Smart PII Auto-Redact Studio" />
-      <sub><b>2. Smart PII Auto-Redact (<code>Z</code>) — 100% Offline</b><br />Auto-detect & mosaic/blur API keys, JWTs, emails, phones, IPs & card numbers before sharing</sub>
+      <sub><b>2. Smart PII Auto-Redact (<code>Z</code>) — 100% Offline</b><br />Auto-detect API keys, JWTs, emails, phones, IPs & cards — per-item toggles, drag boxes & custom regex</sub>
     </td>
   </tr>
   <tr>
     <td width="50%" align="center">
       <img src="docs/assets/beautify-studio.png" alt="One-Click Beautify Studio" />
-      <sub><b>3. One-Click Beautify Studio (<code>U</code>)</b><br />6 studio backdrops, padding, corner radius, drop shadow & 5 aspect presets</sub>
+      <sub><b>3. One-Click Beautify Studio & Watermark (<code>U</code>)</b><br />6 studio backdrops, padding, corner radius, shadow, 5 aspect presets & optional corner watermark</sub>
     </td>
     <td width="50%" align="center">
       <img src="docs/assets/recording-studio-light.png" alt="Auto-Zoom Screen Recording Studio (Light)" />
-      <sub><b>4. Auto-Zoom Recording Studio (<code>⌥⇧R</code> / <code>Alt+Shift+R</code>)</b><br />Click-clustered zoom, trim in/out, 0.75×–2× speed, manual keyframes, SRT & optional TTS</sub>
+      <sub><b>4. Auto-Zoom Recording Studio (<code>⌥⇧R</code> / <code>Alt+Shift+R</code>)</b><br />Click-clustered zoom, trim in/out, 0.75×–2× speed, manual keyframes, 1-click GIF & optional TTS</sub>
     </td>
   </tr>
   <tr>
@@ -100,7 +100,7 @@ Most capture tools force a painful trade-off: either pay $80+/year across separa
         <source media="(prefers-color-scheme: light)" srcset="docs/assets/settings-light.png" />
         <img src="docs/assets/settings-light.png" alt="macOS Settings & 10-Language Switcher" />
       </picture>
-      <sub><b>9. macOS Universal Edition & 10-Language Switcher</b><br />Apple Silicon & Intel · Homebrew Tap · CLI subcommands & in-app update checker</sub>
+      <sub><b>9. macOS Universal Edition & 10-Language Switcher</b><br />Apple Silicon & Intel · Homebrew Tap · global <code>lucidshot</code> CLI & in-app update checker</sub>
     </td>
     <td width="50%" align="center">
       <picture>
@@ -108,7 +108,7 @@ Most capture tools force a painful trade-off: either pay $80+/year across separa
         <source media="(prefers-color-scheme: light)" srcset="docs/assets/windows-settings-light.png" />
         <img src="docs/assets/windows-settings-light.png" alt="Windows Native WPF Edition" />
       </picture>
-      <sub><b>10. Native Windows 10/11 Edition (.NET 8 WPF)</b><br />Zero Electron · Native OCR, Dark Titlebar, Custom Hotkeys & ~3 MB Lite ZIP</sub>
+      <sub><b>10. Native Windows 10/11 Edition (.NET 8 WPF)</b><br />Zero Electron · HiDPI precision, WinRT OCR, Scroll HUD, embedded player, CLI & ~7 MB Lite ZIP</sub>
     </td>
   </tr>
 </table>
@@ -119,29 +119,33 @@ Most capture tools force a painful trade-off: either pay $80+/year across separa
 
 ### Smart PII Auto-Redact (`Z`) — 100% Offline Privacy
 - Automatically detects and redacts **API Keys** (`sk-`, `ghp_`, `AIza`, `AKIA`, `xoxb-`), **JWT / Bearer Tokens**, **Email Addresses**, **Phone Numbers**, **IPv4 Addresses**, and **Luhn-validated Bank Cards** directly on-device before you share screenshots in Slack, GitHub issues, or docs.
-- Switch live between **Pixel Mosaic**, **Gaussian Blur**, and **Solid Privacy Bar**, toggle individual categories, and hold **Compare Original** — works on both **macOS** and **Windows**.
+- Fine-grained controls on both **macOS** and **Windows**: switch live between **Pixel Mosaic**, **Gaussian Blur**, and **Solid Privacy Bar**, toggle **individual items** via checkboxes, **drag on the preview** to add manual redaction boxes (`Undo Box`), add **Custom Keywords / `/regex/`** patterns, and click **Compare Original**.
 
 ### 10-Language Native Interface (English Default)
 - Launches in **English** by default and switches live without restart via **Settings → General → Interface Language** or **Menu Bar / System Tray → Language**.
-- 100% parity across **10 languages** (689 strings):
+- 100% parity across **10 languages** (706 strings):
   `English` · `简体中文` · `繁體中文` · `日本語` · `한국어` · `Español` · `Français` · `Italiano` · `Deutsch` · `العربية` *(full Right-to-Left RTL layout)*
 
-### Precision Capture, Annotations & Floating Pins
-- **Smart Snapping (`Tab`)**: Auto-detects windows and macOS Accessibility UI elements; supports Rectangle/Circle (`X`), Reuse Last Region (`Q`), `3s` / `5s` Delay, Scrolling Long Screenshot (`W`), and 8× Pixel Magnifier + HEX copy (`C`).
-- **11 Annotation Tools**: Select (`D`), Rectangle (`R`), Ellipse (`C`), Arrow (`V`), Brush (`B`), Highlighter (`H`), Step Numbers (`N`), Text (`T`), 170+ Emojis & Custom Stickers (`K`), Mosaic (`M`), Gaussian Blur (`F`), and Undo (`⌘Z` / `Ctrl+Z`).
-- **Floating Pin Studio (`P`)**: Always-on-top pinned captures with scroll-to-zoom, `Option/Alt + Scroll` opacity, edge-docking (`M`), and Click-Through Ghost Mode (`X` / global exit `⌥⇧X` or `Alt+Shift+X`).
+### Precision Capture, Vector Annotations, Beautify Watermark & Floating Pins
+- **Smart Snapping (`Tab`)**: Auto-detects windows and macOS Accessibility UI elements; full Windows HiDPI (`125%–250%`) precision; Rectangle/Circle (`X`), Reuse Last Region (`Q`), `3s` / `5s` Delay, Scrolling Long Screenshot (`W`) with floating **Stop & Stitch HUD**, and 8× Pixel Magnifier + HEX copy (`C`).
+- **11 Annotation Tools**: Select (`D`), Rectangle (`R`, `Shift` for Square), Ellipse (`C`, `Shift` for Circle), Filled Vector Arrow (`V`, `Shift` for 45°), Brush (`B`), Highlighter (`H`), Step Numbers (`N`), Text (`T`), 170+ Emojis & Custom Stickers (`K`), Mosaic (`M`), Gaussian Blur (`F`), and Undo (`⌘Z` / `Ctrl+Z`).
+- **Beautify Studio (`U`) & Floating Pin (`P`)**: 6 studio backdrops, 5 aspect presets, **optional Corner Watermark**, always-on-top desktop pins with scroll-to-zoom, `Option/Alt + Scroll` opacity, edge-docking (`M`), and Click-Through Ghost Mode (`X` / global exit `⌥⇧X` or `Alt+Shift+X`).
 
-### Auto-Zoom Screen Recording (`⌥⇧R` / `Alt+Shift+R`) & GIF Recorder (`I`)
-- **Click-Tracking Auto-Zoom + Trim & Speed**: Smooth click clustering, Catmull-Rom cursor smoothing, click ripples, zero-letterbox clamping, **Trim In/Out**, **Playback Speed (`0.75×`–`2.0×`)**, **Manual Zoom Keyframes**, studio backdrops, and lossless re-rendering.
+### Auto-Zoom Screen Recording (`⌥⇧R` / `Alt+Shift+R`) & 1-Click Auto-Zoom GIF
+- **Click-Tracking Auto-Zoom + Trim, Speed & GIF**: Smooth click clustering, Catmull-Rom cursor smoothing, click ripples, zero-letterbox clamping, **Trim In/Out**, **Playback Speed (`0.75×`–`2.0×`)**, **Manual Zoom Keyframes**, **1-click Auto-Zoom GIF export** on macOS, and **embedded inline MP4 player** on Windows.
 - **Optional Custom HTTP TTS Narration**: Connect any self-hosted HTTP TTS server to generate voiceover + UTF-8 `.srt` subtitles with `-18 dB` background audio ducking ([`docs/TTS_SERVER_API.md`](docs/TTS_SERVER_API.md)).
 
-### Offline Vision, Translation, AI Chat, CLI & Cloud Archive
+### Offline Vision, Translation, AI Chat, Cross-Platform CLI & Cloud Archive
 - **Built-in Offline OCR (`O`) & Smart Table (`E`)**: Apple Vision on macOS and built-in **Windows 10/11 `Windows.Media.Ocr`** on Windows (zero external dependencies) extract text, QR codes, and structured TSV/CSV/Markdown tables.
 - **Image Translation (`L`) & AI Vision Chat (`A`)**: Free fast translation plus built-in presets for **DeepSeek**, **Google Gemini**, **OpenAI**, **OpenRouter**, and **offline local Ollama**.
-- **macOS CLI Automation (Raycast / Alfred / Shell)**:
+- **Cross-Platform CLI Automation (Raycast / Alfred / PowerShell / Shell)**:
   ```bash
-  /Applications/LucidShot.app/Contents/MacOS/LucidShot capture --redact --output shot.png
-  /Applications/LucidShot.app/Contents/MacOS/LucidShot redact secrets.png clean.png --style mosaic
+  # macOS (global `lucidshot` symlink installed automatically via Homebrew Cask)
+  lucidshot capture --redact --output shot.png
+  lucidshot redact secrets.png clean.png --style mosaic --custom "acme-corp,/EMP-\d{4}/"
+
+  # Windows
+  LucidShot.exe redact secrets.png clean.png --style blur --custom "acme-corp,/EMP-\d{4}/"
   ```
 - **Searchable History & Google Drive Sync (`G`)**: Local OCR-indexed screenshot history and automatic Google Drive for Desktop monthly archiving (`LucidShot Captures/YYYY-MM/`).
 
@@ -150,7 +154,7 @@ Most capture tools force a painful trade-off: either pay $80+/year across separa
 ## Download & Install
 
 ### macOS (macOS 14+ Universal — Apple Silicon & Intel)
-- **Homebrew (Recommended — 1 command, auto-clears quarantine):**
+- **Homebrew (Recommended — 1 command, auto-clears quarantine & links global `lucidshot` CLI):**
   ```bash
   brew install --cask congxiao9399/tap/lucidshot
   ```
@@ -165,7 +169,7 @@ Most capture tools force a painful trade-off: either pay $80+/year across separa
 ### Windows (Windows 10/11 x64)
 - **Installer (Recommended)**: Download **`LucidShot-<version>-win-x64-Setup.exe`** from [**GitHub Releases**](https://github.com/congxiao9399/LucidShot/releases/latest) *(self-contained, no runtime needed)*.
 - **Portable**: Download **`LucidShot-<version>-win-x64-portable.zip`**, unzip anywhere, and run **`LucidShot.exe`**.
-- **Ultra-Light Lite ZIP (~3 MB)**: Download **`LucidShot-<version>-win-x64-lite.zip`** if you already have the .NET 8 Desktop Runtime installed.
+- **Ultra-Light Lite ZIP (~7 MB)**: Download **`LucidShot-<version>-win-x64-lite.zip`** if you already have the .NET 8 Desktop Runtime installed.
 - **Optional FFmpeg (for MP4/GIF export)**:
   ```powershell
   winget install Gyan.FFmpeg

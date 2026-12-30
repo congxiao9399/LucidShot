@@ -25,6 +25,8 @@
 
 ---
 
+> **Nouveautés v1.3.0** : **Masquage PII hors ligne (`Z`)** (cases individuelles, zones manuelles & `/regex/`), **filigrane d'angle Beautify**, export GIF auto-zoom en 1 clic sur macOS, précision HiDPI & lecteur intégré sur Windows, plus installation Homebrew avec CLI global `lucidshot` : `brew install --cask congxiao9399/tap/lucidshot`
+
 ## Pourquoi choisir LucidShot ?
 
 La plupart des outils de capture imposent un compromis pénible : soit payer plus de 80 $/an en cumulant plusieurs applications distinctes (CleanShot X + Screen Studio + Snipaste + outil OCR), soit se contenter de wrappers Electron lourds qui consomment plus de 400 Mo de RAM.

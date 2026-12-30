@@ -25,6 +25,8 @@
 
 ---
 
+> **Novità v1.3.0**: **Oscuramento PII offline (`Z`)** (spunte singole, riquadri manuali e `/regex/`), **filigrana nell'angolo su Beautify**, export GIF auto-zoom in 1 clic su macOS, precisione HiDPI e player integrato su Windows, più installazione Homebrew con CLI globale `lucidshot`: `brew install --cask congxiao9399/tap/lucidshot`
+
 ## Perché scegliere LucidShot?
 
 La maggior parte degli strumenti di cattura impone un compromesso scomodo: spendere oltre 80 $/anno tra più app separate (CleanShot X + Screen Studio + Snipaste + strumenti OCR), oppure accontentarsi di wrapper Electron pesanti che consumano oltre 400 MB di RAM.
@@ -226,5 +228,5 @@ Rilasciato con [Licenza MIT](../../LICENSE).
   brew install --cask congxiao9399/tap/lucidshot
   ```
 - **Taglio, velocità e fotogrammi zoom manuali**: Taglia inizio/fine, imposta la velocità (`0.75×`–`2.0×`) e aggiungi punti di zoom manuali nelle registrazioni.
-- **OCR nativo integrato su Windows e pacchetto Lite (~3 MB)**: `Windows.Media.Ocr` senza dipendenze esterne, estrazione tabelle (`E`), testo (`T`), sfocatura (`F`), selezione circolare (`X`), cattura a scorrimento (`W`), scorciatoia personalizzabile, barra del titolo scura di Windows 11 e `win-x64-lite.zip`.
+- **OCR nativo integrato su Windows e pacchetto Lite (~7 MB)**: `Windows.Media.Ocr` senza dipendenze esterne, estrazione tabelle (`E`), testo (`T`), sfocatura (`F`), selezione circolare (`X`), cattura a scorrimento (`W`), scorciatoia personalizzabile, barra del titolo scura di Windows 11 e `win-x64-lite.zip`.
 - **Automazione CLI su macOS e controllo aggiornamenti integrato**: Usa `LucidShot capture --redact --output shot.png` o `LucidShot redact in.png out.png` da Raycast, Alfred o terminale.

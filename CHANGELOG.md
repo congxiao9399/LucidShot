@@ -2,6 +2,17 @@
 
 All notable changes to **LucidShot** are documented here.
 
+## [v1.3.0] - 2026-12-30
+### Added & Improved
+- **Smart PII Auto-Redact Fine-Grained Controls (`Z`, macOS & Windows)**: Toggle individual detected items via per-item checkboxes, drag directly on the preview canvas to add manual redaction boxes (`Undo Box`), and filter custom sensitive keywords or `/regex/` patterns offline on cached OCR spans.
+- **1-Click Auto-Zoom GIF Export (macOS)**: Export trimmed, sped-up, auto-zoomed recordings directly to animated GIF right inside Recording Studio using pure Apple `AVAssetImageGenerator` + `ImageIO` (zero external dependencies).
+- **Beautify Studio Corner Watermark (macOS & Windows)**: Add an optional signature watermark (e.g., `@yourhandle · LucidShot`) rendered cleanly in the corner backdrop with full multilingual Unicode support via CoreText (macOS) and WPF `DrawingVisual` (Windows).
+- **Windows HiDPI Capture Precision, Scroll HUD & Vector Arrows**: Fixed multi-DPI scaling (`125%–250%`) coordinate conversion in `CaptureOverlayWindow` with native full-resolution exports; added `SetCursorPos` targeting + floating **`ScrollCaptureHudWindow`** with live frame counter and **Stop & Stitch**; upgraded arrows (`V`) to crisp filled vector arrowheads; added `Shift` lock for squares, circles, and 45° arrows.
+- **Embedded Windows Video Player (`MediaElement`)**: Recording Studio on Windows now plays recorded MP4s inline with auto-looping and Play/Pause controls (with automatic poster fallback).
+- **Global `lucidshot` CLI via Homebrew + Windows CLI Subcommands**: Homebrew Cask now symlinks `lucidshot` directly onto `PATH`; both macOS `lucidshot` and Windows `LucidShot.exe` support `--version`, `--help`, and `redact <in.png> <out.png> [--style mosaic|blur|solid] [--custom kw1,/regex/]`.
+- **Full-Site 10-Language Website & Showcase Refresh**: Upgraded the GitHub Pages site so all 10 languages dynamically translate 100% of the page (including all 9 showcase tabs, captions, 6 feature cards, and comparison table), rebuilt the `v1.3.0` product tour video, ~3.5 MB fast-loading GIF, and social banner.
+- **UI & Copy Polish**: Synced all 706 UI strings across 10 languages with 100% placeholder parity, added `Z` (Redact) & `M` (Mosaic) to the macOS Settings shortcut legend, removed `"macOS"` copy leak on Windows Settings, and fixed showcase overlay alignment.
+
 ## [v1.2.0] - 2026-12-30
 ### Added
 - **Smart PII Auto-Redact (`Z`) — macOS & Windows**: 100% offline detection and one-click redaction for API Keys (`sk-`, `ghp_`, `AIza`, `AKIA`, `xoxb-`), JWT/Bearer tokens, email addresses, phone numbers, IPv4 addresses (skipping semantic versions like `v1.2.0`), and Luhn-validated bank cards with Pixel Mosaic, Gaussian Blur, and Solid Privacy Bar styles + per-category toggles + Compare Original.

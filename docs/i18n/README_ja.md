@@ -25,6 +25,8 @@
 
 ---
 
+> **v1.3.0 新機能**：オフライン **スマート機密自動マスク（`Z`）**（項目別ON/OFF・手動ドラッグ枠・カスタム`/正規表現/`対応）、美化スタジオの**コーナー透かし**、macOS ワンクリック自動ズーム GIF 書き出し、Windows HiDPI 対応＆内蔵プレーヤー、さらに Homebrew 一発インストール＆グローバル `lucidshot` CLI：`brew install --cask congxiao9399/tap/lucidshot`
+
 ## なぜ LucidShot なのか？
 
 従来のキャプチャツールの多くは厳しい妥協を強います。複数の個別アプリ（CleanShot X + Screen Studio + Snipaste + OCR ツール）に年間 $80 以上を払い続けるか、400 MB 以上のメモリを消費する肥大化した Electron 製ラッパーで我慢するかの二択になりがちです。

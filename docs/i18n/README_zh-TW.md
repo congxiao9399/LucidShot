@@ -25,6 +25,8 @@
 
 ---
 
+> **v1.3.0 重大更新**：新增離線 **智慧隱私自動遮蔽（`Z`）**（支援逐項勾選、手動框選與自訂 `/正則/`）、美化工作室**角落簽名浮水印**、macOS 一鍵匯出自動縮放 GIF、Windows 高 DPI 精準適配與內建影片播放，以及官方 Homebrew 一鍵安裝與全域 `lucidshot` CLI：`brew install --cask congxiao9399/tap/lucidshot`
+
 ## 為何選擇 LucidShot？
 
 市面上多數截圖與錄影工具都迫使使用者面臨兩難：要嘛每年花費超過 $80 同時訂閱多套獨立軟體（CleanShot X + Screen Studio + Snipaste + OCR 工具），要嘛忍受動輒佔用 400+ MB 記憶體的肥大 Electron 封裝程式。
@@ -226,5 +228,5 @@ dotnet publish windows/src/LucidShot.Windows/LucidShot.Windows.csproj -c Release
   brew install --cask congxiao9399/tap/lucidshot
   ```
 - **錄影剪輯與倍速**：自動縮放錄影工作室新增頭尾剪裁（In/Out）、`0.75×`–`2.0×` 播放倍速與手動縮放關鍵影格。
-- **Windows 原生內建離線 OCR ＋ ~3 MB 輕量包**：直接呼叫 Windows 10/11 系統內建 `Windows.Media.Ocr`（免外掛），補齊智慧表格提取（`E`）、文字（`T`）、模糊（`F`）、圓形選區（`X`）、捲動長截圖（`W`）、自訂全域快捷鍵錄製、Windows 11 深色標題列與超輕 `win-x64-lite.zip`。
+- **Windows 原生內建離線 OCR ＋ ~7 MB 輕量包**：直接呼叫 Windows 10/11 系統內建 `Windows.Media.Ocr`（免外掛），補齊智慧表格提取（`E`）、文字（`T`）、模糊（`F`）、圓形選區（`X`）、捲動長截圖（`W`）、自訂全域快捷鍵錄製、Windows 11 深色標題列與超輕 `win-x64-lite.zip`。
 - **macOS CLI 自動化與內建更新檢查**：支援 `LucidShot capture --redact --output shot.png`、`LucidShot redact in.png out.png` 與應用程式內檢查 GitHub Releases 更新。

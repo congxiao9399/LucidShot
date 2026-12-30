@@ -37,6 +37,8 @@
 
 ---
 
+> **جديد الإصدار v1.3.0**: **إخفاء الخصوصية الذكي دون اتصال (`Z`)** مع التحكم الفردي والمربعات اليدوية و`/Regex/`، **العلامة المائية في الزاوية**، تصدير GIF بالتكبير التلقائي بنقرة واحدة على macOS، دقة HiDPI ومشغل فيديو مدمج على Windows، وتثبيت Homebrew مع أداة `lucidshot` CLI العالمية: `brew install --cask congxiao9399/tap/lucidshot`
+
 <div dir="rtl">
 
 ## لماذا LucidShot؟
@@ -273,5 +275,5 @@ dotnet publish windows/src/LucidShot.Windows/LucidShot.Windows.csproj -c Release
   brew install --cask congxiao9399/tap/lucidshot
   ```
 - **قص الفيديو وسرعة التشغيل والإطارات المفتاحية للتكبير**: قص البداية والنهاية، تعديل السرعة (`0.75×`–`2.0×`) وإضافة نقاط تكبير يدوية داخل استوديو التسجيل.
-- **محرك OCR مدمج في Windows دون تبعيات وحزمة Lite (~3 MB)**: استخدام `Windows.Media.Ocr` المدمج في Windows 10/11 مع استخراج الجداول (`E`)، النص (`T`)، التمويه (`F`)، التحديد الدائري (`X`)، الالتقاط بالتمرير (`W`)، تسجيل اختصارات مخصصة، شريط عنوان داكن في Windows 11 وملف `win-x64-lite.zip`.
+- **محرك OCR مدمج في Windows دون تبعيات وحزمة Lite (~7 MB)**: استخدام `Windows.Media.Ocr` المدمج في Windows 10/11 مع استخراج الجداول (`E`)، النص (`T`)، التمويه (`F`)، التحديد الدائري (`X`)، الالتقاط بالتمرير (`W`)، تسجيل اختصارات مخصصة، شريط عنوان داكن في Windows 11 وملف `win-x64-lite.zip`.
 - **أتمتة سطر الأوامر CLI على macOS وفحص التحديثات المدمج**: دعم أوامر `LucidShot capture --redact --output shot.png` و`LucidShot redact in.png out.png`.

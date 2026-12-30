@@ -25,6 +25,8 @@
 
 ---
 
+> **Neu in v1.3.0**: **Offline-PII-Schwärzung (`Z`)** mit Einzel-Checkboxen, manuellen Feldern & `/Regex/`, **Ecken-Wasserzeichen im Beautify-Studio**, 1-Klick-Auto-Zoom-GIF unter macOS, Windows-HiDPI-Präzision & eingebetteter Videoplayer sowie Homebrew-Installation inkl. globaler `lucidshot` CLI: `brew install --cask congxiao9399/tap/lucidshot`
+
 ## Warum LucidShot?
 
 Die meisten Screenshot- und Aufnahmetools erzwingen einen schmerzhaften Kompromiss: Entweder zahlen Sie über 80 $/Jahr für mehrere Einzellösungen (CleanShot X + Screen Studio + Snipaste + OCR-Tool), oder Sie geben sich mit aufgeblähten Electron-Wrappern zufrieden, die über 400 MB Arbeitsspeicher belegen.
@@ -226,5 +228,5 @@ Veröffentlicht unter der [MIT-Lizenz](../../LICENSE).
   brew install --cask congxiao9399/tap/lucidshot
   ```
 - **Aufnahme-Schnitt, Geschwindigkeit & manuelle Zoom-Keyframes**: Start/Ende trimmen, Geschwindigkeit (`0.75×`–`2.0×`) wählen und manuelle Zoom-Punkte setzen.
-- **Integriertes Windows-Offline-OCR & ~3 MB Lite-Paket**: Natives `Windows.Media.Ocr` ohne externe Abhängigkeiten, Tabellen-Export (`E`), Text (`T`), Weichzeichner (`F`), Kreisauswahl (`X`), Scroll-Aufnahme (`W`), eigener Hotkey-Rekorder, dunkle Windows-11-Titelleiste und `win-x64-lite.zip`.
+- **Integriertes Windows-Offline-OCR & ~7 MB Lite-Paket**: Natives `Windows.Media.Ocr` ohne externe Abhängigkeiten, Tabellen-Export (`E`), Text (`T`), Weichzeichner (`F`), Kreisauswahl (`X`), Scroll-Aufnahme (`W`), eigener Hotkey-Rekorder, dunkle Windows-11-Titelleiste und `win-x64-lite.zip`.
 - **macOS CLI-Automatisierung & integrierte Update-Prüfung**: `LucidShot capture --redact --output shot.png` und `LucidShot redact in.png out.png` für Raycast, Alfred & Skripte.
