@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f131c"/>
+      <stop offset="55%" stop-color="#171d2b"/>
+      <stop offset="100%" stop-color="#1c2740"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="50%" r="46%">
+      <stop offset="0%" stop-color="#2e7df7" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#2e7df7" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="squircle">
+      <rect x="41" y="41" width="430" height="430" rx="97" ry="97"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#squircle)">
+    <rect x="41" y="41" width="430" height="430" fill="url(#bg)"/>
+    <circle cx="256" cy="256" r="215" fill="url(#glow)"/>
+  </g>
+  <rect x="41" y="41" width="430" height="430" rx="97" ry="97" fill="none" stroke="rgba(255,255,255,0.18)" stroke-width="7"/>
+  <g fill="none" stroke="#f0f5fc" stroke-width="24" stroke-linecap="round" stroke-linejoin="round" opacity="0.96">
+    <path d="M 136 196 L 136 136 L 196 136"/>
+    <path d="M 316 136 L 376 136 L 376 196"/>
+    <path d="M 136 316 L 136 376 L 196 376"/>
+    <path d="M 316 376 L 376 376 L 376 316"/>
+  </g>
+  <circle cx="256" cy="256" r="74" fill="none" stroke="#388afc" stroke-width="16"/>
+  <circle cx="256" cy="256" r="27" fill="#ffffff"/>
+</svg>

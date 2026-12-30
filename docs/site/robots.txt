@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://congxiao9399.github.io/LucidShot/sitemap.xml

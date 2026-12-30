@@ -1,19 +1,24 @@
 <div align="center">
 
+<img src="docs/assets/app-icon.png" width="92" height="92" alt="LucidShot 图标" />
+
 # LucidShot
 
-**原生 Swift（macOS）与 .NET 8 WPF（Windows）打造的超轻量全能截图、自动缩放录屏、离线 OCR、原位译图与 AI 识图工作台 —— 零 Electron 膨胀，内置 10 国语言。**
+**1 个免费开源的原生工具，替代每年 ¥1,000+ 的 CleanShot X + Screen Studio + Snipaste + OCR 组合。**
+*纯 Swift（macOS 通用版，常驻 ~15 MB）与原生 .NET 8 WPF（Windows 10/11，零 Electron）打造 —— 内置一键离线隐私自动打码（`Z`）、自动缩放录屏与一键 GIF、10 国语言热切换。*
 
-[![macOS 14+](https://img.shields.io/badge/macOS-14.0%2B-0071E3?logo=apple&logoColor=white)](https://github.com/congxiao9399/LucidShot/releases/latest)
-[![Windows 10/11](https://img.shields.io/badge/Windows-10%2F11-0078D6?logo=windows&logoColor=white)](https://github.com/congxiao9399/LucidShot/releases/latest)
+[![GitHub Stars](https://img.shields.io/github/stars/congxiao9399/LucidShot?style=social)](https://github.com/congxiao9399/LucidShot/stargazers)
+[![Downloads](https://img.shields.io/github/downloads/congxiao9399/LucidShot/total?color=2563EB&label=总下载量)](https://github.com/congxiao9399/LucidShot/releases/latest)
 [![Release](https://img.shields.io/github/v/release/congxiao9399/LucidShot?color=22C55E&label=下载安装包)](https://github.com/congxiao9399/LucidShot/releases/latest)
+[![macOS 14+](https://img.shields.io/badge/macOS-14.0%2B_通用版-0071E3?logo=apple&logoColor=white)](https://github.com/congxiao9399/LucidShot/releases/latest)
+[![Windows 10/11](https://img.shields.io/badge/Windows-10%2F11_原生版-0078D6?logo=windows&logoColor=white)](https://github.com/congxiao9399/LucidShot/releases/latest)
 [![macOS CI](https://github.com/congxiao9399/LucidShot/actions/workflows/ci.yml/badge.svg)](https://github.com/congxiao9399/LucidShot/actions/workflows/ci.yml)
 [![Windows CI](https://github.com/congxiao9399/LucidShot/actions/workflows/windows-ci.yml/badge.svg)](https://github.com/congxiao9399/LucidShot/actions/workflows/windows-ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-22C55E.svg)](LICENSE)
 
 🌐 [English](README.md) · **简体中文** · [繁體中文](docs/i18n/README_zh-TW.md) · [日本語](docs/i18n/README_ja.md) · [한국어](docs/i18n/README_ko.md) · [Español](docs/i18n/README_es.md) · [Français](docs/i18n/README_fr.md) · [Italiano](docs/i18n/README_it.md) · [Deutsch](docs/i18n/README_de.md) · [العربية](docs/i18n/README_ar.md)
 
-🔗 [**项目官网**](https://congxiao9399.github.io/LucidShot/) · [**下载 macOS / Windows 安装包**](https://github.com/congxiao9399/LucidShot/releases/latest) · [**观看高清完整演示视频 (MP4)**](docs/assets/lucidshot-showcase.mp4)
+🔗 [**项目官网**](https://congxiao9399.github.io/LucidShot/) · [**下载 macOS / Windows 安装包**](https://github.com/congxiao9399/LucidShot/releases/latest) · [**观看高清完整演示视频 (MP4)**](docs/assets/lucidshot-showcase.mp4) · [**新功能投票 🗺️**](https://github.com/congxiao9399/LucidShot/issues/1)
 
 <br />
 
@@ -22,6 +27,11 @@
 *全功能演示：智能截图与矢量标注 → 一键离线智能隐私脱敏（`Z`）→ 美化工作室与签名水印 → 自动缩放录屏与一键导 GIF → 离线 OCR 与智能表格 → 原位译图与 AI 问答 → 10 国语言热切换（macOS & Windows）。*
 
 </div>
+
+> **⚡ 10 秒快速安装体验：**
+> - **macOS（Homebrew 一行命令，自动放行隔离属性并软链全局 `lucidshot` CLI）：** `brew install --cask congxiao9399/tap/lucidshot`
+> - **Windows 10/11 与直链安装包：** 前往 [**GitHub Releases**](https://github.com/congxiao9399/LucidShot/releases/latest) 下载 `Setup.exe`、`~7 MB 轻量 Lite ZIP`、`便携 ZIP` 或 `macOS 通用 .dmg`
+> - ⭐ **觉得好用的话，欢迎点亮右上角 Star** —— 让更多开发者告别高价订阅与臃肿 Electron 工具！
 
 ---
 
@@ -210,8 +220,8 @@ dotnet publish windows/src/LucidShot.Windows/LucidShot.Windows.csproj -c Release
 | 退出全部鼠标穿透贴图 | `⌥ ⇧ X` | `Alt + Shift + X` |
 | 切换窗口吸附 / 自由框选 | `Tab` | `Tab` |
 | 复用上次选区 / 复制 HEX 色号（选区前） | `Q` / `C` | `Q` / `C` |
-| 置顶贴图 / 美化 / 录 GIF / 自动缩放 MP4 | `P` / `U` / `I` / `Y` | `P` / `U` / `I` / `Y` |
-| OCR / 提表格 / 译图 / AI 识图问答 | `O` / `E` / `L` / `A` | `O` / `L` / `A` |
+| 置顶贴图 / 美化 / 隐私脱敏 / 录 GIF / 自动缩放 MP4 | `P` / `U` / `Z` / `I` / `Y` | `P` / `U` / `Z` / `I` / `Y` |
+| OCR / 提表格 / 译图 / AI 识图问答 | `O` / `E` / `L` / `A` | `O` / `E` / `L` / `A` |
 | 存 Google Drive / 存本地 / 复制到剪贴板 | `G` / `S` / `↩` | `G` / `S` / `Enter` |
 
 ---
@@ -219,18 +229,35 @@ dotnet publish windows/src/LucidShot.Windows/LucidShot.Windows.csproj -c Release
 ## 隐私与本地存储
 
 - 所有历史截图、OCR 索引、录屏与 API 密钥均 **100% 纯本地保存**（macOS 位于 `~/Library/Application Support/LucidShot/`，Windows 位于 `%APPDATA%\LucidShot\`）。
-- 截图、标注、美化、贴图、GIF/MP4 录屏与离线 OCR 均**无需联网**。
+- 截图、标注、智能隐私脱敏、美化、贴图、GIF/MP4 录屏与离线 OCR 均**无需联网**。
 - 仅在你主动发起 AI 识图、在线翻译或自建 TTS 请求时才会访问网络。
 
 ---
 
-## 支持与参与贡献
+## 支持、社区与 Star 趋势
 
-如果 LucidShot 帮到了你或为你省下了昂贵的付费软件订阅费，欢迎点亮右上角 ⭐ **Star** 支持我们，也欢迎分享给身边的开发者朋友！
+如果 **LucidShot** 帮到了你或为你省下了昂贵的付费软件订阅费，欢迎点亮右上角 ⭐ **Star** 支持我们，也欢迎转发给身边的开发者朋友！
 
-- 💬 讨论与建议：[GitHub Discussions](https://github.com/congxiao9399/LucidShot/discussions)
+<p align="left">
+  <a href="https://twitter.com/intent/tweet?text=%E6%8E%A8%E8%8D%90%E4%B8%80%E4%B8%AA%E5%85%8D%E8%B4%B9%E5%BC%80%E6%BA%90%E7%9A%84%E5%8E%9F%E7%94%9F%E5%8F%8C%E7%AB%AF%E6%88%AA%E5%9B%BE%2B%E8%87%AA%E5%8A%A8%E7%BC%A9%E6%94%BE%E5%BD%95%E5%B1%8F%E7%A5%9E%E5%99%A8%20LucidShot%EF%BC%88macOS%20Swift%20%E4%BB%85%2015MB%20%2B%20Windows%20.NET%208%EF%BC%89%EF%BC%8C%E5%86%85%E7%BD%AE%E4%B8%80%E9%94%AE%E7%A6%BB%E7%BA%BF%E9%9A%90%E7%A7%81%E8%87%AA%E5%8A%A8%E6%89%93%E7%A0%81%EF%BC%81&url=https%3A%2F%2Fgithub.com%2Fcongxiao9399%2FLucidShot"><img src="https://img.shields.io/badge/%E5%88%86%E4%BA%AB%E5%88%B0-X%20%2F%20Twitter-000000?style=for-the-badge&logo=x&logoColor=white" alt="分享到 X" /></a>
+  <a href="https://www.reddit.com/submit?url=https%3A%2F%2Fgithub.com%2Fcongxiao9399%2FLucidShot&title=LucidShot%20%E2%80%94%20Free%20open-source%20native%20macOS%20%26%20Windows%20screenshot%2C%20offline%20PII%20auto-redact%20%26%20auto-zoom%20screen%20recorder"><img src="https://img.shields.io/badge/%E5%88%86%E4%BA%AB%E5%88%B0-Reddit-FF4500?style=for-the-badge&logo=reddit&logoColor=white" alt="分享到 Reddit" /></a>
+</p>
+
+- 🗺️ 公开路线图与新功能投票：[GitHub Discussions](https://github.com/congxiao9399/LucidShot/discussions)
 - 🐛 问题反馈与新需求：[GitHub Issues](https://github.com/congxiao9399/LucidShot/issues)
 - 🤝 贡献指南：[`CONTRIBUTING.md`](CONTRIBUTING.md)
+
+<details>
+<summary><b>📈 Star 增长曲线（Star History）</b></summary>
+<br />
+<a href="https://star-history.com/#congxiao9399/LucidShot&Date">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=congxiao9399/LucidShot&type=Date&theme=dark" />
+    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=congxiao9399/LucidShot&type=Date" />
+    <img alt="LucidShot Star History" src="https://api.star-history.com/svg?repos=congxiao9399/LucidShot&type=Date" width="680" />
+  </picture>
+</a>
+</details>
 
 ## 开源协议
 

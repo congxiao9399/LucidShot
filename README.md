@@ -1,19 +1,24 @@
 <div align="center">
 
+<img src="docs/assets/app-icon.png" width="92" height="92" alt="LucidShot App Icon" />
+
 # LucidShot
 
-**Ultra-lightweight native macOS & Windows screenshot, auto-zoom screen recording, offline OCR, in-place translation, and AI vision workbench — built in pure Swift & .NET 8 (zero Electron).**
+**Replace $130+/yr of CleanShot X + Screen Studio + Snipaste + OCR with one ~15 MB native MIT open-source studio.**
+*Pure Swift (macOS Universal) & native .NET 8 WPF (Windows 10/11) — zero Electron, offline PII Auto-Redact (`Z`), Auto-Zoom Recording & 1-Click GIF, and 10 live languages.*
 
-[![macOS 14+](https://img.shields.io/badge/macOS-14.0%2B-0071E3?logo=apple&logoColor=white)](https://github.com/congxiao9399/LucidShot/releases/latest)
-[![Windows 10/11](https://img.shields.io/badge/Windows-10%2F11-0078D6?logo=windows&logoColor=white)](https://github.com/congxiao9399/LucidShot/releases/latest)
+[![GitHub Stars](https://img.shields.io/github/stars/congxiao9399/LucidShot?style=social)](https://github.com/congxiao9399/LucidShot/stargazers)
+[![Downloads](https://img.shields.io/github/downloads/congxiao9399/LucidShot/total?color=2563EB&label=Downloads)](https://github.com/congxiao9399/LucidShot/releases/latest)
 [![Release](https://img.shields.io/github/v/release/congxiao9399/LucidShot?color=22C55E&label=Download)](https://github.com/congxiao9399/LucidShot/releases/latest)
+[![macOS 14+](https://img.shields.io/badge/macOS-14.0%2B_Universal-0071E3?logo=apple&logoColor=white)](https://github.com/congxiao9399/LucidShot/releases/latest)
+[![Windows 10/11](https://img.shields.io/badge/Windows-10%2F11_Native-0078D6?logo=windows&logoColor=white)](https://github.com/congxiao9399/LucidShot/releases/latest)
 [![macOS CI](https://github.com/congxiao9399/LucidShot/actions/workflows/ci.yml/badge.svg)](https://github.com/congxiao9399/LucidShot/actions/workflows/ci.yml)
 [![Windows CI](https://github.com/congxiao9399/LucidShot/actions/workflows/windows-ci.yml/badge.svg)](https://github.com/congxiao9399/LucidShot/actions/workflows/windows-ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-22C55E.svg)](LICENSE)
 
 🌐 **English** · [简体中文](README_CN.md) · [繁體中文](docs/i18n/README_zh-TW.md) · [日本語](docs/i18n/README_ja.md) · [한국어](docs/i18n/README_ko.md) · [Español](docs/i18n/README_es.md) · [Français](docs/i18n/README_fr.md) · [Italiano](docs/i18n/README_it.md) · [Deutsch](docs/i18n/README_de.md) · [العربية](docs/i18n/README_ar.md)
 
-🔗 [**Official Website**](https://congxiao9399.github.io/LucidShot/) · [**Download macOS & Windows**](https://github.com/congxiao9399/LucidShot/releases/latest) · [**Watch Full HD Demo Video (MP4)**](docs/assets/lucidshot-showcase.mp4)
+🔗 [**Official Website**](https://congxiao9399.github.io/LucidShot/) · [**Download macOS & Windows**](https://github.com/congxiao9399/LucidShot/releases/latest) · [**Watch Full HD Demo (MP4)**](docs/assets/lucidshot-showcase.mp4) · [**Vote on Roadmap 🗺️**](https://github.com/congxiao9399/LucidShot/issues/1)
 
 <br />
 
@@ -22,6 +27,11 @@
 *Full-feature walkthrough: Smart Capture & Vector Annotations → Offline Smart PII Auto-Redact (`Z`) → Beautify & Watermark → Auto-Zoom Screen & GIF Recording → Offline OCR & Smart Table → Image Translation & AI Vision → 10-Language Live Switcher (macOS & Windows).*
 
 </div>
+
+> **⚡ Install in 10 seconds:**
+> - **macOS (Homebrew — auto-clears Gatekeeper & links global `lucidshot` CLI):** `brew install --cask congxiao9399/tap/lucidshot`
+> - **Windows 10/11 & Direct DMG:** Download `Setup.exe`, `~7 MB Lite ZIP`, `Portable ZIP`, or `Universal .dmg` from [**GitHub Releases**](https://github.com/congxiao9399/LucidShot/releases/latest)
+> - ⭐ **Enjoying LucidShot?** Give it a **Star** above — it helps other developers discover a free, zero-Electron native tool!
 
 ---
 
@@ -210,8 +220,8 @@ dotnet publish windows/src/LucidShot.Windows/LucidShot.Windows.csproj -c Release
 | Exit Click-Through Ghost Pins | `⌥ ⇧ X` | `Alt + Shift + X` |
 | Toggle Window Snap / Freeform | `Tab` | `Tab` |
 | Reuse Last Region / Copy HEX Color *(before lock)* | `Q` / `C` | `Q` / `C` |
-| Pin / Beautify / GIF / MP4 Recording | `P` / `U` / `I` / `Y` | `P` / `U` / `I` / `Y` |
-| OCR / Table / Translate / AI Vision Chat | `O` / `E` / `L` / `A` | `O` / `L` / `A` |
+| Pin / Beautify / PII Redact / GIF / MP4 | `P` / `U` / `Z` / `I` / `Y` | `P` / `U` / `Z` / `I` / `Y` |
+| OCR / Table / Translate / AI Vision Chat | `O` / `E` / `L` / `A` | `O` / `E` / `L` / `A` |
 | Save Drive / Save Local / Copy to Clipboard | `G` / `S` / `↩` | `G` / `S` / `Enter` |
 
 ---
@@ -219,18 +229,36 @@ dotnet publish windows/src/LucidShot.Windows/LucidShot.Windows.csproj -c Release
 ## Data & Privacy
 
 - All screenshots, history indices, recordings, and API credentials are stored **100% locally** (`~/Library/Application Support/LucidShot/` on macOS, `%APPDATA%\LucidShot\` on Windows).
-- Offline capture, annotation, beautify, pinning, GIF/MP4 recording, and offline OCR require **zero internet access**.
+- Offline capture, annotation, PII auto-redact, beautify, pinning, GIF/MP4 recording, and offline OCR require **zero internet access**.
 - Network calls occur **only** when you explicitly trigger AI Vision chat, online translation, or an optional self-hosted TTS endpoint.
 
 ---
 
-## Support & Contributing
+## Support, Community & Star History
 
-If LucidShot saves you time or replaces paid utilities in your workflow, please consider giving it a ⭐ **Star** on GitHub and sharing it with friends!
+If **LucidShot** saves you time or replaces paid utilities in your workflow, please consider giving it a ⭐ **Star** on GitHub and sharing it with your developer friends!
 
-- 💬 Questions & Ideas: [GitHub Discussions](https://github.com/congxiao9399/LucidShot/discussions)
-- 🐛 Bug Reports & Features: [GitHub Issues](https://github.com/congxiao9399/LucidShot/issues)
+<p align="left">
+  <a href="https://twitter.com/intent/tweet?text=LucidShot%20%E2%80%94%20Free%20MIT%20open-source%20native%20alternative%20to%20CleanShot%20X%20%2B%20Screen%20Studio%20%2B%20Snipaste%20for%20macOS%20(%7E15MB%20Swift)%20%26%20Windows%20(.NET%208)%20with%20offline%20PII%20auto-redact%20%26%20auto-zoom%20recording!&url=https%3A%2F%2Fgithub.com%2Fcongxiao9399%2FLucidShot"><img src="https://img.shields.io/badge/Share%20on-X%20%2F%20Twitter-000000?style=for-the-badge&logo=x&logoColor=white" alt="Share on X" /></a>
+  <a href="https://www.reddit.com/submit?url=https%3A%2F%2Fgithub.com%2Fcongxiao9399%2FLucidShot&title=LucidShot%20%E2%80%94%20Free%20open-source%20native%20macOS%20%26%20Windows%20screenshot%2C%20offline%20PII%20auto-redact%20%26%20auto-zoom%20screen%20recorder"><img src="https://img.shields.io/badge/Share%20on-Reddit-FF4500?style=for-the-badge&logo=reddit&logoColor=white" alt="Share on Reddit" /></a>
+  <a href="https://news.ycombinator.com/submitlink?u=https%3A%2F%2Fgithub.com%2Fcongxiao9399%2FLucidShot&t=Show%20HN%3A%20LucidShot%20%E2%80%93%20Native%20macOS%20%26%20Windows%20screenshot%2C%20offline%20PII%20auto-redact%20%26%20auto-zoom%20recorder"><img src="https://img.shields.io/badge/Discuss%20on-Hacker%20News-FF6600?style=for-the-badge&logo=ycombinator&logoColor=white" alt="Share on Hacker News" /></a>
+</p>
+
+- 🗺️ Public Roadmap & Feature Voting: [GitHub Discussions](https://github.com/congxiao9399/LucidShot/discussions)
+- 🐛 Bug Reports & Feature Requests: [GitHub Issues](https://github.com/congxiao9399/LucidShot/issues)
 - 🤝 Contributing Guide: [`CONTRIBUTING.md`](CONTRIBUTING.md)
+
+<details>
+<summary><b>📈 Star History</b></summary>
+<br />
+<a href="https://star-history.com/#congxiao9399/LucidShot&Date">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=congxiao9399/LucidShot&type=Date&theme=dark" />
+    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=congxiao9399/LucidShot&type=Date" />
+    <img alt="LucidShot Star History Chart" src="https://api.star-history.com/svg?repos=congxiao9399/LucidShot&type=Date" width="680" />
+  </picture>
+</a>
+</details>
 
 ## License
 
