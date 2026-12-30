@@ -1,0 +1,25 @@
+PackageIdentifier: congxiao9399.LucidShot
+PackageVersion: 1.1.0
+PackageLocale: en-US
+Publisher: LucidShot Contributors
+PublisherUrl: https://github.com/congxiao9399/LucidShot
+PackageName: LucidShot
+PackageUrl: https://congxiao9399.github.io/LucidShot/
+License: MIT
+LicenseUrl: https://github.com/congxiao9399/LucidShot/blob/main/LICENSE
+ShortDescription: Ultra-lightweight native Windows screenshot, auto-zoom screen recording, OCR, translation & AI vision studio.
+Tags:
+  - screenshot
+  - screen-recorder
+  - auto-zoom
+  - ocr
+  - ai
+  - annotation
+  - productivity
+Installers:
+  - Architecture: x64
+    InstallerType: inno
+    InstallerUrl: https://github.com/congxiao9399/LucidShot/releases/download/v1.1.0/LucidShot-1.1.0-win-x64-Setup.exe
+    InstallerSha256: REPLACE_WITH_SHA256_FROM_RELEASE
+ManifestType: singleton
+ManifestVersion: 1.6.0

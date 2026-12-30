@@ -1,0 +1,24 @@
+name: Feature Request
+description: Suggest an idea, language, or workflow improvement for LucidShot
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Target Platform
+      options:
+        - Both macOS & Windows
+        - macOS only
+        - Windows only
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What workflow or problem would this solve?
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed solution or UX idea
