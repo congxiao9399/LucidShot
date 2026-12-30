@@ -20,6 +20,6 @@ Installers:
   - Architecture: x64
     InstallerType: inno
     InstallerUrl: https://github.com/congxiao9399/LucidShot/releases/download/v1.1.0/LucidShot-1.1.0-win-x64-Setup.exe
-    InstallerSha256: REPLACE_WITH_SHA256_FROM_RELEASE
+    InstallerSha256: 6F57879AE910F7423B3251923625D539876913AD18B3766F60A1DF904451F5D0
 ManifestType: singleton
 ManifestVersion: 1.6.0

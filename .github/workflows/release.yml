@@ -151,11 +151,12 @@ jobs:
             printf '```\n'
           } >> /tmp/release_notes.md
 
-          if gh release view "${TAG}" >/dev/null 2>&1; then
-            gh release upload "${TAG}" LucidShot-* SHA256SUMS.txt --clobber
-            gh release edit "${TAG}" --title "LucidShot ${TAG} (macOS + Windows)" --notes-file /tmp/release_notes.md
+          REPO="${{ github.repository }}"
+          if gh release view "${TAG}" -R "${REPO}" >/dev/null 2>&1; then
+            gh release upload "${TAG}" -R "${REPO}" LucidShot-* SHA256SUMS.txt --clobber
+            gh release edit "${TAG}" -R "${REPO}" --title "LucidShot ${TAG} (macOS + Windows)" --notes-file /tmp/release_notes.md
           else
-            gh release create "${TAG}" LucidShot-* SHA256SUMS.txt \
+            gh release create "${TAG}" -R "${REPO}" LucidShot-* SHA256SUMS.txt \
               --title "LucidShot ${TAG} (macOS + Windows)" \
               --notes-file /tmp/release_notes.md
           fi

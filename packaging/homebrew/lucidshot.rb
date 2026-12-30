@@ -1,6 +1,6 @@
 cask "lucidshot" do
   version "1.1.0"
-  sha256 :no_check # Replace with SHA256SUMS.txt digest from v1.1.0 release when submitting to homebrew-cask
+  sha256 "11236ec1a9497dad5bf2ba83db99fa319535b895431bfff8965ff4ab4bc8131b"
 
   url "https://github.com/congxiao9399/LucidShot/releases/download/v#{version}/LucidShot-#{version}.dmg"
   name "LucidShot"
