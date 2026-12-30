@@ -1,0 +1,64 @@
+name: Windows CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build-and-test-windows:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Restore, Build & Test LucidShot Windows
+        shell: pwsh
+        run: |
+          dotnet build windows/LucidShot.sln -c Release
+          dotnet test windows/tests/LucidShot.Core.Tests/LucidShot.Core.Tests.csproj -c Release --no-build
+
+      - name: Publish self-contained win-x64 package
+        shell: pwsh
+        run: |
+          dotnet publish windows/src/LucidShot.Windows/LucidShot.Windows.csproj `
+            -c Release -r win-x64 --self-contained true `
+            -p:PublishSingleFile=false `
+            -o windows/publish/win-x64
+          Test-Path windows/publish/win-x64/LucidShot.exe
+          Test-Path windows/publish/win-x64/Locales/en.json
+          Test-Path windows/publish/win-x64/Locales/ar.json
+
+      - name: Render real Windows UI showcase screenshots
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path win_showcase | Out-Null
+          $proc = Start-Process -FilePath ".\windows\publish\win-x64\LucidShot.exe" -ArgumentList "--snapshot", ".\win_showcase" -PassThru -Wait
+          if ($proc.ExitCode -ne 0) { throw "Snapshot runner exited with $($proc.ExitCode)" }
+          Get-ChildItem win_showcase/
+          Test-Path win_showcase/windows-settings-light.png
+          Test-Path win_showcase/windows-settings-dark.png
+          Test-Path win_showcase/windows-beautify-studio.png
+          Test-Path win_showcase/windows-recording-studio.png
+
+      - name: Verify Inno Setup Installer build
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          iscc /DMyAppVersion=1.1.0 windows/installer/LucidShot.iss
+          Get-ChildItem dist/
+          Test-Path dist/LucidShot-1.1.0-win-x64-Setup.exe
+
+      - name: Upload Windows showcase screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-showcase-assets
+          path: win_showcase/
+          retention-days: 14

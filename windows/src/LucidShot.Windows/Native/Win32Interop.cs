@@ -1,0 +1,280 @@
+using System.Drawing;
+using System.Drawing.Imaging;
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Windows;
+using System.Windows.Interop;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using LucidShot.Core;
+using Microsoft.Win32;
+
+namespace LucidShot.Windows.Native;
+
+public readonly record struct Win32Rect(int Left, int Top, int Right, int Bottom)
+{
+    public int Width => Math.Max(0, Right - Left);
+    public int Height => Math.Max(0, Bottom - Top);
+}
+
+public static class Win32Interop
+{
+    public const int WM_HOTKEY = 0x0312;
+    public const uint MOD_ALT = 0x0001;
+    public const uint MOD_CONTROL = 0x0002;
+    public const uint MOD_SHIFT = 0x0004;
+    public const uint MOD_NOREPEAT = 0x4000;
+
+    public const int GWL_EXSTYLE = -20;
+    public const int WS_EX_TRANSPARENT = 0x00000020;
+    public const int WS_EX_TOOLWINDOW = 0x00000080;
+    public const int WS_EX_LAYERED = 0x00080000;
+
+    private const int DWMWA_EXTENDED_FRAME_BOUNDS = 9;
+    private const int DWMWA_CLOAKED = 14;
+    private const int VK_LBUTTON = 0x01;
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct RECT { public int Left, Top, Right, Bottom; }
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct POINT { public int X, Y; }
+
+    private delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    public static extern bool RegisterHotKey(IntPtr hWnd, int id, uint fsModifiers, uint vk);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    public static extern bool UnregisterHotKey(IntPtr hWnd, int id);
+
+    [DllImport("user32.dll")]
+    private static extern bool EnumWindows(EnumWindowsProc lpEnumFunc, IntPtr lParam);
+
+    [DllImport("user32.dll")]
+    private static extern bool IsWindowVisible(IntPtr hWnd);
+
+    [DllImport("user32.dll")]
+    private static extern bool IsIconic(IntPtr hWnd);
+
+    [DllImport("user32.dll")]
+    private static extern bool GetWindowRect(IntPtr hWnd, out RECT lpRect);
+
+    [DllImport("user32.dll")]
+    public static extern bool GetCursorPos(out POINT lpPoint);
+
+    [DllImport("user32.dll")]
+    private static extern short GetAsyncKeyState(int vKey);
+
+    [DllImport("user32.dll")]
+    private static extern int GetWindowLong(IntPtr hWnd, int nIndex);
+
+    [DllImport("user32.dll")]
+    private static extern int SetWindowLong(IntPtr hWnd, int nIndex, int dwNewLong);
+
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmGetWindowAttribute(IntPtr hwnd, int dwAttribute, out RECT pvAttribute, int cbAttribute);
+
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmGetWindowAttribute(IntPtr hwnd, int dwAttribute, out int pvAttribute, int cbAttribute);
+
+    public static bool IsLeftMouseDown() => (GetAsyncKeyState(VK_LBUTTON) & 0x8000) != 0;
+
+    public static void SetClickThrough(Window window, bool enabled)
+    {
+        var handle = new WindowInteropHelper(window).Handle;
+        if (handle == IntPtr.Zero) return;
+        int exStyle = GetWindowLong(handle, GWL_EXSTYLE);
+        if (enabled)
+            SetWindowLong(handle, GWL_EXSTYLE, exStyle | WS_EX_TRANSPARENT | WS_EX_LAYERED);
+        else
+            SetWindowLong(handle, GWL_EXSTYLE, exStyle & ~WS_EX_TRANSPARENT);
+    }
+
+    public static List<Win32Rect> EnumerateVisibleWindows(IntPtr excludeHandle)
+    {
+        var results = new List<Win32Rect>();
+        EnumWindows((hWnd, _) =>
+        {
+            if (hWnd == excludeHandle || !IsWindowVisible(hWnd) || IsIconic(hWnd)) return true;
+            if (DwmGetWindowAttribute(hWnd, DWMWA_CLOAKED, out int cloaked, sizeof(int)) == 0 && cloaked != 0)
+                return true;
+
+            RECT r;
+            if (DwmGetWindowAttribute(hWnd, DWMWA_EXTENDED_FRAME_BOUNDS, out r, Marshal.SizeOf<RECT>()) != 0)
+            {
+                if (!GetWindowRect(hWnd, out r)) return true;
+            }
+
+            int w = r.Right - r.Left;
+            int h = r.Bottom - r.Top;
+            if (w >= 48 && h >= 36)
+            {
+                results.Add(new Win32Rect(r.Left, r.Top, r.Right, r.Bottom));
+            }
+            return true;
+        }, IntPtr.Zero);
+        return results;
+    }
+
+    public static Rectangle GetVirtualScreenBounds() => System.Windows.Forms.SystemInformation.VirtualScreen;
+
+    public static RgbaImage CaptureScreenRegion(Rectangle region)
+    {
+        int w = Math.Max(1, region.Width);
+        int h = Math.Max(1, region.Height);
+        using var bmp = new Bitmap(w, h, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+        using (var g = Graphics.FromImage(bmp))
+        {
+            g.CopyFromScreen(region.Left, region.Top, 0, 0, new System.Drawing.Size(w, h), CopyPixelOperation.SourceCopy);
+        }
+        return BitmapToRgba(bmp);
+    }
+
+    public static RgbaImage BitmapToRgba(Bitmap bmp)
+    {
+        int w = bmp.Width;
+        int h = bmp.Height;
+        var rect = new Rectangle(0, 0, w, h);
+        var data = bmp.LockBits(rect, ImageLockMode.ReadOnly, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+        try
+        {
+            int stride = Math.Abs(data.Stride);
+            var bgra = new byte[stride * h];
+            Marshal.Copy(data.Scan0, bgra, 0, bgra.Length);
+
+            var rgba = new byte[w * h * 4];
+            for (int y = 0; y < h; y++)
+            {
+                int srcRow = y * stride;
+                int dstRow = y * w * 4;
+                for (int x = 0; x < w; x++)
+                {
+                    int si = srcRow + x * 4;
+                    int di = dstRow + x * 4;
+                    rgba[di] = bgra[si + 2];     // R
+                    rgba[di + 1] = bgra[si + 1]; // G
+                    rgba[di + 2] = bgra[si];     // B
+                    rgba[di + 3] = 255;          // A
+                }
+            }
+            return new RgbaImage(w, h, rgba);
+        }
+        finally
+        {
+            bmp.UnlockBits(data);
+        }
+    }
+
+    public static BitmapSource RgbaToBitmapSource(RgbaImage img)
+    {
+        int w = img.Width;
+        int h = img.Height;
+        var bgra = new byte[w * h * 4];
+        var src = img.Pixels;
+        for (int i = 0; i < src.Length; i += 4)
+        {
+            bgra[i] = src[i + 2];     // B
+            bgra[i + 1] = src[i + 1]; // G
+            bgra[i + 2] = src[i];     // R
+            bgra[i + 3] = src[i + 3]; // A
+        }
+        var bs = BitmapSource.Create(w, h, 96, 96, PixelFormats.Bgra32, null, bgra, w * 4);
+        bs.Freeze();
+        return bs;
+    }
+
+    public static RgbaImage BitmapSourceToRgba(BitmapSource source)
+    {
+        var formatted = source.Format == PixelFormats.Bgra32
+            ? source
+            : new FormatConvertedBitmap(source, PixelFormats.Bgra32, null, 0);
+        int w = formatted.PixelWidth;
+        int h = formatted.PixelHeight;
+        var bgra = new byte[w * h * 4];
+        formatted.CopyPixels(bgra, w * 4, 0);
+        var rgba = new byte[w * h * 4];
+        for (int i = 0; i < bgra.Length; i += 4)
+        {
+            rgba[i] = bgra[i + 2];
+            rgba[i + 1] = bgra[i + 1];
+            rgba[i + 2] = bgra[i];
+            rgba[i + 3] = bgra[i + 3];
+        }
+        return new RgbaImage(w, h, rgba);
+    }
+
+    public static byte[] BitmapSourceToPng(BitmapSource source)
+    {
+        var encoder = new PngBitmapEncoder();
+        encoder.Frames.Add(BitmapFrame.Create(source));
+        using var ms = new MemoryStream();
+        encoder.Save(ms);
+        return ms.ToArray();
+    }
+
+    public static RgbaImage? GetClipboardRgbaImage()
+    {
+        try
+        {
+            if (System.Windows.Clipboard.ContainsImage())
+            {
+                var src = System.Windows.Clipboard.GetImage();
+                if (src is not null) return BitmapSourceToRgba(src);
+            }
+        }
+        catch { }
+        return null;
+    }
+
+    public static void CopyRgbaToClipboard(RgbaImage img)
+    {
+        try
+        {
+            System.Windows.Clipboard.SetImage(RgbaToBitmapSource(img));
+        }
+        catch { }
+    }
+
+    public static bool IsLaunchAtLoginEnabled()
+    {
+        try
+        {
+            using var key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run", false);
+            return key?.GetValue("LucidShot") is string val && !string.IsNullOrWhiteSpace(val);
+        }
+        catch { return false; }
+    }
+
+    public static void SetLaunchAtLogin(bool enabled)
+    {
+        try
+        {
+            using var key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run", true);
+            if (key is null) return;
+            if (enabled)
+            {
+                var exe = Environment.ProcessPath;
+                if (!string.IsNullOrWhiteSpace(exe))
+                {
+                    key.SetValue("LucidShot", $"\"{exe}\"");
+                }
+            }
+            else
+            {
+                key.DeleteValue("LucidShot", false);
+            }
+        }
+        catch { }
+    }
+
+    public static bool IsSystemDarkTheme()
+    {
+        try
+        {
+            using var key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", false);
+            return key?.GetValue("AppsUseLightTheme") is int v && v == 0;
+        }
+        catch { return false; }
+    }
+}

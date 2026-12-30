@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <RootNamespace>LucidShot.Windows</RootNamespace>
+    <AssemblyName>LucidShot</AssemblyName>
+    <Version>1.1.0</Version>
+    <AssemblyVersion>1.1.0.0</AssemblyVersion>
+    <FileVersion>1.1.0.0</FileVersion>
+    <Product>LucidShot</Product>
+    <Company>LucidShot Contributors</Company>
+    <Description>Ultra-lightweight native Windows screenshot, auto-zoom screen recording, OCR, translation, and AI vision workbench.</Description>
+    <ApplicationIcon>Assets\LucidShot.ico</ApplicationIcon>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\LucidShot.Core\LucidShot.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="Assets\LucidShot.ico" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Assets\LucidShot.png" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

@@ -26,3 +26,14 @@ credentials.json
 .AppleDouble
 .LSOverride
 ._*
+
+# Windows / .NET build outputs
+windows/**/bin/
+windows/**/obj/
+windows/publish/
+*.exe
+*.user
+*.suo
+showcase_out/
+win_showcase/
+

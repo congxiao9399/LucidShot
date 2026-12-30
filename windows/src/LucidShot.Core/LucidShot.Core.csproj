@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <RootNamespace>LucidShot.Core</RootNamespace>
+    <AssemblyName>LucidShot.Core</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Single source of truth: share all 10 locale JSON catalogs directly with macOS Swift target -->
+    <Content Include="..\..\..\Sources\LucidShotCore\Resources\Locales\*.json"
+             Link="Locales\%(Filename)%(Extension)"
+             CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
