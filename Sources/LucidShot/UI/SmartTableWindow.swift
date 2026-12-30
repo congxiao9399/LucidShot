@@ -30,7 +30,7 @@ final class SmartTableWindowController {
 }
 
 @MainActor
-private final class SmartTableViewModel: ObservableObject {
+final class SmartTableViewModel: ObservableObject {
     let image: NSImage
     @Published var useAI: Bool = AppSettings.shared.isAIConfigured
     @Published var isLoading: Bool = true
@@ -104,7 +104,7 @@ private final class SmartTableViewModel: ObservableObject {
     }
 }
 
-private struct SmartTableView: View {
+struct SmartTableView: View {
     @ObservedObject var model: SmartTableViewModel
 
     var body: some View {

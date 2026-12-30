@@ -38,7 +38,7 @@ final class TranslationWindowController {
     }
 }
 
-private enum TranslationViewTab: String, CaseIterable, Identifiable {
+enum TranslationViewTab: String, CaseIterable, Identifiable {
     case overlay = "overlay"
     case bilingual = "bilingual"
     var id: String { rawValue }
@@ -51,7 +51,7 @@ private enum TranslationViewTab: String, CaseIterable, Identifiable {
 }
 
 @MainActor
-private final class TranslationWindowViewModel: ObservableObject {
+final class TranslationWindowViewModel: ObservableObject {
     let originalImage: NSImage
     @Published var targetLanguage: TranslationTargetLanguage = AppSettings.shared.translationTarget
     @Published var engineMode: TranslationEngineMode = AppSettings.shared.translationEngine
@@ -104,7 +104,7 @@ private final class TranslationWindowViewModel: ObservableObject {
     }
 }
 
-private struct TranslationWindowView: View {
+struct TranslationWindowView: View {
     @ObservedObject var model: TranslationWindowViewModel
     let onPinImage: (NSImage) -> Void
     let onGoogleDriveImage: (NSImage) -> Void
@@ -119,8 +119,9 @@ private struct TranslationWindowView: View {
                         Text(tab.displayName).tag(tab)
                     }
                 }
+                .labelsHidden()
                 .pickerStyle(.segmented)
-                .frame(width: 170)
+                .fixedSize()
 
                 Picker(L10n.tr("Target Language"), selection: $model.targetLanguage) {
                     ForEach(TranslationTargetLanguage.allCases) { lang in

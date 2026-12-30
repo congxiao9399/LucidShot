@@ -808,168 +808,20 @@ enum RecordingPreviewSnapshotRunner {
         let app = NSApplication.shared
         app.setActivationPolicy(.accessory)
 
-        DispatchQueue.main.asyncAfter(deadline: .now() + 60.0) {
-            fputs("Snapshot timeout after 60s\n", stderr)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 90.0) {
+            fputs("Snapshot timeout after 90s\n", stderr)
             Darwin.exit(2)
         }
 
-        Task.detached(priority: .userInitiated) {
+        Task { @MainActor in
             do {
-                try FileManager.default.createDirectory(at: outDir, withIntermediateDirectories: true)
-                let compositor = ScreenRecordingCompositor()
-                let (frames, baseMeta) = ScreenRecordingCompositor.makeDemoFrames(width: 1280, height: 720, duration: 2.6, fps: 15)
-                let meta = RecordingSessionMetadata(
-                    rawVideoFilename: baseMeta.rawVideoFilename,
-                    durationSeconds: 2.6,
-                    sourceWidth: 1280,
-                    sourceHeight: 720,
-                    cursorSamples: [
-                        RecordedCursorSample(time: 0.0, normalizedPoint: CGPoint(x: 0.25, y: 0.35)),
-                        RecordedCursorSample(time: 0.5, normalizedPoint: CGPoint(x: 0.62, y: 0.54)),
-                        RecordedCursorSample(time: 1.4, normalizedPoint: CGPoint(x: 0.68, y: 0.56)),
-                        RecordedCursorSample(time: 2.6, normalizedPoint: CGPoint(x: 0.72, y: 0.58))
-                    ],
-                    clicks: [
-                        RecordedMouseClick(time: 0.5, normalizedPoint: CGPoint(x: 0.62, y: 0.54))
-                    ]
-                )
-                let options = RecordingCompositionOptions(
-                    fps: 15,
-                    autoZoomEnabled: true,
-                    zoomScale: 1.75,
-                    backdropPreset: .glacierFrost,
-                    padding: 48,
-                    cornerRadius: 16,
-                    shadowStrength: 0.65,
-                    showCursor: true,
-                    showClickRipples: true,
-                    outputWidth: 1280,
-                    outputHeight: 720
-                )
-                let demoMP4 = outDir.appendingPathComponent("demo_recording.mp4")
-                try await compositor.exportMP4(frames: frames, metadata: meta, options: options, outputURL: demoMP4)
-
-                // Extract 3 keyframes (intro 1.0x / zoom focus 1.75x / outro 1.0x)
-                let asset = AVURLAsset(url: demoMP4)
-                let generator = AVAssetImageGenerator(asset: asset)
-                generator.appliesPreferredTrackTransform = true
-                generator.requestedTimeToleranceBefore = .zero
-                generator.requestedTimeToleranceAfter = .zero
-
-                let keyTimes: [(String, Double)] = [
-                    ("frame_01_intro.png", 0.05),
-                    ("frame_02_zoom.png", 0.68),
-                    ("frame_03_outro.png", 2.45)
-                ]
-                var zoomPosterCG: CGImage?
-                for (name, sec) in keyTimes {
-                    let cm = CMTime(seconds: sec, preferredTimescale: 600)
-                    if let cg = try? generator.copyCGImage(at: cm, actualTime: nil) {
-                        writePNG(cg, to: outDir.appendingPathComponent(name))
-                        if name == "frame_02_zoom.png" {
-                            zoomPosterCG = cg
-                        }
-                    }
-                }
-
-                let fileSize = (try? FileManager.default.attributesOfItem(atPath: demoMP4.path)[.size] as? Int64) ?? 0
-                let poster = zoomPosterCG
-                let rawIntroCG = frames.first?.0
-                await MainActor.run {
-                    L10n.setLanguage(.en)
-                    AppSettings.shared.appLanguage = .en
-                    SettingsWindowState.shared.selectedTab = .general
-
-                    let result = RecordedVideoResult(
-                        videoURL: demoMP4,
-                        rawVideoURL: nil,
-                        metadata: meta,
-                        options: options,
-                        pixelWidth: 1280,
-                        pixelHeight: 720,
-                        durationSeconds: 2.6,
-                        fileSizeBytes: fileSize
-                    )
-
-                    let vm = RecordingPreviewViewModel(result: result, skipProbe: true)
-                    vm.ttsServerOnline = true
-                    vm.ttsStatusNote = L10n.tr("TTS Server Connected (http://127.0.0.1:18785)")
-                    vm.subtitleCues = [
-                        SubtitleCue(id: "s01", index: 1, startMs: 0, endMs: 920, text: L10n.tr("Welcome to this desktop walkthrough.")),
-                        SubtitleCue(id: "s02", index: 2, startMs: 1240, endMs: 2000, text: L10n.tr("Auto-zoom smoothly focuses on every click so key details stand out."))
-                    ]
-
-                    let posterNS: NSImage? = poster.map { NSImage(cgImage: $0, size: NSSize(width: $0.width, height: $0.height)) }
-                    let previewView = RecordingPreviewStudioView(model: vm, snapshotPosterImage: posterNS, onSaveGoogleDrive: {})
-                    renderSnapshot(view: previewView, appearance: NSAppearance(named: .aqua), size: NSSize(width: 1060, height: 800), to: outDir.appendingPathComponent("preview_light.png"))
-                    renderSnapshot(view: previewView, appearance: NSAppearance(named: .darkAqua), size: NSSize(width: 1060, height: 800), to: outDir.appendingPathComponent("preview_dark.png"))
-                    vm.cleanupPlayer()
-
-                    // Settings (General tab showcasing 10-language switcher & shortcuts)
-                    let settingsView = SettingsRootView()
-                    renderSnapshot(view: settingsView, appearance: NSAppearance(named: .aqua), size: NSSize(width: 920, height: 660), to: outDir.appendingPathComponent("settings_light.png"))
-                    renderSnapshot(view: settingsView, appearance: NSAppearance(named: .darkAqua), size: NSSize(width: 920, height: 660), to: outDir.appendingPathComponent("settings_dark.png"))
-
-                    // Beautify Studio (Cobalt Aurora backdrop wrapping the crisp macOS demo screenshot)
-                    if let sourceCG = rawIntroCG {
-                        let sourceNS = NSImage(cgImage: sourceCG, size: NSSize(width: sourceCG.width, height: sourceCG.height))
-                        let beautifyVM = BeautifyViewModel(sourceImage: sourceNS)
-                        beautifyVM.background = .cobaltAurora
-                        beautifyVM.padding = 56
-                        beautifyVM.cornerRadius = 16
-                        beautifyVM.shadowStrength = 0.70
-                        beautifyVM.showMacWindowBar = false
-                        beautifyVM.renderedImage = BeautifyService.render(image: sourceNS, options: beautifyVM.currentOptions)
-                        let beautifyView = BeautifyStudioView(
-                            model: beautifyVM,
-                            onPin: { _ in },
-                            onGoogleDrive: { _ in },
-                            onSaveLocal: { _ in }
-                        )
-                        renderSnapshot(view: beautifyView, appearance: NSAppearance(named: .aqua), size: NSSize(width: 960, height: 660), to: outDir.appendingPathComponent("beautify_studio.png"))
-                    }
-
-                    Darwin.exit(0)
-                }
+                try await ShowcaseSnapshotRunner.runAll(outDir: outDir)
+                Darwin.exit(0)
             } catch {
                 fputs("Snapshot error: \(error.localizedDescription)\n", stderr)
                 Darwin.exit(1)
             }
         }
         app.run()
-    }
-
-    private static func renderSnapshot<V: View>(
-        view: V,
-        appearance: NSAppearance?,
-        size: NSSize = NSSize(width: 1040, height: 760),
-        to url: URL
-    ) {
-        let window = NSWindow(
-            contentRect: NSRect(origin: .zero, size: size),
-            styleMask: [.titled, .closable, .fullSizeContentView],
-            backing: .buffered,
-            defer: false
-        )
-        window.appearance = appearance
-        window.titleVisibility = .hidden
-        window.titlebarAppearsTransparent = true
-        window.contentViewController = NSHostingController(rootView: LocalizedRootContainer { view })
-        guard let contentView = window.contentView else { return }
-        contentView.appearance = appearance
-        contentView.frame = NSRect(origin: .zero, size: size)
-        contentView.layoutSubtreeIfNeeded()
-        if let rep = contentView.bitmapImageRepForCachingDisplay(in: contentView.bounds) {
-            contentView.cacheDisplay(in: contentView.bounds, to: rep)
-            if let png = rep.representation(using: .png, properties: [:]) {
-                try? png.write(to: url, options: .atomic)
-            }
-        }
-    }
-
-    nonisolated private static func writePNG(_ cgImage: CGImage, to url: URL) {
-        guard let dest = CGImageDestinationCreateWithURL(url as CFURL, UTType.png.identifier as CFString, 1, nil) else { return }
-        CGImageDestinationAddImage(dest, cgImage, nil)
-        _ = CGImageDestinationFinalize(dest)
     }
 }

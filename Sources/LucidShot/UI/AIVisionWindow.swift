@@ -42,7 +42,7 @@ final class AIVisionWindowController {
     }
 }
 
-private struct QuickPromptChip: Identifiable {
+struct QuickPromptChip: Identifiable {
     let id = UUID()
     let icon: String
     let label: String
@@ -50,7 +50,7 @@ private struct QuickPromptChip: Identifiable {
 }
 
 @MainActor
-private final class AIVisionViewModel: ObservableObject {
+final class AIVisionViewModel: ObservableObject {
     let image: NSImage
     @Published var messages: [AIChatMessage] = []
     @Published var inputText: String = ""
@@ -151,11 +151,12 @@ private final class AIVisionViewModel: ObservableObject {
     }
 }
 
-private struct AIVisionPanelView: View {
+struct AIVisionPanelView: View {
     @ObservedObject var model: AIVisionViewModel
     @ObservedObject private var settings = AppSettings.shared
     let onPin: () -> Void
     let onGoogleDrive: () -> Void
+    var forceShowChat: Bool = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -178,9 +179,9 @@ private struct AIVisionPanelView: View {
                             .font(StudioTheme.fontHeading)
                             .foregroundStyle(StudioTheme.inkPrimary)
                         Spacer()
-                        Text(settings.isAIConfigured ? settings.aiModel : L10n.tr("API Key Needed"))
+                        Text((settings.isAIConfigured || forceShowChat) ? settings.aiModel : L10n.tr("API Key Needed"))
                             .font(StudioTheme.fontMonoCaption)
-                            .foregroundStyle(settings.isAIConfigured ? StudioTheme.inkSecondary : StudioTheme.warning)
+                            .foregroundStyle((settings.isAIConfigured || forceShowChat) ? StudioTheme.inkSecondary : StudioTheme.warning)
                     }
 
                     HStack(spacing: 8) {
@@ -205,7 +206,7 @@ private struct AIVisionPanelView: View {
 
             Rectangle().fill(StudioTheme.divider).frame(height: 1)
 
-            if !settings.isAIConfigured {
+            if !settings.isAIConfigured && !forceShowChat {
                 inlineQuickSetupCard
             } else {
                 // 快捷指令条

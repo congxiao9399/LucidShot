@@ -41,7 +41,7 @@ final class OCRResultWindowController {
 }
 
 @MainActor
-private final class OCRWindowViewModel: ObservableObject {
+final class OCRWindowViewModel: ObservableObject {
     let image: NSImage
     @Published var text: String = ""
     @Published var barcodes: [DetectedBarcode] = []
@@ -92,7 +92,7 @@ private final class OCRWindowViewModel: ObservableObject {
     }
 }
 
-private struct OCRResultView: View {
+struct OCRResultView: View {
     @ObservedObject var model: OCRWindowViewModel
     let onTranslate: () -> Void
     let onAI: () -> Void
