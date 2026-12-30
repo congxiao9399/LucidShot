@@ -406,11 +406,11 @@ struct SettingsAndShortcutChallengerTests {
         #expect(store.lastCaptureFlippedRect == CGRect(x: 120.5, y: 240.5, width: 640.0, height: 480.0))
     }
 
-    @Test("CaptureShortcutCatalog 全量 25 浮层键位与全局热键零冲突")
+    @Test("CaptureShortcutCatalog 全量 26 浮层键位与全局热键零冲突")
     func overlayAndGlobalShortcutIsolation() {
-        #expect(CaptureShortcutCatalog.allShortcuts.count == 25)
+        #expect(CaptureShortcutCatalog.allShortcuts.count == 26)
         #expect(CaptureShortcutCatalog.detectConflicts().isEmpty)
-        #expect(Set(CaptureShortcutCatalog.allShortcuts.map(\.action)).count == 25)
+        #expect(Set(CaptureShortcutCatalog.allShortcuts.map(\.action)).count == 26)
 
         // 全局热键彼此无碰撞（⌥A / ⌥⇧X / ⌥⇧R）
         let defaultCapture = (code: UInt32(0), mods: UInt32(2048))
