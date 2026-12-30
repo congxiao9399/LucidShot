@@ -1,0 +1,37 @@
+name: macOS CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build-and-test:
+    runs-on: macos-15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Show Swift & Xcode version
+        run: |
+          swift --version
+          xcodebuild -version || true
+
+      - name: Install ffmpeg for video & audio tests
+        run: brew install ffmpeg
+
+      - name: Build Debug & Release
+        run: |
+          swift build
+          swift build -c release
+
+      - name: Run LucidShotCore test suite
+        run: swift test
+
+      - name: Verify app bundle packaging
+        run: |
+          bash scripts/build_app.sh
+          test -d build/LucidShot.app
+          codesign --verify --deep --strict build/LucidShot.app

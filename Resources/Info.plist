@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleName</key>
+    <string>LucidShot</string>
+    <key>CFBundleDisplayName</key>
+    <string>LucidShot</string>
+    <key>CFBundleIdentifier</key>
+    <string>io.github.congxiao9399.LucidShot</string>
+    <key>CFBundleVersion</key>
+    <string>1</string>
+    <key>CFBundleShortVersionString</key>
+    <string>1.0.0</string>
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+    <key>CFBundleExecutable</key>
+    <string>LucidShot</string>
+    <key>CFBundleIconFile</key>
+    <string>AppIcon</string>
+    <key>LSMinimumSystemVersion</key>
+    <string>14.0</string>
+    <key>LSUIElement</key>
+    <true/>
+    <key>NSHighResolutionCapable</key>
+    <true/>
+    <key>NSScreenCaptureUsageDescription</key>
+    <string>LucidShot 需要「屏幕录制」权限以捕获高清截图、录制区域 GIF 动图、自动缩放录屏、执行文字识别、识图翻译和 AI 识别。</string>
+    <key>NSAudioCaptureUsageDescription</key>
+    <string>LucidShot 需要系统音频采集权限，以在屏幕录制时同步捕获系统播放声音。</string>
+    <key>NSMicrophoneUsageDescription</key>
+    <string>LucidShot 需要麦克风权限，以在屏幕录制时可选录入人声解说或旁白。</string>
+    <key>NSAppleEventsUsageDescription</key>
+    <string>LucidShot 使用系统辅助与自动化能力以在 Finder 中显示已保存的截图与录屏。</string>
+</dict>
+</plist>
