@@ -6,12 +6,50 @@
 
 [![macOS 14+](https://img.shields.io/badge/macOS-14.0%2B-0071E3?logo=apple&logoColor=white)](https://www.apple.com/macos/)
 [![Swift 5.10+](https://img.shields.io/badge/Swift-5.10%2B-F05138?logo=swift&logoColor=white)](https://swift.org/)
+[![Release](https://img.shields.io/github/v/release/congxiao9399/LucidShot?color=0071E3&label=下载%20DMG)](https://github.com/congxiao9399/LucidShot/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-22C55E.svg)](LICENSE)
 [![CI](https://github.com/congxiao9399/LucidShot/actions/workflows/ci.yml/badge.svg)](https://github.com/congxiao9399/LucidShot/actions/workflows/ci.yml)
 
 [English](README.md) | **简体中文**
 
+<br />
+
+<img src="docs/assets/auto-zoom-demo.gif" alt="LucidShot 自动缩放录屏效果演示" width="840" />
+
+*点击自动聚簇缩放、Catmull-Rom 丝滑矢量光标、点击波纹动画与渐变画布衬底 —— 纯 Swift + CoreImage 原生渲染。*
+
 </div>
+
+---
+
+## 界面预览
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/assets/recording-studio-light.png" alt="自动缩放录屏工作室（浅色磨砂）" />
+      <sub><b>自动缩放录屏工作室 — 浅色磨砂</b><br />录后无损更换背景/圆角重渲染、SRT 字幕时间轴与可选 TTS 配音</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/assets/recording-studio-dark.png" alt="自动缩放录屏工作室（暗夜极客）" />
+      <sub><b>自动缩放录屏工作室 — 暗夜极客</b><br />自适应深色主题与零卡顿实时预览</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/assets/beautify-studio.png" alt="一键截图美化工作室" />
+      <sub><b>一键截图美化工作室（<code>U</code>）</b><br />6 档渐变背景、圆角、边距、阴影与 5 种输出比例预设</sub>
+    </td>
+    <td width="50%" align="center">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/assets/settings-dark.png" />
+        <source media="(prefers-color-scheme: light)" srcset="docs/assets/settings-light.png" />
+        <img src="docs/assets/settings-light.png" alt="LucidShot 设置中心与 10 国语言实时切换" />
+      </picture>
+      <sub><b>偏好设置与 10 国语言实时切换</b><br />默认英文界面，支持免重启一键切换 10 种语言（含阿拉伯语 RTL 布局）</sub>
+    </td>
+  </tr>
+</table>
 
 ---
 
@@ -22,6 +60,11 @@
 ---
 
 ## 核心功能
+
+### 10 国主流语言界面（默认英文 · 实时热切换）
+- 首次启动默认为 **English**，可在「**偏好设置 → 通用 → 界面语言**」或「**菜单栏 → Language**」中**免重启实时切换**。
+- 完整内置 **10 种主流语言**：
+  - `English` · `简体中文` · `繁體中文` · `日本語` · `한국어` · `Español` · `Français` · `Italiano` · `Deutsch` · `العربية`（完整支持阿拉伯语从右向左 RTL 布局）
 
 ### 精准截图与标注
 - **窗口与 UI 子控件智能吸附（`Tab` 切换）**：自动识别所有可见窗口及前置应用的按钮、卡片、侧边栏等细粒度 UI 控件；支持矩形/圆形选区切换（`X`）、一键复用上次选区（`Q`）、3 秒 / 5 秒延时截图、8 倍像素放大镜与 HEX 取色（`C`）。
@@ -39,9 +82,9 @@
 - **可选自定义 HTTP TTS 解说配音**：支持对接任意自建本地/局域网 HTTP TTS 服务，按行批量生成解说音轨与 UTF-8 `.srt` 字幕，并通过 `ffmpeg` 以原声 `-18 dB` 自动闪避混流封装进 MP4（开放协议详见 [`docs/TTS_SERVER_API.md`](docs/TTS_SERVER_API.md)）。
 
 ### 离线 Vision 识别、原位翻译与多模态 AI
-- **离线高精度 OCR 与扫码（`O`）**：基于 Apple Vision 秒出中英日韩混合文字与二维码/条形码结果。
+- **离线高精度 OCR 与扫码（`O`）**：基于 Apple Vision 秒出多语种文字与二维码/条形码结果。
 - **智能表格提取（`E`）**：自动还原截图中的表格结构，支持一键导出 CSV / Excel。
-- **原位识图翻译（`L`）**：自动采样文字外缘背景色并以高对比度将译文直接覆盖渲染回原图（支持免 Key 极速模式与 AI 大模型直译）。
+- **原位识图翻译（`L`）**：自动采样文字外缘背景色并以高对比度将译文直接覆盖渲染回原图（支持 10 种目标语言、免 Key 极速模式与 AI 大模型直译）。
 - **多模态 AI 识图问答（`A`）**：流式多轮对话，支持思考过程（`reasoning_content`）展示，内置 **DeepSeek**、**Google Gemini**、**OpenAI**、**OpenRouter** 与 **本地离线 Ollama** 预设。
 
 ### 本地搜图画廊与云盘归档
@@ -74,14 +117,24 @@
 
 ---
 
-## 构建与安装
+## 下载与安装
 
-### 环境要求
+### 方式一：直接下载预编译 `.dmg`（推荐）
+
+1. 前往 [**GitHub Releases**](https://github.com/congxiao9399/LucidShot/releases/latest) 下载最新的 **`LucidShot-<version>.dmg`**（适用于 macOS 14+ Apple Silicon）。
+2. 双击打开 DMG，将 **`LucidShot.app`** 拖入 **`Applications`（应用程序）** 文件夹。
+3. 由于开源社区版采用 ad-hoc 自签名（未经付费 Apple Developer 公证），首次启动前请在终端执行一次命令移除隔离属性：
+   ```bash
+   xattr -cr /Applications/LucidShot.app
+   ```
+4. 打开 **LucidShot** 即可使用（默认英文界面，可随时在菜单栏 `Language` 或设置中切换为简体中文等 10 种语言）。
+
+### 方式二：从源码编译构建
+
+#### 环境要求
 - **macOS 14.0 (Sonoma)** 及以上
 - **Swift 5.10+**（Xcode 16+ 或 macOS Command Line Tools）
 - 可选：`brew install ffmpeg`（仅在使用自定义 HTTP TTS 配音混音或运行音视频测试时需要）
-
-### 从源码编译运行
 
 ```bash
 git clone https://github.com/congxiao9399/LucidShot.git
@@ -90,19 +143,12 @@ cd LucidShot
 # 编译生成 ./build/LucidShot.app
 bash scripts/build_app.sh
 open build/LucidShot.app
-```
 
-### 安装到「应用程序」或打包 DMG
-
-```bash
-# 编译并直接安装到 /Applications/LucidShot.app
+# 或编译并直接安装到 /Applications/LucidShot.app
 bash scripts/build_app.sh --install
 
-# 打包便携安装镜像至 ./dist/
+# 或打包便携安装镜像至 ./dist/
 bash scripts/build_app.sh --dmg
-
-# 同时执行安装与 DMG 打包
-bash scripts/build_app.sh --all
 ```
 
 > **提示（重编保留系统权限）**：macOS 会将录屏权限绑定到应用的代码签名。本地开发时可在「钥匙串访问」中创建一个自签名代码签名证书，并通过环境变量指定签名，重编后无需重复授权：
