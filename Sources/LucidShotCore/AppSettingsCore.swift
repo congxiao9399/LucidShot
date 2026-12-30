@@ -154,12 +154,15 @@ public final class AppSettingsStore {
 
     public let defaults: UserDefaults
     public let credentialsURL: URL
+    private let syncGlobalLanguage: Bool
 
     // Interface language (defaults to English)
     public var appLanguage: AppLanguage {
         didSet {
             defaults.set(appLanguage.rawValue, forKey: "appLanguage")
-            L10n.setLanguage(appLanguage)
+            if syncGlobalLanguage {
+                L10n.setLanguage(appLanguage)
+            }
         }
     }
 
@@ -269,7 +272,10 @@ public final class AppSettingsStore {
     public var lastCaptureDisplayID: CGDirectDisplayID?
     public var lastCaptureFlippedRect: CGRect?
 
-    public init(suiteName: String? = nil, credentialsURL: URL? = nil, syncGlobalLanguage: Bool = true) {
+    public init(suiteName: String? = nil, credentialsURL: URL? = nil, syncGlobalLanguage: Bool? = nil) {
+        let shouldSyncLanguage = syncGlobalLanguage ?? (suiteName == nil)
+        self.syncGlobalLanguage = shouldSyncLanguage
+
         if let suiteName {
             self.defaults = UserDefaults(suiteName: suiteName) ?? .standard
         } else {
@@ -286,7 +292,7 @@ public final class AppSettingsStore {
 
         let resolvedLang = defaults.string(forKey: "appLanguage").flatMap(AppLanguage.init(rawValue:)) ?? .en
         self.appLanguage = resolvedLang
-        if syncGlobalLanguage {
+        if shouldSyncLanguage {
             L10n.setLanguage(resolvedLang)
         }
 

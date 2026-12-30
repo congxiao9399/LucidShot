@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import LucidShotCore
 
-@Suite("LucidShotCore 10-Language Localization Verification")
+@Suite("LucidShotCore 10-Language Localization Verification", .serialized)
 struct LocalizationTests {
     private func extractPlaceholders(from string: String) -> [String] {
         var tokens: [String] = []
