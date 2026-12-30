@@ -1,24 +1,55 @@
 using System.Diagnostics;
 using System.Drawing;
+using System.Globalization;
 using System.IO;
+using System.Runtime.InteropServices.WindowsRuntime;
+using System.Text;
 using LucidShot.Core;
+using Windows.Globalization;
+using Windows.Graphics.Imaging;
+using Windows.Media.Ocr;
 
 namespace LucidShot.Windows.Native;
 
-public sealed record WindowsOcrOutput(string Text, long ElapsedMs, string EngineNote);
+public sealed record WindowsOcrOutput(
+    string Text,
+    long ElapsedMs,
+    string EngineNote,
+    IReadOnlyList<OcrWordBox> Boxes);
 
 /// <summary>
-/// Offline OCR helper on Windows: invokes installed Tesseract CLI if present, or falls back cleanly
-/// to AI Vision OCR when configured.
+/// Built-in zero-dependency Windows 10/11 offline OCR engine (Windows.Media.Ocr.OcrEngine)
+/// with word-level bounding boxes for Smart Table Extraction & Smart PII Auto-Redact.
+/// Gracefully falls back to local Tesseract CLI or configured AI Vision if needed.
 /// </summary>
 public static class WindowsOcrService
 {
     public static async Task<WindowsOcrOutput> RecognizeAsync(RgbaImage image, AppSettingsStore settings, CancellationToken ct = default)
     {
         var sw = Stopwatch.StartNew();
+
+        // 1. Primary: Built-in zero-dependency Windows 10/11 WinRT Offline OCR (returns word-level boxes!)
+        try
+        {
+            var nativeRes = await TryWinRtOcrAsync(image);
+            if (nativeRes is not null && (!string.IsNullOrWhiteSpace(nativeRes.Value.Text) || nativeRes.Value.Boxes.Count > 0))
+            {
+                sw.Stop();
+                return new WindowsOcrOutput(
+                    nativeRes.Value.Text,
+                    sw.ElapsedMilliseconds,
+                    L10n.Tr("Windows Native Offline OCR"),
+                    nativeRes.Value.Boxes);
+            }
+        }
+        catch
+        {
+            // Fall through cleanly if running on an unsupported edition or missing language pack
+        }
+
         var png = image.ToPngBytes();
 
-        // 1. Try local offline Tesseract CLI if installed (fast, 100% offline)
+        // 2. Fallback: Local offline Tesseract CLI if installed
         var tesseract = TTSNarrationClient.ResolveBinary("tesseract");
         if (tesseract is not null)
         {
@@ -44,7 +75,7 @@ public static class WindowsOcrService
                     if (proc.ExitCode == 0)
                     {
                         sw.Stop();
-                        return new WindowsOcrOutput(text.Trim(), sw.ElapsedMilliseconds, "Tesseract Offline OCR");
+                        return new WindowsOcrOutput(text.Trim(), sw.ElapsedMilliseconds, "Tesseract Offline OCR", []);
                     }
                 }
             }
@@ -55,11 +86,11 @@ public static class WindowsOcrService
             }
         }
 
-        // 2. Try configured AI Vision model for high-accuracy multilingual OCR
+        // 3. Fallback: Configured AI Vision model for high-accuracy multilingual OCR
         if (settings.IsAiConfigured)
         {
             var ai = new AIVisionClient();
-            var sb = new System.Text.StringBuilder();
+            var sb = new StringBuilder();
             await ai.StreamChatAsync(
                 settings,
                 png,
@@ -68,14 +99,136 @@ public static class WindowsOcrService
                 null,
                 ct);
             sw.Stop();
-            return new WindowsOcrOutput(sb.ToString().Trim(), sw.ElapsedMilliseconds, settings.Data.AiModel);
+            return new WindowsOcrOutput(sb.ToString().Trim(), sw.ElapsedMilliseconds, settings.Data.AiModel, []);
         }
 
         sw.Stop();
         return new WindowsOcrOutput(
             "",
             sw.ElapsedMilliseconds,
-            L10n.Tr("API Key is not configured. Please enter your DeepSeek, Gemini, OpenAI, or compatible API Key."));
+            L10n.Tr("API Key is not configured. Please enter your DeepSeek, Gemini, OpenAI, or compatible API Key."),
+            []);
+    }
+
+    private static async Task<(string Text, List<OcrWordBox> Boxes)?> TryWinRtOcrAsync(RgbaImage image)
+    {
+        OcrEngine? engine = OcrEngine.TryCreateFromUserProfileLanguages();
+        if (engine is null)
+        {
+            try
+            {
+                engine = OcrEngine.TryCreateFromLanguage(new Language("en"));
+            }
+            catch
+            {
+                engine = null;
+            }
+        }
+        if (engine is null && OcrEngine.AvailableRecognizerLanguages.Count > 0)
+        {
+            engine = OcrEngine.TryCreateFromLanguage(OcrEngine.AvailableRecognizerLanguages[0]);
+        }
+        if (engine is null) return null;
+
+        int w = image.Width;
+        int h = image.Height;
+        var bgra = new byte[w * h * 4];
+        var src = image.Pixels;
+        for (int i = 0; i < src.Length; i += 4)
+        {
+            bgra[i] = src[i + 2];     // B
+            bgra[i + 1] = src[i + 1]; // G
+            bgra[i + 2] = src[i];     // R
+            bgra[i + 3] = src[i + 3]; // A
+        }
+
+        using var softwareBitmap = SoftwareBitmap.CreateCopyFromBuffer(
+            bgra.AsBuffer(),
+            BitmapPixelFormat.Bgra8,
+            w,
+            h,
+            BitmapAlphaMode.Premultiplied);
+
+        var ocrResult = await engine.RecognizeAsync(softwareBitmap);
+        var lines = new List<string>();
+        var boxes = new List<OcrWordBox>();
+
+        double invW = 1.0 / Math.Max(1, w);
+        double invH = 1.0 / Math.Max(1, h);
+
+        foreach (var line in ocrResult.Lines)
+        {
+            lines.Add(line.Text);
+            if (line.Words.Count == 0) continue;
+
+            // Emit line-level span for multi-token PII matches (e.g. "+1 (415) 555-0194") AND individual word boxes for table reconstruction
+            double minX = double.MaxValue, minY = double.MaxValue, maxX = 0, maxY = 0;
+            foreach (var word in line.Words)
+            {
+                var r = word.BoundingRect;
+                minX = Math.Min(minX, r.X);
+                minY = Math.Min(minY, r.Y);
+                maxX = Math.Max(maxX, r.X + r.Width);
+                maxY = Math.Max(maxY, r.Y + r.Height);
+                boxes.Add(new OcrWordBox(
+                    word.Text,
+                    Math.Clamp(r.X * invW, 0, 1),
+                    Math.Clamp(r.Y * invH, 0, 1),
+                    Math.Clamp(r.Width * invW, 0, 1),
+                    Math.Clamp(r.Height * invH, 0, 1)));
+            }
+
+            // If line has spaces/punctuation that split a phone/card across multiple WinRT words, also check line box for PII
+            if (line.Words.Count > 1 && maxX > minX && maxY > minY)
+            {
+                var lineMatches = SensitiveInfoDetector.DetectMatches(line.Text);
+                if (lineMatches.Count > 0)
+                {
+                    boxes.Add(new OcrWordBox(
+                        line.Text,
+                        Math.Clamp(minX * invW, 0, 1),
+                        Math.Clamp(minY * invH, 0, 1),
+                        Math.Clamp((maxX - minX) * invW, 0, 1),
+                        Math.Clamp((maxY - minY) * invH, 0, 1)));
+                }
+            }
+        }
+
+        return (string.Join(Environment.NewLine, lines).Trim(), boxes);
+    }
+}
+
+/// <summary>
+/// Scrolling long-screenshot capture service on Windows powered by Win32 wheel scroll + ScrollStitcher.
+/// </summary>
+public static class ScrollCaptureService
+{
+    public static async Task<RgbaImage> CaptureScrollingAsync(
+        Rectangle region,
+        RgbaImage initialFrame,
+        int maxSteps = 14,
+        CancellationToken ct = default)
+    {
+        var frames = new List<RgbaImage> { initialFrame };
+        var previous = initialFrame;
+
+        for (int step = 0; step < maxSteps && !ct.IsCancellationRequested; step++)
+        {
+            Win32Interop.SendMouseWheelScroll(-420);
+            try { await Task.Delay(260, ct); } catch { break; }
+
+            var next = Win32Interop.CaptureScreenRegion(region);
+            int overlap = ScrollStitcher.DetectVerticalOverlap(previous, next);
+            // If nearly identical (>94% overlap), we reached the bottom of the scrollable view
+            if (overlap >= (int)(next.Height * 0.94))
+            {
+                break;
+            }
+            frames.Add(next);
+            previous = next;
+        }
+
+        return ScrollStitcher.StitchVertical(frames);
     }
 }
 
@@ -94,6 +247,7 @@ public sealed record RecordedSessionResult(
 
 /// <summary>
 /// Native Windows Auto-Zoom Screen Recorder & GIF recorder powered by GDI capture + ZoomTrajectoryEngine + FFmpeg.
+/// Supports Trim Start/End and Playback Speed (0.75x - 2.0x) on re-render.
 /// </summary>
 public sealed class ScreenRecorderService
 {
@@ -203,13 +357,27 @@ public sealed class ScreenRecorderService
         bool asGif,
         BeautifyBackgroundPreset? backdropOverride = null,
         bool? autoZoomOverride = null,
-        double? zoomScaleOverride = null)
+        double? zoomScaleOverride = null,
+        double trimStartSeconds = 0.0,
+        double? trimEndSeconds = null,
+        double playbackSpeed = 1.0)
     {
         var engine = new ZoomTrajectoryEngine();
         bool autoZoom = autoZoomOverride ?? settings.Data.RecAutoZoomEnabled;
         double zoomScale = zoomScaleOverride ?? settings.Data.RecZoomScale;
         var backdrop = backdropOverride ?? BeautifyPresetInfo.ParseBackdrop(settings.Data.RecBackdropPreset);
         var segments = engine.BuildSegments(clicks, zoomScale, duration);
+
+        double trimStart = Math.Clamp(trimStartSeconds, 0.0, Math.Max(0.0, duration - 0.25));
+        double trimEnd = trimEndSeconds.HasValue
+            ? Math.Clamp(trimEndSeconds.Value, trimStart + 0.25, duration)
+            : duration;
+        double speed = Math.Clamp(playbackSpeed, 0.5, 3.0);
+
+        var filtered = rawFrames.Where(f => f.Time >= trimStart - 0.001 && f.Time <= trimEnd + 0.001).ToList();
+        if (filtered.Count == 0) filtered = rawFrames.ToList();
+        double outDuration = Math.Max(0.25, (trimEnd - trimStart) / speed);
+        double effectiveFps = Math.Clamp(fps * speed, 6.0, 60.0);
 
         var outDir = Path.Combine(settings.SettingsDirectory, "Recordings");
         Directory.CreateDirectory(outDir);
@@ -223,9 +391,9 @@ public sealed class ScreenRecorderService
 
         try
         {
-            for (int i = 0; i < rawFrames.Count; i++)
+            for (int i = 0; i < filtered.Count; i++)
             {
-                var (src, t) = rawFrames[i];
+                var (src, t) = filtered[i];
                 var state = engine.Evaluate(t, segments, cursorSamples, clicks, autoZoom);
                 var cropped = CropZoomed(src, state.NormalizedViewport);
                 var styled = BeautifyEngine.Render(cropped, new BeautifyOptions(
@@ -245,7 +413,7 @@ public sealed class ScreenRecorderService
                 outW = targetW;
                 outH = targetH;
 
-                if (i == rawFrames.Count / 2 || poster is null) poster = finalFrame;
+                if (i == filtered.Count / 2 || poster is null) poster = finalFrame;
                 var framePath = Path.Combine(tempFramesDir, $"f_{i:00000}.png");
                 await File.WriteAllBytesAsync(framePath, finalFrame.ToPngBytes());
             }
@@ -253,12 +421,13 @@ public sealed class ScreenRecorderService
             string ext = asGif ? "gif" : "mp4";
             string outPath = Path.Combine(outDir, $"LucidShot_{stamp}.{ext}");
             var inputPattern = Path.Combine(tempFramesDir, "f_%05d.png");
+            string fpsArg = effectiveFps.ToString("0.##", CultureInfo.InvariantCulture);
 
             bool ok;
             if (asGif)
             {
                 ok = await TTSNarrationClient.RunFfmpegAsync([
-                    "-y", "-framerate", fps.ToString(), "-i", inputPattern,
+                    "-y", "-framerate", fpsArg, "-i", inputPattern,
                     "-vf", "scale=960:-1:flags=lanczos,split[s0][s1];[s0]palettegen=max_colors=192[p];[s1][p]paletteuse",
                     "-loop", "0", outPath
                 ]);
@@ -266,7 +435,7 @@ public sealed class ScreenRecorderService
             else
             {
                 ok = await TTSNarrationClient.RunFfmpegAsync([
-                    "-y", "-framerate", fps.ToString(), "-i", inputPattern,
+                    "-y", "-framerate", fpsArg, "-i", inputPattern,
                     "-c:v", "libx264", "-pix_fmt", "yuv420p", "-movflags", "+faststart", outPath
                 ]);
             }
@@ -275,14 +444,14 @@ public sealed class ScreenRecorderService
             {
                 // Graceful fallback: save poster PNG if ffmpeg is not installed
                 outPath = Path.Combine(outDir, $"LucidShot_{stamp}_poster.png");
-                await File.WriteAllBytesAsync(outPath, (poster ?? rawFrames[0].Frame).ToPngBytes());
+                await File.WriteAllBytesAsync(outPath, (poster ?? filtered[0].Frame).ToPngBytes());
                 ext = "png";
             }
 
             long size = File.Exists(outPath) ? new FileInfo(outPath).Length : 0;
             return new RecordedSessionResult(
-                outPath, ext, outW, outH, fps, duration, size,
-                poster ?? rawFrames[0].Frame,
+                outPath, ext, outW, outH, (int)Math.Round(effectiveFps), outDuration, size,
+                poster ?? filtered[0].Frame,
                 rawFrames.ToList(),
                 cursorSamples.ToList(),
                 clicks.ToList());

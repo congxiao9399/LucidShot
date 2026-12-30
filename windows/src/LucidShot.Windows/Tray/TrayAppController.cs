@@ -1,5 +1,7 @@
+using System.Diagnostics;
 using System.Drawing;
 using System.IO;
+using System.Reflection;
 using System.Windows;
 using System.Windows.Interop;
 using LucidShot.Core;
@@ -10,8 +12,8 @@ using WinForms = System.Windows.Forms;
 namespace LucidShot.Windows.Tray;
 
 /// <summary>
-/// Windows System Tray controller, global hotkey host (Alt+A / Alt+Shift+R / Alt+Shift+X),
-/// 10-language live menu switcher, and workflow coordinator.
+/// Windows System Tray controller, customizable global hotkey host,
+/// 10-language live menu switcher, update checker, and full feature coordinator.
 /// </summary>
 public sealed class TrayAppController : IDisposable
 {
@@ -21,6 +23,7 @@ public sealed class TrayAppController : IDisposable
 
     private readonly WinForms.NotifyIcon _trayIcon;
     private readonly Window _hotkeyHost;
+    private readonly IntPtr _hostHandle;
     private HwndSource? _hwndSource;
     private SettingsWindow? _settingsWindow;
     private readonly ScreenRecorderService _recorder = new();
@@ -36,7 +39,6 @@ public sealed class TrayAppController : IDisposable
         };
         _trayIcon.DoubleClick += (_, _) => System.Windows.Application.Current.Dispatcher.Invoke(() => OpenSettings());
 
-        // Hidden HWND host for global Win32 hotkeys
         _hotkeyHost = new Window
         {
             Width = 0,
@@ -47,20 +49,46 @@ public sealed class TrayAppController : IDisposable
             Visibility = Visibility.Hidden
         };
         var helper = new WindowInteropHelper(_hotkeyHost);
-        helper.EnsureHandle();
-        _hwndSource = HwndSource.FromHwnd(helper.Handle);
+        _hostHandle = helper.EnsureHandle();
+        _hwndSource = HwndSource.FromHwnd(_hostHandle);
         _hwndSource?.AddHook(WndProc);
 
-        RegisterGlobalHotkeys(helper.Handle);
+        RegisterGlobalHotkeys();
         RebuildTrayMenu();
         L10n.LanguageChanged += _ => System.Windows.Application.Current.Dispatcher.Invoke(RebuildTrayMenu);
+        AppSettingsStore.Shared.Changed += () => System.Windows.Application.Current.Dispatcher.Invoke(() =>
+        {
+            RegisterGlobalHotkeys();
+            RebuildTrayMenu();
+        });
     }
 
-    private void RegisterGlobalHotkeys(IntPtr handle)
+    public void RegisterGlobalHotkeys()
     {
-        Win32Interop.RegisterHotKey(handle, HotkeyCaptureId, Win32Interop.MOD_ALT | Win32Interop.MOD_NOREPEAT, (uint)WinForms.Keys.A);
-        Win32Interop.RegisterHotKey(handle, HotkeyRecordId, Win32Interop.MOD_ALT | Win32Interop.MOD_SHIFT | Win32Interop.MOD_NOREPEAT, (uint)WinForms.Keys.R);
-        Win32Interop.RegisterHotKey(handle, HotkeyExitGhostId, Win32Interop.MOD_ALT | Win32Interop.MOD_SHIFT | Win32Interop.MOD_NOREPEAT, (uint)WinForms.Keys.X);
+        if (_hostHandle == IntPtr.Zero) return;
+        Win32Interop.UnregisterHotKey(_hostHandle, HotkeyCaptureId);
+        Win32Interop.UnregisterHotKey(_hostHandle, HotkeyRecordId);
+        Win32Interop.UnregisterHotKey(_hostHandle, HotkeyExitGhostId);
+
+        if (Win32Interop.ParseHotkey(AppSettingsStore.Shared.Data.CaptureHotkey, out var capMods, out var capVk))
+        {
+            Win32Interop.RegisterHotKey(_hostHandle, HotkeyCaptureId, capMods, capVk);
+        }
+        else
+        {
+            Win32Interop.RegisterHotKey(_hostHandle, HotkeyCaptureId, Win32Interop.MOD_ALT | Win32Interop.MOD_NOREPEAT, (uint)WinForms.Keys.A);
+        }
+
+        if (Win32Interop.ParseHotkey(AppSettingsStore.Shared.Data.RecordHotkey, out var recMods, out var recVk))
+        {
+            Win32Interop.RegisterHotKey(_hostHandle, HotkeyRecordId, recMods, recVk);
+        }
+        else
+        {
+            Win32Interop.RegisterHotKey(_hostHandle, HotkeyRecordId, Win32Interop.MOD_ALT | Win32Interop.MOD_SHIFT | Win32Interop.MOD_NOREPEAT, (uint)WinForms.Keys.R);
+        }
+
+        Win32Interop.RegisterHotKey(_hostHandle, HotkeyExitGhostId, Win32Interop.MOD_ALT | Win32Interop.MOD_SHIFT | Win32Interop.MOD_NOREPEAT, (uint)WinForms.Keys.X);
     }
 
     private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
@@ -102,6 +130,7 @@ public sealed class TrayAppController : IDisposable
             langMenu.DropDownItems.Add(item);
         }
         menu.Items.Add(langMenu);
+        menu.Items.Add(L10n.Tr("Check for Updates…"), null, async (_, _) => await CheckForUpdatesAsync());
         menu.Items.Add(L10n.Tr("Settings"), null, (_, _) => OpenSettings());
         menu.Items.Add(new WinForms.ToolStripSeparator());
         menu.Items.Add(L10n.Tr("Quit LucidShot"), null, (_, _) =>
@@ -111,6 +140,41 @@ public sealed class TrayAppController : IDisposable
         });
 
         _trayIcon.ContextMenuStrip = menu;
+    }
+
+    private async Task CheckForUpdatesAsync()
+    {
+        try
+        {
+            var ver = Assembly.GetExecutingAssembly().GetName().Version;
+            var current = ver is not null ? $"{ver.Major}.{ver.Minor}.{ver.Build}" : "1.2.0";
+            var res = await UpdateChecker.CheckLatestAsync(current);
+            if (res.IsUpdateAvailable)
+            {
+                var answer = System.Windows.MessageBox.Show(
+                    $"{L10n.Tr("New Version Available: v{version}", new Dictionary<string, string> { ["version"] = res.LatestVersion })}\n\n" +
+                    L10n.Tr("You are running v{current}. Click to open the release page.", new Dictionary<string, string> { ["current"] = res.CurrentVersion }),
+                    "LucidShot",
+                    MessageBoxButton.YesNo,
+                    MessageBoxImage.Information);
+                if (answer == MessageBoxResult.Yes)
+                {
+                    Process.Start(new ProcessStartInfo(res.ReleaseUrl) { UseShellExecute = true });
+                }
+            }
+            else
+            {
+                _trayIcon.ShowBalloonTip(
+                    2800,
+                    L10n.Tr("You're Up to Date"),
+                    L10n.Tr("LucidShot v{version} is the latest release.", new Dictionary<string, string> { ["version"] = res.CurrentVersion }),
+                    WinForms.ToolTipIcon.Info);
+            }
+        }
+        catch (Exception ex)
+        {
+            _trayIcon.ShowBalloonTip(3000, L10n.Tr("Update Check Failed"), ex.Message, WinForms.ToolTipIcon.Warning);
+        }
     }
 
     public void OpenSettings(SettingsSection tab = SettingsSection.General)
@@ -151,7 +215,7 @@ public sealed class TrayAppController : IDisposable
         overlay.Activate();
     }
 
-    private void HandleCaptureCompletion(CaptureCompletion c)
+    private async void HandleCaptureCompletion(CaptureCompletion c)
     {
         switch (c.Action)
         {
@@ -171,8 +235,17 @@ public sealed class TrayAppController : IDisposable
             case "beautify":
                 ShowBeautify(c.Image);
                 break;
+            case "redact":
+                ShowRedact(c.Image);
+                break;
+            case "scroll":
+                await RunScrollCaptureAsync(c.ScreenRegion, c.Image);
+                break;
             case "ocr":
                 new OcrResultWindow(c.Image, ShowTranslate, ShowAiVision).Show();
+                break;
+            case "table":
+                ShowTable(c.Image);
                 break;
             case "translate":
                 ShowTranslate(c.Image);
@@ -189,14 +262,42 @@ public sealed class TrayAppController : IDisposable
         }
     }
 
+    private async Task RunScrollCaptureAsync(Rectangle region, RgbaImage initial)
+    {
+        _trayIcon.ShowBalloonTip(1800, "LucidShot", L10n.Tr("Scrolling Capture") + "…", WinForms.ToolTipIcon.Info);
+        var stitched = await ScrollCaptureService.CaptureScrollingAsync(region, initial);
+        Win32Interop.CopyRgbaToClipboard(stitched);
+        HistoryStore.Shared.AddCapture(stitched.ToPngBytes(), stitched.Width, stitched.Height, L10n.Tr("Scroll"));
+        ShowPin(stitched);
+    }
+
     public void ShowPin(RgbaImage image)
     {
-        new PinWindow(image, ShowBeautify, img => new OcrResultWindow(img, ShowTranslate, ShowAiVision).Show(), ShowTranslate, ShowAiVision, SaveImageDrive, SaveImageLocal).Show();
+        new PinWindow(
+            image,
+            ShowBeautify,
+            img => new OcrResultWindow(img, ShowTranslate, ShowAiVision).Show(),
+            ShowTranslate,
+            ShowAiVision,
+            SaveImageDrive,
+            SaveImageLocal,
+            ShowRedact,
+            ShowTable).Show();
     }
 
     public void ShowBeautify(RgbaImage image)
     {
         new BeautifyWindow(image, ShowPin, SaveImageDrive, SaveImageLocal).Show();
+    }
+
+    public void ShowRedact(RgbaImage image)
+    {
+        new PrivacyRedactWindow(image, ShowPin, ShowBeautify, SaveImageDrive, SaveImageLocal).Show();
+    }
+
+    public void ShowTable(RgbaImage image)
+    {
+        new SmartTableWindow(image).Show();
     }
 
     public void ShowTranslate(RgbaImage image)
@@ -275,12 +376,11 @@ public sealed class TrayAppController : IDisposable
     {
         try
         {
-            var handle = new WindowInteropHelper(_hotkeyHost).Handle;
-            if (handle != IntPtr.Zero)
+            if (_hostHandle != IntPtr.Zero)
             {
-                Win32Interop.UnregisterHotKey(handle, HotkeyCaptureId);
-                Win32Interop.UnregisterHotKey(handle, HotkeyRecordId);
-                Win32Interop.UnregisterHotKey(handle, HotkeyExitGhostId);
+                Win32Interop.UnregisterHotKey(_hostHandle, HotkeyCaptureId);
+                Win32Interop.UnregisterHotKey(_hostHandle, HotkeyRecordId);
+                Win32Interop.UnregisterHotKey(_hostHandle, HotkeyExitGhostId);
             }
             _hwndSource?.Dispose();
             _trayIcon.Visible = false;

@@ -612,7 +612,60 @@ enum ShowcaseSnapshotRunner {
         let aiView = AIVisionPanelView(model: aiVM, onPin: {}, onGoogleDrive: {}, forceShowChat: true)
         renderWindowPNG(view: aiView, appearance: NSAppearance(named: .aqua), size: NSSize(width: 780, height: 640), to: outDir.appendingPathComponent("showcase_ai_vision.png"))
 
-        // 2h. Settings & 10-Language Live Switcher (EN Light/Dark + ZH + JA + AR RTL!)
+        // 2h. Smart PII Auto-Redact Showcase (realistic .env / credentials card auto-mosaiced)
+        let secretsCard = VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                HStack(spacing: 6) {
+                    Circle().fill(Color(hex: 0xFF5F56)).frame(width: 10, height: 10)
+                    Circle().fill(Color(hex: 0xFFBD2E)).frame(width: 10, height: 10)
+                    Circle().fill(Color(hex: 0x27C93F)).frame(width: 10, height: 10)
+                }
+                Text("production.env — Deployment Secrets")
+                    .font(.system(size: 13, weight: .semibold, design: .monospaced))
+                    .foregroundStyle(Color(hex: 0xE2E8F0))
+                Spacer()
+                Text("UTF-8")
+                    .font(.system(size: 11, design: .monospaced))
+                    .foregroundStyle(Color(hex: 0x64748B))
+            }
+            .padding(.bottom, 6)
+
+            Group {
+                Text("DEEPSEEK_API_KEY = sk-proj-9a8b7c6d5e4f3g2h1i0j9k8l7m")
+                Text("ADMIN_EMAIL      = alex.chen@acme-cloud.dev")
+                Text("ONCALL_PHONE     = +1 (415) 555-0194")
+                Text("CLUSTER_HOST     = 192.168.14.88")
+                Text("JWT_TOKEN        = eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.abc123def456")
+                Text("APP_VERSION      = v1.2.0  # Safe semantic version (kept visible)")
+            }
+            .font(.system(size: 14, weight: .medium, design: .monospaced))
+            .foregroundStyle(Color(hex: 0x93C5FD))
+        }
+        .padding(24)
+        .frame(width: 680, height: 320, alignment: .topLeading)
+        .background(Color(hex: 0x0F172A))
+
+        if let secretsCG = renderViewToCGImage(view: secretsCard, appearance: NSAppearance(named: .darkAqua), size: NSSize(width: 680, height: 320)) {
+            let secretsNS = NSImage(cgImage: secretsCG, size: NSSize(width: 680, height: 320))
+            let fallbackSpans: [OCRTextSpan] = [
+                OCRTextSpan(text: "DEEPSEEK_API_KEY = sk-proj-9a8b7c6d5e4f3g2h1i0j9k8l7m", boundingBox: CGRect(x: 0.035, y: 0.695, width: 0.72, height: 0.08)),
+                OCRTextSpan(text: "ADMIN_EMAIL      = alex.chen@acme-cloud.dev", boundingBox: CGRect(x: 0.035, y: 0.585, width: 0.62, height: 0.08)),
+                OCRTextSpan(text: "ONCALL_PHONE     = +1 (415) 555-0194", boundingBox: CGRect(x: 0.035, y: 0.475, width: 0.52, height: 0.08)),
+                OCRTextSpan(text: "CLUSTER_HOST     = 192.168.14.88", boundingBox: CGRect(x: 0.035, y: 0.365, width: 0.46, height: 0.08)),
+                OCRTextSpan(text: "JWT_TOKEN        = eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.abc123def456", boundingBox: CGRect(x: 0.035, y: 0.255, width: 0.90, height: 0.08)),
+                OCRTextSpan(text: "APP_VERSION      = v1.2.0", boundingBox: CGRect(x: 0.035, y: 0.145, width: 0.40, height: 0.08))
+            ]
+            let scanned = try? await PrivacyRedactService.scan(image: secretsNS)
+            let findings = (scanned?.allFindings.isEmpty == false)
+                ? (scanned?.allFindings ?? [])
+                : SensitiveInfoDetector.detect(in: fallbackSpans)
+            let ms = (scanned?.durationMs ?? 0) > 0 ? (scanned?.durationMs ?? 62) : 62
+            let redactVM = PrivacyRedactViewModel(sourceImage: secretsNS, preloadedFindings: findings, durationMs: ms)
+            let redactView = PrivacyRedactView(model: redactVM, onPin: { _ in }, onBeautify: { _ in }, onGoogleDrive: { _ in }, onSaveLocal: { _ in })
+            renderWindowPNG(view: redactView, appearance: NSAppearance(named: .aqua), size: NSSize(width: 920, height: 600), to: outDir.appendingPathComponent("showcase_pii_redact.png"))
+        }
+
+        // 2i. Settings & 10-Language Live Switcher (EN Light/Dark + ZH + JA + AR RTL!)
         let settingsView = SettingsRootView()
         renderWindowPNG(view: settingsView, appearance: NSAppearance(named: .aqua), size: NSSize(width: 920, height: 660), to: outDir.appendingPathComponent("settings_light.png"))
         renderWindowPNG(view: settingsView, appearance: NSAppearance(named: .darkAqua), size: NSSize(width: 920, height: 660), to: outDir.appendingPathComponent("settings_dark.png"))

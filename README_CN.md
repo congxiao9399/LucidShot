@@ -37,13 +37,14 @@
 
 | 核心能力 | **LucidShot** | CleanShot X | Screen Studio | Snipaste | ShareX |
 | :--- | :---: | :---: | :---: | :---: | :---: |
-| **支持平台** | **macOS & Windows** | 仅 macOS | 仅 macOS | macOS & Win | 仅 Windows |
+| **支持平台** | **macOS 通用版 & Win** | 仅 macOS | 仅 macOS | macOS & Win | 仅 Windows |
 | **价格与协议** | **免费 · MIT 开源** | 付费订阅 | 付费订阅 | 免费/收费 | 免费 · GPL |
+| **离线智能隐私自动脱敏（`Z`）** | ✅ | ❌ | ❌ | ❌ | ❌ |
 | **智能吸附 + 11 种标注 + 放大镜取色** | ✅ | ✅ | ❌ | ✅ | ✅ |
 | **悬浮置顶贴图 + 鼠标穿透幽灵模式** | ✅ | ✅ | ❌ | ✅ | ❌ |
 | **一键美化工作室（6 档渐变背景）** | ✅ | ✅ | ❌ | ❌ | ❌ |
-| **点击自动缩放高清录屏（类 Screen Studio）** | ✅ | ❌ | ✅ | ❌ | ❌ |
-| **离线 OCR + 表格提取导出 CSV/Excel** | ✅ | 仅 OCR | ❌ | ❌ | 需插件 |
+| **自动缩放录屏 + 裁剪变速与关键帧** | ✅ | ❌ | ✅ | ❌ | ❌ |
+| **系统自带离线 OCR + 表格导出 CSV** | ✅ 双端内置 | 仅 OCR | ❌ | ❌ | 需插件 |
 | **原位译图 + 多模态 AI 识图流式问答** | ✅ | ❌ | ❌ | ❌ | ❌ |
 | **10 国语言热切换（含阿拉伯语 RTL）** | ✅ | 仅英文 | 仅英文 | 多语言 | 多语言 |
 
@@ -58,28 +59,28 @@
       <sub><b>1. 智能截图与 11 种标注工具（<code>⌥A</code> / <code>Alt+A</code>）</b><br />窗口/控件吸附、8× 像素放大镜与 HEX 取色、箭头、序号 ①②、荧光笔、马赛克与贴纸</sub>
     </td>
     <td width="50%" align="center">
-      <img src="docs/assets/beautify-studio.png" alt="一键截图美化工作室" />
-      <sub><b>2. 一键美化工作室（<code>U</code>）</b><br />6 档高级渐变背景、圆角、边距、阴影与 5 种常用比例预设</sub>
+      <img src="docs/assets/showcase-pii-redact.png" alt="一键智能隐私自动脱敏" />
+      <sub><b>2. 一键智能隐私脱敏（<code>Z</code>）—— 100% 本地离线</b><br />自动检测 API 密钥、JWT、邮箱、手机号、IP 与银行卡号并一键打码/模糊</sub>
     </td>
   </tr>
   <tr>
     <td width="50%" align="center">
-      <img src="docs/assets/recording-studio-light.png" alt="自动缩放录屏工作室（浅色）" />
-      <sub><b>3. 自动缩放录屏工作室 — 浅色磨砂（<code>⌥⇧R</code> / <code>Alt+Shift+R</code>）</b><br />点击自动聚簇缩放、丝滑矢量光标、点击波纹、SRT 字幕轴与可选 TTS 配音</sub>
+      <img src="docs/assets/beautify-studio.png" alt="一键截图美化工作室" />
+      <sub><b>3. 一键美化工作室（<code>U</code>）</b><br />6 档高级渐变背景、圆角、边距、阴影与 5 种常用比例预设</sub>
     </td>
     <td width="50%" align="center">
-      <img src="docs/assets/recording-studio-dark.png" alt="自动缩放录屏工作室（暗夜）" />
-      <sub><b>4. 自动缩放录屏工作室 — 暗夜极客</b><br />自适应深色主题，录后无损更换背景/缩放重渲染</sub>
+      <img src="docs/assets/recording-studio-light.png" alt="自动缩放录屏工作室" />
+      <sub><b>4. 自动缩放录屏工作室（<code>⌥⇧R</code> / <code>Alt+Shift+R</code>）</b><br />点击自动缩放、头尾裁剪、0.75×–2× 变速、手动缩放关键帧、SRT 字幕与可选 TTS</sub>
     </td>
   </tr>
   <tr>
     <td width="50%" align="center">
       <img src="docs/assets/showcase-ocr.png" alt="离线 OCR 与二维码识别" />
-      <sub><b>5. 离线 OCR 与扫码识别（<code>O</code>）</b><br />毫秒级离线多语种文字提取与二维码直达链接</sub>
+      <sub><b>5. 系统内置离线 OCR 与扫码识别（<code>O</code>）</b><br />macOS Apple Vision 与 Windows 10/11 原生 OCR，零外挂依赖</sub>
     </td>
     <td width="50%" align="center">
       <img src="docs/assets/showcase-table.png" alt="智能表格提取" />
-      <sub><b>6. 智能表格提取（<code>E</code>）</b><br />一键还原截图表格结构，复制 TSV / Markdown 或导出 Excel CSV</sub>
+      <sub><b>6. 智能表格提取（<code>E</code>）</b><br />macOS 与 Windows 双端还原表格结构，一键复制 TSV / Markdown 或导出 Excel CSV</sub>
     </td>
   </tr>
   <tr>
@@ -99,7 +100,7 @@
         <source media="(prefers-color-scheme: light)" srcset="docs/assets/settings-light.png" />
         <img src="docs/assets/settings-light.png" alt="macOS 偏好设置与 10 国语言实时切换" />
       </picture>
-      <sub><b>9. macOS 设置中心与 10 国语言热切换</b><br />默认英文，免重启秒切 10 国语言（含阿拉伯语 RTL 布局）</sub>
+      <sub><b>9. macOS 通用版与 10 国语言热切换</b><br />Apple Silicon &amp; Intel 通用二进制 · Homebrew 一键装 · CLI 与内置更新检查</sub>
     </td>
     <td width="50%" align="center">
       <picture>
@@ -107,7 +108,7 @@
         <source media="(prefers-color-scheme: light)" srcset="docs/assets/windows-settings-light.png" />
         <img src="docs/assets/windows-settings-light.png" alt="Windows 原生 WPF 版本" />
       </picture>
-      <sub><b>10. 原生 Windows 10/11 版（.NET 8 WPF）</b><br />零 Electron · 系统托盘、全局热键与完整 10 国语言体验</sub>
+      <sub><b>10. 原生 Windows 10/11 版（.NET 8 WPF）</b><br />零 Electron · 原生离线 OCR、Win11 深色标题栏、自定义热键与 ~3 MB 轻量包</sub>
     </td>
   </tr>
 </table>
@@ -116,41 +117,55 @@
 
 ## 核心功能亮点
 
+### 智能隐私自动脱敏（`Z`）—— 100% 本地离线
+- 截图分享到微信、飞书、Slack、GitHub Issue 前一键按 **`Z`**，本地自动识别 **API 密钥**（`sk-`、`ghp_`、`AIza`、`AKIA`、`xoxb-`）、**JWT 令牌**、**邮箱**、**手机号**、**IPv4 地址**与 **Luhn 校验银行卡号**。
+- 支持 **像素马赛克 / 高斯模糊 / 纯色隐私遮挡条** 实时切换、按类别单独开关、点击对比原图，macOS 与 Windows 双端同步支持。
+
 ### 10 国语言原生界面（默认英文 · 实时热切换）
 - 首次启动默认为 **English**，随时可在「**偏好设置 → 通用 → 界面语言**」或「**菜单栏 / 系统托盘 → Language**」中免重启实时切换。
-- 完整覆盖 **10 种主流语言**：
+- 完整覆盖 **10 种主流语言**（689 条词条 100% 翻译覆盖）：
   `English` · `简体中文` · `繁體中文` · `日本語` · `한국어` · `Español` · `Français` · `Italiano` · `Deutsch` · `العربية`（完整支持阿拉伯语从右向左 RTL 布局）
 
 ### 精准截图、标注与悬浮贴图
-- **智能吸附（`Tab`）**：自动吸附窗口与 macOS UI 控件；支持矩形/圆形选区（`X`）、复用上次选区（`Q`）、3 秒 / 5 秒延时截图、滚动长截图（`W`，macOS）、8× 像素放大镜与 HEX 取色（`C`）。
+- **智能吸附（`Tab`）**：自动吸附窗口与 macOS UI 控件；支持矩形/圆形选区（`X`）、复用上次选区（`Q`）、3 秒 / 5 秒延时截图、滚动长截图（`W`）、8× 像素放大镜与 HEX 取色（`C`）。
 - **11 种标注工具**：点选移动（`D`）、矩形（`R`）、椭圆（`C`）、箭头（`V`）、画笔（`B`）、荧光笔（`H`）、序号标记（`N`）、文字（`T`）、170+ 表情与自定义贴纸（`K`）、像素马赛克（`M`）、高斯模糊（`F`）及撤销（`⌘Z` / `Ctrl+Z`）。
 - **悬浮置顶贴图（`P`）**：滚轮缩放、`Option/Alt + 滚轮` 调透明度、缩点边缘停靠（`M`）以及鼠标穿透幽灵模式（`X` / 全局退出 `⌥⇧X` 或 `Alt+Shift+X`）。
 
 ### 自动缩放录屏（`⌥⇧R` / `Alt+Shift+R`）与 GIF 录制（`I`）
-- **类 Screen Studio 自动缩放**：点击自动聚簇、Catmull-Rom 丝滑光标平滑、点击波纹、零黑边视口夹紧、渐变画布衬底与录后无损重渲染。
+- **类 Screen Studio 自动缩放 + 剪辑变速**：点击自动聚簇、Catmull-Rom 光标平滑、点击波纹、零黑边夹紧、**头尾裁剪（In/Out）**、**倍速调节（`0.75×`–`2.0×`）**、**手动缩放关键帧**、渐变画布与录后无损重渲染。
 - **可选自定义 HTTP TTS 解说配音**：支持对接任意自建本地/局域网 HTTP TTS 服务，生成配音与 UTF-8 `.srt` 字幕并以原声 `-18 dB` 自动闪避混流（[`docs/TTS_SERVER_API.md`](docs/TTS_SERVER_API.md)）。
 
-### 离线 Vision 识别、原位翻译、AI 问答与云盘归档
-- **离线 OCR（`O`）与智能表格提取（`E`）**：快速提取文字、二维码并导出 TSV / CSV / Markdown 表格。
+### 离线 Vision 识别、原位翻译、AI 问答、CLI 与云盘归档
+- **双端系统内置离线 OCR（`O`）与智能表格提取（`E`）**：macOS 使用 Apple Vision，Windows 直接调用系统内置 `Windows.Media.Ocr`（零外挂依赖），支持文字提取、扫码与 Excel CSV / TSV / Markdown 导出。
 - **原位译图（`L`）与多模态 AI 问答（`A`）**：免 Key 极速翻译 + 内置 **DeepSeek**、**Google Gemini**、**OpenAI**、**OpenRouter** 与 **本地离线 Ollama** 预设。
+- **macOS CLI 自动化（无缝接入 Raycast / Alfred / 脚本）**：
+  ```bash
+  /Applications/LucidShot.app/Contents/MacOS/LucidShot capture --redact --output shot.png
+  /Applications/LucidShot.app/Contents/MacOS/LucidShot redact secrets.png clean.png --style mosaic
+  ```
 - **离线全文检索画廊与 Google Drive 同步（`G`）**：本地自动 OCR 索引搜图，自动探测本机 Google Drive 目录按月归档（`LucidShot Captures/YYYY-MM/`）。
 
 ---
 
 ## 下载与安装
 
-### macOS（macOS 14+ Apple Silicon）
-1. 前往 [**GitHub Releases**](https://github.com/congxiao9399/LucidShot/releases/latest) 下载 **`LucidShot-<version>.dmg`**。
-2. 将 **`LucidShot.app`** 拖入 **`Applications`（应用程序）**。
-3. 开源社区版采用 ad-hoc 自签名，首次启动前请执行一次命令移除隔离属性：
-   ```bash
-   xattr -cr /Applications/LucidShot.app
-   ```
-4. 启动 **LucidShot** 并在「系统设置 → 隐私与安全性」中开启「录屏与系统录音」（建议同时开启「辅助功能」）。
+### macOS（macOS 14+ 通用二进制 — 同时支持 Apple Silicon & Intel）
+- **Homebrew 一键安装（推荐，自动清理 quarantine 属性）：**
+  ```bash
+  brew install --cask congxiao9399/tap/lucidshot
+  ```
+- **手动下载通用 DMG：**
+  1. 前往 [**GitHub Releases**](https://github.com/congxiao9399/LucidShot/releases/latest) 下载 **`LucidShot-<version>.dmg`** 并拖入 **`Applications`（应用程序）**。
+  2. 开源社区版采用 ad-hoc 自签名，首次启动前执行一次命令移除隔离属性：
+     ```bash
+     xattr -cr /Applications/LucidShot.app
+     ```
+  3. 启动 **LucidShot** 并在「系统设置 → 隐私与安全性」中开启「录屏与系统录音」。
 
 ### Windows（Windows 10/11 x64）
-- **安装版（推荐）**：前往 [**GitHub Releases**](https://github.com/congxiao9399/LucidShot/releases/latest) 下载 **`LucidShot-<version>-win-x64-Setup.exe`** 双击安装（已自包含运行环境，无需额外装 .NET）。
-- **绿色便携版**：下载 **`LucidShot-<version>-win-x64-portable.zip`**，解压后直接双击 **`LucidShot.exe`**。
+- **安装版（推荐）**：前往 [**GitHub Releases**](https://github.com/congxiao9399/LucidShot/releases/latest) 下载 **`LucidShot-<version>-win-x64-Setup.exe`** 双击安装（自包含运行环境，无需装 .NET）。
+- **绿色便携版**：下载 **`LucidShot-<version>-win-x64-portable.zip`**，解压后直接运行 **`LucidShot.exe`**。
+- **超轻 Lite 版（~3 MB）**：若电脑已安装 .NET 8 Desktop Runtime，可直接下载 **`LucidShot-<version>-win-x64-lite.zip`**。
 - **可选安装 FFmpeg（用于 MP4/GIF 导出）**：
   ```powershell
   winget install Gyan.FFmpeg

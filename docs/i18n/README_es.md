@@ -216,3 +216,15 @@ Si LucidShot te ahorra tiempo o sustituye utilidades de pago en tu flujo de trab
 ## Licencia
 
 Distribuido bajo la [Licencia MIT](../../LICENSE).
+---
+
+## Novedades en v1.2.0
+
+- **Censura inteligente automática PII (`Z` · 100 % sin conexión)**: Detecta y oculta automáticamente claves API (`sk-`, `ghp_`, `AIza`, `AKIA`), tokens JWT, correos, teléfonos, IPs y tarjetas con mosaico, desenfoque o barra sólida antes de compartir (macOS y Windows).
+- **Binario Universal para macOS (Apple Silicon e Intel) y Homebrew Tap oficial**:
+  ```bash
+  brew install --cask congxiao9399/tap/lucidshot
+  ```
+- **Recorte, velocidad y fotogramas clave de zoom**: Recorta inicio/fin, ajusta velocidad (`0.75×`–`2.0×`) y añade puntos de zoom manuales en tus grabaciones.
+- **OCR nativo integrado en Windows y paquete Lite (~3 MB)**: `Windows.Media.Ocr` sin dependencias externas, extracción de tablas (`E`), texto (`T`), desenfoque (`F`), selección circular (`X`), captura con desplazamiento (`W`), grabador de atajos personalizados, barra de título oscura de Windows 11 y `win-x64-lite.zip`.
+- **Automatización CLI en macOS y comprobador de actualizaciones**: Ejecuta `LucidShot capture --redact --output shot.png` o `LucidShot redact in.png out.png` desde Raycast, Alfred o terminal.

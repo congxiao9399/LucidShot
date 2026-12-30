@@ -19,7 +19,7 @@ enum StickerPickerCategory: Int, CaseIterable, Identifiable {
 }
 
 enum CaptureToolbarAction {
-    case pin, beautify, scroll, gif, recordVideo, ocr, table, translate, ai, googleDrive, save, copy, cancel
+    case pin, beautify, redact, scroll, gif, recordVideo, ocr, table, translate, ai, googleDrive, save, copy, cancel
     case undo, deleteSelected
     case selectTool(AnnotationTool)
     case selectColor(NSColor)
@@ -198,6 +198,9 @@ struct CaptureToolbarDockView: View {
                 }
                 featureChip(id: "beautify", symbol: "wand.and.stars", title: L10n.tr("Beautify"), hint: L10n.tr("Beautify Screenshot  U"), iconTint: Color(hex: 0xDB2777)) {
                     onAction(.beautify)
+                }
+                featureChip(id: "redact", symbol: "eye.slash.fill", title: L10n.tr("Redact"), hint: L10n.tr("Auto-Redact Sensitive Info (API Keys / PII)  Z"), iconTint: Color(hex: 0xDC2626)) {
+                    onAction(.redact)
                 }
                 featureChip(id: "scroll", symbol: "scroll", title: L10n.tr("Scroll"), hint: L10n.tr("Scrolling Capture  W"), iconTint: Color(hex: 0x0284C7)) {
                     onAction(.scroll)

@@ -145,6 +145,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 let itemActions = NSMenu()
                 itemActions.addItem(makeHistoryAction(L10n.tr("Pin"), tag: idx, selector: #selector(historyPin(_:))))
                 itemActions.addItem(makeHistoryAction(L10n.tr("Beautify Screenshot"), tag: idx, selector: #selector(historyBeautify(_:))))
+                itemActions.addItem(makeHistoryAction(L10n.tr("Auto-Redact Sensitive Info"), tag: idx, selector: #selector(historyRedact(_:))))
                 itemActions.addItem(makeHistoryAction(L10n.tr("OCR Text & QR Scan"), tag: idx, selector: #selector(historyOCR(_:))))
                 itemActions.addItem(makeHistoryAction(L10n.tr("Extract Table (Excel / CSV)"), tag: idx, selector: #selector(historyTable(_:))))
                 itemActions.addItem(makeHistoryAction(L10n.tr("Translate Image"), tag: idx, selector: #selector(historyTranslate(_:))))
@@ -182,6 +183,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(langItem)
 
         menu.addItem(.separator())
+        addMenuItem(L10n.tr("Check for Updates…"), shortcut: "", symbol: "arrow.triangle.2.circlepath", action: #selector(menuCheckForUpdates))
         addMenuItem(L10n.tr("Preferences & Permissions…"), shortcut: "⌘,", symbol: "gearshape", action: #selector(menuOpenSettings))
         addMenuItem(L10n.tr("Quit LucidShot"), shortcut: "⌘Q", symbol: "power", action: #selector(menuQuit))
     }
@@ -220,6 +222,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func setupPinCallbacks() {
         PinWindowManager.shared.callbacks = PinActionCallbacks(
             onBeautify: { [weak self] img in self?.openBeautify(img) },
+            onRedact: { [weak self] img in self?.openRedact(img) },
             onOCR: { [weak self] img in self?.openOCR(img) },
             onTable: { img in SmartTableWindowController.show(image: img) },
             onTranslate: { [weak self] img in self?.openTranslate(img) },
@@ -254,6 +257,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             case .beautify(let img):
                 AppSettings.shared.recordCapture(img, label: L10n.tr("Beautify"))
                 self.openBeautify(img)
+
+            case .redact(let img):
+                AppSettings.shared.recordCapture(img, label: L10n.tr("Redact"))
+                self.openRedact(img)
 
             case .scrollCapture(let display, let flippedRect, let initialCG):
                 self.startScrollingCapture(display: display, flippedRect: flippedRect, initialCG: initialCG)
@@ -497,6 +504,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         )
     }
 
+    func openRedact(_ image: NSImage) {
+        PrivacyRedactWindowController.show(
+            image: image,
+            onPin: { img in PinWindowManager.shared.pin(image: img) },
+            onBeautify: { [weak self] img in self?.openBeautify(img) },
+            onGoogleDrive: { [weak self] img in self?.saveToGoogleDrive(img, prefix: "LucidShot_Redacted") },
+            onSaveLocal: { [weak self] img in self?.saveToLocal(img) }
+        )
+    }
+
     func openAIFromOutside(_ image: NSImage) {
         openAI(image)
     }
@@ -610,6 +627,41 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func menuCollapseAllPins() { PinWindowManager.shared.collapseAllToDots() }
     @objc private func menuExpandAllPins() { PinWindowManager.shared.expandAllFromDots() }
     @objc private func menuCloseAllPins() { PinWindowManager.shared.closeAllPins() }
+    @objc private func menuCheckForUpdates() {
+        let current = appVersion
+        Task { @MainActor in
+            do {
+                let info = try await UpdateCheckerCore.checkLatest(currentVersion: current)
+                if info.isUpdateAvailable {
+                    HUDToast.show(
+                        title: L10n.tr("New Version Available: v{version}", ["version": info.latestVersion]),
+                        subtitle: L10n.tr("You are running v{current}. Click to open the release page.", ["current": info.currentVersion]),
+                        icon: "arrow.down.circle.fill",
+                        accentColor: StudioTheme.nsAccent,
+                        duration: 7.0,
+                        actionTitle: L10n.tr("Download Release"),
+                        onAction: { NSWorkspace.shared.open(info.releaseURL) }
+                    )
+                } else {
+                    HUDToast.show(
+                        title: L10n.tr("You're Up to Date"),
+                        subtitle: L10n.tr("LucidShot v{version} is the latest release.", ["version": info.currentVersion]),
+                        icon: "checkmark.circle.fill",
+                        accentColor: .systemGreen,
+                        duration: 3.2
+                    )
+                }
+            } catch {
+                HUDToast.show(
+                    title: L10n.tr("Update Check Failed"),
+                    subtitle: error.localizedDescription,
+                    icon: "exclamationmark.triangle.fill",
+                    accentColor: .systemOrange,
+                    duration: 4.0
+                )
+            }
+        }
+    }
     @objc private func menuOpenSettings() { SettingsWindowController.show(tab: .general) }
     @objc private func menuQuit() { NSApp.terminate(nil) }
 
@@ -638,6 +690,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
     @objc private func historyBeautify(_ sender: NSMenuItem) {
         if let img = historyImage(for: sender) { openBeautify(img) }
+    }
+    @objc private func historyRedact(_ sender: NSMenuItem) {
+        if let img = historyImage(for: sender) { openRedact(img) }
     }
     @objc private func historyOCR(_ sender: NSMenuItem) {
         if let img = historyImage(for: sender) { openOCR(img) }

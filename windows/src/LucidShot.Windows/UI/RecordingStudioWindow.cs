@@ -92,6 +92,9 @@ public sealed class RecordingStudioWindow : Window
     private BeautifyBackgroundPreset _backdrop;
     private bool _autoZoom;
     private double _zoomScale;
+    private double _trimStart;
+    private double _trimEnd;
+    private double _playbackSpeed = 1.0;
     private readonly System.Windows.Controls.Image _posterView = new() { Stretch = Stretch.Uniform };
     private readonly TextBlock _metaBadge = new();
     private readonly TextBlock _ttsStatus = new();
@@ -105,6 +108,8 @@ public sealed class RecordingStudioWindow : Window
         _backdrop = BeautifyPresetInfo.ParseBackdrop(AppSettingsStore.Shared.Data.RecBackdropPreset);
         _autoZoom = AppSettingsStore.Shared.Data.RecAutoZoomEnabled;
         _zoomScale = AppSettingsStore.Shared.Data.RecZoomScale;
+        _trimStart = 0.0;
+        _trimEnd = Math.Max(0.4, result.DurationSeconds);
 
         Title = L10n.Tr("Auto-Zoom Recording Studio");
         Width = 1040;
@@ -112,6 +117,7 @@ public sealed class RecordingStudioWindow : Window
         MinWidth = 860;
         MinHeight = 620;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
+        Win32Interop.ApplyDarkTitleBar(this, forceDark);
 
         Content = BuildContent(forceDark);
         SyncView();
@@ -299,13 +305,59 @@ public sealed class RecordingStudioWindow : Window
         }
         inner.Children.Add(swGrid);
 
+        // Trim In / Out + Playback Speed
+        double maxDur = Math.Max(0.5, _result.DurationSeconds);
+        var trimLabel = new TextBlock
+        {
+            Text = $"{_trimStart:0.0}s – {_trimEnd:0.0}s",
+            FontFamily = StudioTheme.MonoFont,
+            FontSize = 11.5,
+            Foreground = p.InkPrimary
+        };
+        var tHeader = new DockPanel { Margin = new Thickness(0, 4, 0, 2) };
+        DockPanel.SetDock(trimLabel, Dock.Right);
+        tHeader.Children.Add(trimLabel);
+        tHeader.Children.Add(new TextBlock { Text = L10n.Tr("Trim Range"), FontSize = 12, Foreground = p.InkSecondary });
+        inner.Children.Add(tHeader);
+
+        var trimStartSlider = new Slider { Minimum = 0, Maximum = Math.Max(0.2, maxDur - 0.3), Value = _trimStart, Margin = new Thickness(0, 2, 0, 2) };
+        var trimEndSlider = new Slider { Minimum = 0.3, Maximum = maxDur, Value = _trimEnd, Margin = new Thickness(0, 2, 0, 8) };
+        trimStartSlider.ValueChanged += (_, e) =>
+        {
+            _trimStart = Math.Min(e.NewValue, Math.Max(0, _trimEnd - 0.3));
+            trimLabel.Text = $"{_trimStart:0.0}s – {_trimEnd:0.0}s";
+        };
+        trimEndSlider.ValueChanged += (_, e) =>
+        {
+            _trimEnd = Math.Max(e.NewValue, Math.Min(maxDur, _trimStart + 0.3));
+            trimLabel.Text = $"{_trimStart:0.0}s – {_trimEnd:0.0}s";
+        };
+        inner.Children.Add(trimStartSlider);
+        inner.Children.Add(trimEndSlider);
+
+        var speedRow = new DockPanel { Margin = new Thickness(0, 0, 0, 10) };
+        double[] speedChoices = [0.75, 1.0, 1.25, 1.5, 2.0];
+        var speedBox = new System.Windows.Controls.ComboBox { Width = 104 };
+        foreach (var sp in speedChoices) speedBox.Items.Add($"{sp:0.##}×");
+        speedBox.SelectedIndex = 1;
+        speedBox.SelectionChanged += (_, _) =>
+        {
+            if (speedBox.SelectedIndex >= 0 && speedBox.SelectedIndex < speedChoices.Length)
+                _playbackSpeed = speedChoices[speedBox.SelectedIndex];
+        };
+        DockPanel.SetDock(speedBox, Dock.Right);
+        speedRow.Children.Add(speedBox);
+        speedRow.Children.Add(new TextBlock { Text = L10n.Tr("Playback Speed"), FontSize = 12, Foreground = p.InkSecondary, VerticalAlignment = VerticalAlignment.Center });
+        inner.Children.Add(speedRow);
+
         var rerenderBtn = StudioTheme.SecondaryButton(p, L10n.Tr("Apply & Re-Render"), async () =>
         {
             if (_result.RawFrames.Count == 0) return;
             _result = await ScreenRecorderService.ComposeFramesAsync(
                 _result.RawFrames, _result.CursorSamples, _result.Clicks,
                 _result.DurationSeconds, _result.Fps, AppSettingsStore.Shared,
-                _result.Format == "gif", _backdrop, _autoZoom, _zoomScale);
+                _result.Format == "gif", _backdrop, _autoZoom, _zoomScale,
+                _trimStart, _trimEnd, _playbackSpeed);
             SyncView();
         }, compact: true);
         rerenderBtn.Margin = new Thickness(0, 2, 0, 16);

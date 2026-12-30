@@ -61,6 +61,10 @@ final class RecordingPreviewViewModel: ObservableObject {
     @Published var cornerRadius: Double
     @Published var showCursor: Bool
     @Published var fps: Int
+    @Published var trimStartSeconds: Double
+    @Published var trimEndSeconds: Double
+    @Published var playbackSpeed: Double
+    @Published var extraZoomClicks: [RecordedMouseClick]
 
     @Published var ttsServerURL: String
     @Published var ttsServerOnline: Bool = false
@@ -94,6 +98,7 @@ final class RecordingPreviewViewModel: ObservableObject {
 
     var currentVideoURL: URL { result.videoURL }
     var currentSRTURL: URL? { result.srtURL }
+    var sourceDurationSeconds: Double { max(0.5, result.metadata.durationSeconds) }
 
     init(result: RecordedVideoResult, skipProbe: Bool = false) {
         self.result = result
@@ -107,6 +112,11 @@ final class RecordingPreviewViewModel: ObservableObject {
         self.cornerRadius = Double(result.options.cornerRadius)
         self.showCursor = result.options.showCursor
         self.fps = result.options.fps
+        let srcDur = max(0.5, result.metadata.durationSeconds)
+        self.trimStartSeconds = max(0, min(srcDur - 0.3, result.options.trimStartSeconds))
+        self.trimEndSeconds = result.options.trimEndSeconds.map { max(0.3, min(srcDur, $0)) } ?? srcDur
+        self.playbackSpeed = result.options.playbackSpeed
+        self.extraZoomClicks = result.options.extraZoomClicks
 
         self.ttsServerURL = s.recTTSServerURL
         self.selectedPresetName = s.recTTSPreset
@@ -115,6 +125,35 @@ final class RecordingPreviewViewModel: ObservableObject {
         if !skipProbe {
             Task { await refreshTTSStatus() }
         }
+    }
+
+    func addZoomKeyframeAtPlayhead() {
+        let playheadSec = CMTimeGetSeconds(player.currentTime())
+        let sourceTime: Double
+        if playheadSec.isFinite && playheadSec >= 0 {
+            sourceTime = min(sourceDurationSeconds, max(0, trimStartSeconds + playheadSec * playbackSpeed))
+        } else {
+            sourceTime = (trimStartSeconds + trimEndSeconds) * 0.5
+        }
+        let targetPt: CGPoint
+        if let nearest = result.metadata.cursorSamples.min(by: { abs($0.time - sourceTime) < abs($1.time - sourceTime) }) {
+            targetPt = nearest.normalizedPoint
+        } else {
+            targetPt = CGPoint(x: 0.5, y: 0.5)
+        }
+        extraZoomClicks.append(RecordedMouseClick(time: sourceTime, normalizedPoint: targetPt))
+        extraZoomClicks.sort { $0.time < $1.time }
+        HUDToast.show(
+            title: L10n.tr("Zoom Keyframe Added at {sec}s", ["sec": String(format: "%.1f", sourceTime)]),
+            subtitle: L10n.tr("Click Apply & Re-Render to bake manual zoom keyframes"),
+            icon: "plus.magnifyingglass",
+            accentColor: StudioTheme.nsAccent,
+            duration: 2.2
+        )
+    }
+
+    func clearExtraZoomKeyframes() {
+        extraZoomClicks.removeAll()
     }
 
     func cleanupPlayer() {
@@ -162,6 +201,12 @@ final class RecordingPreviewViewModel: ObservableObject {
         opts.cornerRadius = CGFloat(cornerRadius)
         opts.showCursor = showCursor
         opts.fps = fps
+        let safeStart = max(0.0, min(sourceDurationSeconds - 0.3, trimStartSeconds))
+        let safeEnd = max(safeStart + 0.3, min(sourceDurationSeconds, trimEndSeconds))
+        opts.trimStartSeconds = safeStart
+        opts.trimEndSeconds = safeEnd >= sourceDurationSeconds - 0.05 ? nil : safeEnd
+        opts.playbackSpeed = playbackSpeed
+        opts.extraZoomClicks = extraZoomClicks
 
         AppSettings.shared.recAutoZoomEnabled = autoZoomEnabled
         AppSettings.shared.recZoomScale = zoomScale
@@ -630,6 +675,101 @@ struct RecordingPreviewStudioView: View {
                                     .buttonStyle(.plain)
                                 }
                             }
+
+                            // Trim Start / End, Playback Speed & Manual Zoom Keyframes
+                            VStack(alignment: .leading, spacing: 8) {
+                                HStack {
+                                    Text(L10n.tr("Trim Range"))
+                                        .font(StudioTheme.fontCaptionMedium)
+                                        .foregroundStyle(StudioTheme.inkSecondary)
+                                    Spacer()
+                                    Text(String(format: "%.1fs – %.1fs", model.trimStartSeconds, model.trimEndSeconds))
+                                        .font(StudioTheme.fontMonoCaption)
+                                        .foregroundStyle(StudioTheme.inkPrimary)
+                                }
+                                HStack(spacing: 8) {
+                                    Text(L10n.tr("In"))
+                                        .font(.system(size: 10.5, weight: .medium))
+                                        .foregroundStyle(StudioTheme.inkMuted)
+                                        .frame(width: 24, alignment: .leading)
+                                    Slider(
+                                        value: Binding(
+                                            get: { model.trimStartSeconds },
+                                            set: { val in
+                                                let clamped = min(val, max(0, model.trimEndSeconds - 0.3))
+                                                model.trimStartSeconds = (clamped * 10).rounded() / 10.0
+                                            }
+                                        ),
+                                        in: 0...max(0.4, model.sourceDurationSeconds - 0.3)
+                                    )
+                                    .tint(StudioTheme.accent)
+                                }
+                                HStack(spacing: 8) {
+                                    Text(L10n.tr("Out"))
+                                        .font(.system(size: 10.5, weight: .medium))
+                                        .foregroundStyle(StudioTheme.inkMuted)
+                                        .frame(width: 24, alignment: .leading)
+                                    Slider(
+                                        value: Binding(
+                                            get: { model.trimEndSeconds },
+                                            set: { val in
+                                                let clamped = max(val, min(model.sourceDurationSeconds, model.trimStartSeconds + 0.3))
+                                                model.trimEndSeconds = (clamped * 10).rounded() / 10.0
+                                            }
+                                        ),
+                                        in: 0.3...max(0.5, model.sourceDurationSeconds)
+                                    )
+                                    .tint(StudioTheme.accent)
+                                }
+
+                                HStack {
+                                    Text(L10n.tr("Playback Speed"))
+                                        .font(StudioTheme.fontCaptionMedium)
+                                        .foregroundStyle(StudioTheme.inkSecondary)
+                                    Spacer()
+                                    Picker("", selection: $model.playbackSpeed) {
+                                        Text("0.75×").tag(0.75)
+                                        Text("1×").tag(1.0)
+                                        Text("1.25×").tag(1.25)
+                                        Text("1.5×").tag(1.5)
+                                        Text("2×").tag(2.0)
+                                    }
+                                    .labelsHidden()
+                                    .pickerStyle(.segmented)
+                                    .frame(width: 196)
+                                }
+
+                                HStack(spacing: 6) {
+                                    Button {
+                                        model.addZoomKeyframeAtPlayhead()
+                                    } label: {
+                                        HStack(spacing: 4) {
+                                            Image(systemName: "plus.magnifyingglass")
+                                                .font(.system(size: 11, weight: .semibold))
+                                            Text(L10n.tr("+ Zoom Keyframe"))
+                                        }
+                                    }
+                                    .buttonStyle(StudioSecondaryButtonStyle(compact: true))
+
+                                    if !model.extraZoomClicks.isEmpty {
+                                        Text("+\(model.extraZoomClicks.count)")
+                                            .font(StudioTheme.fontMonoCaption)
+                                            .foregroundStyle(StudioTheme.accent)
+                                            .padding(.horizontal, 6)
+                                            .padding(.vertical, 2)
+                                            .background(StudioTheme.accentSoft, in: Capsule())
+
+                                        Button(L10n.tr("Reset")) {
+                                            model.clearExtraZoomKeyframes()
+                                        }
+                                        .buttonStyle(StudioSecondaryButtonStyle(compact: true))
+                                    }
+                                    Spacer()
+                                }
+                            }
+                            .padding(10)
+                            .background(StudioTheme.surfaceElevated, in: RoundedRectangle(cornerRadius: 8))
+                            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(StudioTheme.borderSubtle, lineWidth: 1))
 
                             HStack {
                                 Picker(L10n.tr("Frame Rate"), selection: $model.fps) {

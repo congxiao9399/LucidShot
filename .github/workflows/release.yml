@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag to build and publish (e.g. v1.1.0)'
+        description: 'Release tag to build and publish (e.g. v1.2.0)'
         required: true
-        default: 'v1.1.0'
+        default: 'v1.2.0'
 
 permissions:
   contents: write
@@ -46,11 +46,15 @@ jobs:
       - name: Run full Swift test suite
         run: swift test
 
-      - name: Build LucidShot macOS DMG
+      - name: Build Universal macOS DMG (Apple Silicon + Intel)
         run: |
           VERSION="${{ needs.meta.outputs.version }}"
           /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString ${VERSION}" Resources/Info.plist
-          bash scripts/build_app.sh --dmg
+          bash scripts/build_app.sh --universal --dmg
+          ARCHS="$(lipo -info build/LucidShot.app/Contents/MacOS/LucidShot)"
+          echo "Verified Universal Binary: ${ARCHS}"
+          echo "${ARCHS}" | grep -q "arm64"
+          echo "${ARCHS}" | grep -q "x86_64"
           ls -lh dist/
           test -f "dist/LucidShot-${VERSION}.dmg"
 
@@ -78,19 +82,29 @@ jobs:
           dotnet build windows/LucidShot.sln -c Release
           dotnet test windows/tests/LucidShot.Core.Tests/LucidShot.Core.Tests.csproj -c Release --no-build
 
-      - name: Publish portable ZIP and Inno Setup installer
+      - name: Publish Installer, Portable ZIP & Ultra-Light Lite ZIP
         shell: pwsh
         run: |
           $version = "${{ needs.meta.outputs.version }}"
           New-Item -ItemType Directory -Force -Path dist | Out-Null
+
+          # 1. Self-contained package (zero prerequisites)
           dotnet publish windows/src/LucidShot.Windows/LucidShot.Windows.csproj `
             -c Release -r win-x64 --self-contained true `
             -p:PublishSingleFile=false `
             -p:Version=$version `
             -o windows/publish/win-x64
-
           Compress-Archive -Path "windows/publish/win-x64/*" -DestinationPath "dist/LucidShot-${version}-win-x64-portable.zip" -Force
           iscc "/DMyAppVersion=${version}" windows/installer/LucidShot.iss
+
+          # 2. Framework-dependent Lite package (~3 MB for PCs with .NET 8 Desktop Runtime)
+          dotnet publish windows/src/LucidShot.Windows/LucidShot.Windows.csproj `
+            -c Release -r win-x64 --self-contained false `
+            -p:PublishSingleFile=false `
+            -p:Version=$version `
+            -o windows/publish/win-x64-lite
+          Compress-Archive -Path "windows/publish/win-x64-lite/*" -DestinationPath "dist/LucidShot-${version}-win-x64-lite.zip" -Force
+
           Get-ChildItem dist/
 
       - name: Upload Windows release artifacts
@@ -98,8 +112,9 @@ jobs:
         with:
           name: release-windows
           path: |
-            dist/LucidShot-*-win-x64-portable.zip
             dist/LucidShot-*-win-x64-Setup.exe
+            dist/LucidShot-*-win-x64-portable.zip
+            dist/LucidShot-*-win-x64-lite.zip
 
   publish-release:
     needs: [meta, build-macos, build-windows]
@@ -126,22 +141,32 @@ jobs:
           cd release_assets
 
           cat > /tmp/release_notes.md <<'EOF'
-          ## LucidShot __TAG__ (macOS + Windows)
+          ## LucidShot __TAG__ (macOS Universal + Windows Native)
 
-          Ultra-lightweight native visual capture, annotation, beautify, auto-zoom screen recording, OCR, in-place translation, and multimodal AI vision studio — now available natively for **both macOS and Windows**!
+          Ultra-lightweight native visual capture, Smart PII Auto-Redact, auto-zoom screen recording, offline OCR & table extraction, in-place translation, and multimodal AI vision studio — built natively for **macOS (Apple Silicon & Intel)** and **Windows 10/11**.
 
           ### What's New in __TAG__
-          - **Native Windows Version (.NET 8 WPF)**: Full native desktop app with zero Electron overhead — system tray, global hotkeys (`Alt+A` / `Alt+Shift+R`), smart window snapping, 8× magnifier + HEX copy, annotations, floating pins with click-through Ghost mode, Beautify Studio, Auto-Zoom MP4/GIF recording, OCR/Translation/AI Vision, and portable `.zip` + Windows `Setup.exe` installer!
-          - **10-Language Live UI + 10-Language Documentation**: Defaults to English with instant live switching (no restart) across **English**, **简体中文**, **繁體中文**, **日本語**, **한국어**, **Español**, **Français**, **Italiano**, **Deutsch**, and **العربية** (full RTL layout support).
-          - **Full-Feature Product Showcase & Website**: Real rendered product tour video/GIF and interactive landing page at https://congxiao9399.github.io/LucidShot/
+          - **Smart PII Auto-Redact (`Z`) — macOS & Windows**: 100% offline detection and one-click redaction of API Keys (`sk-`, `ghp_`, `AIza`, `AKIA`, `xoxb-`), JWTs, emails, phone numbers, IPv4 addresses, and Luhn-validated card numbers with Pixel Mosaic, Gaussian Blur, or Solid Privacy Bar.
+          - **macOS Universal Binary (`arm64` + `x86_64`) & Official Homebrew Tap**: Install on Apple Silicon or Intel Macs in one line:
+            ```bash
+            brew install --cask congxiao9399/tap/lucidshot
+            ```
+          - **Recording Studio Trim, Playback Speed & Manual Zoom Keyframes**: Trim In/Out points, adjust playback speed (`0.75×` – `2.0×`), and drop manual zoom keyframes right on the timeline.
+          - **macOS CLI Subcommands**: Automate captures and offline redaction from Raycast, Alfred, or shell scripts (`LucidShot capture --redact --output shot.png`, `LucidShot redact in.png out.png`).
+          - **Windows Native Offline OCR, Smart Table & Full Feature Parity**: Built-in Windows 10/11 `Windows.Media.Ocr` (zero external dependencies), Smart Table Extraction (`E` → TSV / Markdown / UTF-8 CSV), Text (`T`), Gaussian Blur (`F`), Circular Selection (`X`), Scrolling Long Capture (`W`), Custom Global Hotkey Recorder, Windows 11 Dark Titlebar, In-App Update Checker, and a ~3 MB **Lite ZIP** option!
+          - **100% 10-Language UI Parity**: All 689 UI strings natively translated across English, 简体中文, 繁體中文, 日本語, 한국어, Español, Français, Italiano, Deutsch, and العربية (RTL).
 
           ### Downloads
 
           | Platform | Package | Notes |
           | :--- | :--- | :--- |
-          | **macOS 14+ (Apple Silicon)** | `LucidShot-__VERSION__.dmg` | Drag to Applications, then run `xattr -cr /Applications/LucidShot.app` once before first launch |
-          | **Windows 10/11 (x64 Installer)** | `LucidShot-__VERSION__-win-x64-Setup.exe` | Guided Windows installer (no .NET runtime required) |
-          | **Windows 10/11 (x64 Portable)** | `LucidShot-__VERSION__-win-x64-portable.zip` | Unzip anywhere and launch `LucidShot.exe` |
+          | **macOS 14+ (Homebrew — Recommended)** | `brew install --cask congxiao9399/tap/lucidshot` | Universal (`arm64` + `x86_64`), auto-clears quarantine attribute |
+          | **macOS 14+ (Universal DMG)** | `LucidShot-__VERSION__.dmg` | Apple Silicon & Intel. Drag to Applications, then run `xattr -cr /Applications/LucidShot.app` once |
+          | **Windows 10/11 (x64 Installer)** | `LucidShot-__VERSION__-win-x64-Setup.exe` | Guided Windows installer (self-contained, no runtime needed) |
+          | **Windows 10/11 (x64 Portable)** | `LucidShot-__VERSION__-win-x64-portable.zip` | Unzip anywhere and launch `LucidShot.exe` (self-contained) |
+          | **Windows 10/11 (x64 Lite ~3 MB)** | `LucidShot-__VERSION__-win-x64-lite.zip` | Ultra-tiny framework-dependent ZIP (requires .NET 8 Desktop Runtime) |
+
+          Website: https://congxiao9399.github.io/LucidShot/
           EOF
 
           sed -i -e "s|__TAG__|${TAG}|g" -e "s|__VERSION__|${VERSION}|g" /tmp/release_notes.md
@@ -154,9 +179,9 @@ jobs:
           REPO="${{ github.repository }}"
           if gh release view "${TAG}" -R "${REPO}" >/dev/null 2>&1; then
             gh release upload "${TAG}" -R "${REPO}" LucidShot-* SHA256SUMS.txt --clobber
-            gh release edit "${TAG}" -R "${REPO}" --title "LucidShot ${TAG} (macOS + Windows)" --notes-file /tmp/release_notes.md
+            gh release edit "${TAG}" -R "${REPO}" --title "LucidShot ${TAG} (macOS Universal + Windows)" --notes-file /tmp/release_notes.md
           else
             gh release create "${TAG}" -R "${REPO}" LucidShot-* SHA256SUMS.txt \
-              --title "LucidShot ${TAG} (macOS + Windows)" \
+              --title "LucidShot ${TAG} (macOS Universal + Windows)" \
               --notes-file /tmp/release_notes.md
           fi

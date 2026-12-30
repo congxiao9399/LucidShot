@@ -1,0 +1,189 @@
+import Foundation
+import AppKit
+import LucidShotCore
+
+/// Command-line interface for Raycast, Alfred, Apple Shortcuts, and shell automation.
+/// Usage:
+///   LucidShot --version
+///   LucidShot --help
+///   LucidShot redact <input.png> <output.png> [--style mosaic|blur|solid]
+///   LucidShot capture [--output <path.png>] [--redact] [--ocr] [--style mosaic|blur|solid]
+@MainActor
+enum CLIRunner {
+    static let currentAppVersion: String = {
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.2.0"
+    }()
+
+    static func runAndExitIfCLIRequest() {
+        let args = Array(CommandLine.arguments.dropFirst())
+        guard let first = args.first else { return }
+
+        // Ignore macOS LaunchServices / Xcode system flags
+        if first.hasPrefix("-psn_") || first == "-NSDocumentRevisionsDebugMode" {
+            return
+        }
+
+        switch first {
+        case "-h", "--help", "help":
+            printHelp()
+            Darwin.exit(0)
+
+        case "-v", "--version", "version":
+            print("LucidShot \(currentAppVersion)")
+            Darwin.exit(0)
+
+        case "redact":
+            runRedactCLI(args: Array(args.dropFirst()))
+
+        case "capture":
+            runCaptureCLI(args: Array(args.dropFirst()))
+
+        default:
+            return
+        }
+    }
+
+    private static func printHelp() {
+        print("""
+        LucidShot \(currentAppVersion) — Native macOS Visual Capture, OCR, Auto-Zoom & PII Privacy Studio
+
+        USAGE:
+          LucidShot                                       Launch menu bar app
+          LucidShot --version                             Print version
+          LucidShot --help                                Show this help message
+          LucidShot redact <in.png> <out.png> [options]   Offline auto-redact API keys, emails, phones, IPs & cards
+          LucidShot capture [options]                     Interactive capture for Raycast / Alfred / scripts
+
+        OPTIONS (redact):
+          --style <mosaic|blur|solid>   Redaction style (default: mosaic)
+
+        OPTIONS (capture):
+          --output <path.png>           Save captured image directly to PNG and print path
+          --redact                      Auto-redact sensitive info before saving/copying
+          --ocr                         Run offline Vision OCR and print extracted text to stdout
+          --style <mosaic|blur|solid>   Redaction style when combined with --redact
+        """)
+    }
+
+    private static func parseStyle(from args: [String]) -> RedactionStyle {
+        if let idx = args.firstIndex(of: "--style"), idx + 1 < args.count {
+            switch args[idx + 1].lowercased() {
+            case "blur":  return .blur
+            case "solid", "bar": return .solidBar
+            default:      return .mosaic
+            }
+        }
+        return .mosaic
+    }
+
+    private static func runRedactCLI(args: [String]) {
+        let positional = args.enumerated().compactMap { idx, val -> String? in
+            if val.hasPrefix("--") { return nil }
+            if idx > 0 && args[idx - 1] == "--style" { return nil }
+            return val
+        }
+        guard positional.count >= 2 else {
+            fputs("Error: redact requires <input.png> <output.png>\n", stderr)
+            Darwin.exit(2)
+        }
+        let inURL = URL(fileURLWithPath: positional[0])
+        let outURL = URL(fileURLWithPath: positional[1])
+        let style = parseStyle(from: args)
+
+        let app = NSApplication.shared
+        app.setActivationPolicy(.prohibited)
+
+        Task { @MainActor in
+            do {
+                let count = try await PrivacyRedactService.redactFile(inputURL: inURL, outputURL: outURL, style: style)
+                print("Redacted \(count) sensitive item(s) -> \(outURL.path)")
+                Darwin.exit(0)
+            } catch {
+                fputs("Redact failed: \(error.localizedDescription)\n", stderr)
+                Darwin.exit(1)
+            }
+        }
+        app.run()
+    }
+
+    private static var activeCLIController: CaptureOverlayController?
+
+    private static func runCaptureCLI(args: [String]) {
+        var outputPath: String? = nil
+        if let idx = args.firstIndex(of: "--output"), idx + 1 < args.count {
+            outputPath = args[idx + 1]
+        }
+        let wantRedact = args.contains("--redact")
+        let wantOCR = args.contains("--ocr")
+        let style = parseStyle(from: args)
+
+        let app = NSApplication.shared
+        app.setActivationPolicy(.accessory)
+        StudioTheme.applyAppAppearance(AppSettings.shared.appearanceMode)
+
+        let controller = CaptureOverlayController()
+        activeCLIController = controller
+
+        DispatchQueue.main.async {
+            controller.beginCapture(intent: .standard) { action in
+                Task { @MainActor in
+                    defer { activeCLIController = nil }
+                    var capturedImage: NSImage? = nil
+                    switch action {
+                    case .copy(let img), .pin(let img, _), .beautify(let img), .ocr(let img),
+                         .table(let img), .redact(let img), .translate(let img), .aiVision(let img),
+                         .googleDrive(let img), .saveLocal(let img):
+                        capturedImage = img
+                    default:
+                        Darwin.exit(1)
+                    }
+
+                    guard var finalImg = capturedImage else { Darwin.exit(1) }
+
+                    if wantRedact {
+                        if let scan = try? await PrivacyRedactService.scan(image: finalImg) {
+                            finalImg = PrivacyRedactService.renderRedacted(
+                                image: finalImg,
+                                findings: scan.allFindings,
+                                style: style
+                            )
+                        }
+                    }
+
+                    if wantOCR {
+                        do {
+                            let res = try await OCRService.recognize(image: finalImg)
+                            print(res.fullText)
+                        } catch {
+                            fputs("OCR failed: \(error.localizedDescription)\n", stderr)
+                            Darwin.exit(1)
+                        }
+                    }
+
+                    if let outPath = outputPath {
+                        guard let cg = ScreenCaptureService.cgImage(from: finalImg),
+                              let png = NSBitmapImageRep(cgImage: cg).representation(using: .png, properties: [:]) else {
+                            fputs("Failed to encode PNG output\n", stderr)
+                            Darwin.exit(1)
+                        }
+                        let url = URL(fileURLWithPath: outPath)
+                        do {
+                            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+                            try png.write(to: url, options: .atomic)
+                            print(url.path)
+                        } catch {
+                            fputs("Write failed: \(error.localizedDescription)\n", stderr)
+                            Darwin.exit(1)
+                        }
+                    } else if !wantOCR {
+                        ScreenCaptureService.copyToPasteboard(finalImg)
+                        print("Copied to clipboard")
+                    }
+
+                    Darwin.exit(0)
+                }
+            }
+        }
+        app.run()
+    }
+}

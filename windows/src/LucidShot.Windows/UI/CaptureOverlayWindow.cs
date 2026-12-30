@@ -20,16 +20,16 @@ using Rectangle = System.Drawing.Rectangle;
 
 namespace LucidShot.Windows.UI;
 
-public enum WinAnnotationTool { None, Rect, Ellipse, Arrow, Brush, Highlighter, Step, Text, Mosaic }
+public enum WinAnnotationTool { None, Rect, Ellipse, Arrow, Brush, Highlighter, Step, Text, Mosaic, Blur }
 
 public sealed record CaptureCompletion(
-    string Action, // copy, save, drive, pin, beautify, ocr, translate, ai, record_mp4, record_gif
+    string Action, // copy, save, drive, pin, beautify, redact, scroll, ocr, table, translate, ai, record_mp4, record_gif
     RgbaImage Image,
     Rectangle ScreenRegion);
 
 /// <summary>
 /// Full virtual-desktop frozen capture overlay with smart Win32 window snapping, 8x pixel magnifier + HEX copy,
-/// live vector/mosaic annotations, and a floating frosted action dock.
+/// circular/rectangular selection (X), live vector/text/mosaic/Gaussian-blur annotations, and floating frosted action dock.
 /// </summary>
 public sealed class CaptureOverlayWindow : Window
 {
@@ -41,7 +41,8 @@ public sealed class CaptureOverlayWindow : Window
 
     private readonly Canvas _rootCanvas = new();
     private readonly System.Windows.Shapes.Path _dimMask;
-    private readonly System.Windows.Shapes.Rectangle _selBorder;
+    private readonly System.Windows.Shapes.Rectangle _selRectBorder;
+    private readonly Ellipse _selEllipseBorder;
     private readonly Canvas _annotationLayer = new();
     private readonly Border _dimBadge;
     private readonly TextBlock _dimLabel = new();
@@ -51,6 +52,7 @@ public sealed class CaptureOverlayWindow : Window
     private readonly Border _toolbarDock;
 
     private bool _snapEnabled = AppSettingsStore.Shared.Data.EnableAutoSnap;
+    private bool _isCircleSelection;
     private bool _hasSelection;
     private bool _isDraggingSelection;
     private bool _isDrawingAnnotation;
@@ -62,6 +64,7 @@ public sealed class CaptureOverlayWindow : Window
     private readonly Stack<UIElement> _annotations = new();
     private UIElement? _activeElement;
     private Polyline? _activePolyline;
+    private System.Windows.Controls.TextBox? _activeTextEditor;
     private Point _annoStart;
     private string _currentHex = "#1D6BF2";
 
@@ -105,14 +108,23 @@ public sealed class CaptureOverlayWindow : Window
         _annotationLayer.IsHitTestVisible = false;
         _rootCanvas.Children.Add(_annotationLayer);
 
-        _selBorder = new System.Windows.Shapes.Rectangle
+        _selRectBorder = new System.Windows.Shapes.Rectangle
         {
             Stroke = StudioTheme.BrushOf(0x25, 0x63, 0xEB),
             StrokeThickness = 2,
             Visibility = Visibility.Collapsed,
             IsHitTestVisible = false
         };
-        _rootCanvas.Children.Add(_selBorder);
+        _rootCanvas.Children.Add(_selRectBorder);
+
+        _selEllipseBorder = new Ellipse
+        {
+            Stroke = StudioTheme.BrushOf(0x25, 0x63, 0xEB),
+            StrokeThickness = 2,
+            Visibility = Visibility.Collapsed,
+            IsHitTestVisible = false
+        };
+        _rootCanvas.Children.Add(_selEllipseBorder);
 
         _dimLabel.Foreground = Brushes.White;
         _dimLabel.FontFamily = StudioTheme.MonoFont;
@@ -178,15 +190,18 @@ public sealed class CaptureOverlayWindow : Window
         var p = StudioTheme.Palette();
         var outer = new StackPanel { Orientation = System.Windows.Controls.Orientation.Vertical };
 
-        // Row 1: Annotation tools + colors + undo
+        // Row 1: Shape toggle + all annotation tools + color swatches + undo
         var row1 = new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal };
+        row1.Children.Add(ToolBtn(p, "◯/▭ X", L10n.Tr("Toggle Circular / Rectangular Selection  X"), ToggleSelectionShape));
         row1.Children.Add(ToolBtn(p, "▭ R", L10n.Tr("Rectangle (Hold Shift for Square)  R"), () => _activeTool = WinAnnotationTool.Rect));
         row1.Children.Add(ToolBtn(p, "◯ C", L10n.Tr("Ellipse (Hold Shift for Circle)  C"), () => _activeTool = WinAnnotationTool.Ellipse));
         row1.Children.Add(ToolBtn(p, "↗ V", L10n.Tr("Arrow (5 Styles)  V"), () => _activeTool = WinAnnotationTool.Arrow));
         row1.Children.Add(ToolBtn(p, "✎ B", L10n.Tr("Freehand Brush  B"), () => _activeTool = WinAnnotationTool.Brush));
         row1.Children.Add(ToolBtn(p, "🖍 H", L10n.Tr("Highlighter  H"), () => _activeTool = WinAnnotationTool.Highlighter));
         row1.Children.Add(ToolBtn(p, "① N", L10n.Tr("Step Numbers ①②③  N"), () => _activeTool = WinAnnotationTool.Step));
+        row1.Children.Add(ToolBtn(p, "T", L10n.Tr("Text Annotation  T"), () => _activeTool = WinAnnotationTool.Text));
         row1.Children.Add(ToolBtn(p, "▦ M", L10n.Tr("Pixel Mosaic  M"), () => _activeTool = WinAnnotationTool.Mosaic));
+        row1.Children.Add(ToolBtn(p, "💧 F", L10n.Tr("Gaussian Blur  F"), () => _activeTool = WinAnnotationTool.Blur));
         row1.Children.Add(ToolBtn(p, "↶", L10n.Tr("Undo Annotation  ⌘Z"), UndoAnnotation));
 
         // Color dots
@@ -215,13 +230,16 @@ public sealed class CaptureOverlayWindow : Window
             row1.Children.Add(dot);
         }
 
-        // Row 2: Action buttons (Pin, Beautify, Record MP4/GIF, OCR, Translate, AI, Drive, Save, Copy)
+        // Row 2: Action buttons (Pin, Beautify, Redact, Scroll, MP4, GIF, OCR, Table, Translate, AI, Drive, Save, Copy)
         var row2 = new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal, Margin = new Thickness(0, 6, 0, 0) };
         row2.Children.Add(ActionBtn(p, L10n.Tr("Pin") + " (P)", () => Finish("pin")));
         row2.Children.Add(ActionBtn(p, L10n.Tr("Beautify") + " (U)", () => Finish("beautify")));
+        row2.Children.Add(ActionBtn(p, L10n.Tr("Redact") + " (Z)", () => Finish("redact")));
+        row2.Children.Add(ActionBtn(p, L10n.Tr("Scroll") + " (W)", () => Finish("scroll")));
         row2.Children.Add(ActionBtn(p, "MP4 (Y)", () => Finish("record_mp4")));
         row2.Children.Add(ActionBtn(p, "GIF (I)", () => Finish("record_gif")));
         row2.Children.Add(ActionBtn(p, "OCR (O)", () => Finish("ocr")));
+        row2.Children.Add(ActionBtn(p, L10n.Tr("Table") + " (E)", () => Finish("table")));
         row2.Children.Add(ActionBtn(p, L10n.Tr("Translate") + " (L)", () => Finish("translate")));
         row2.Children.Add(ActionBtn(p, "AI (A)", () => Finish("ai")));
         row2.Children.Add(ActionBtn(p, "Drive (G)", () => Finish("drive")));
@@ -245,12 +263,21 @@ public sealed class CaptureOverlayWindow : Window
         };
     }
 
+    private void ToggleSelectionShape()
+    {
+        _isCircleSelection = !_isCircleSelection;
+        if (!_selectionRect.IsEmpty && _selectionRect.Width >= 2 && _selectionRect.Height >= 2)
+        {
+            ApplySelectionRect(_selectionRect, showToolbar: _hasSelection);
+        }
+    }
+
     private static System.Windows.Controls.Button ToolBtn(StudioPalette p, string text, string tip, Action onClick)
     {
         var b = StudioTheme.SecondaryButton(p, text, onClick, compact: true);
         b.ToolTip = tip;
         b.Margin = new Thickness(2, 0, 2, 0);
-        b.Padding = new Thickness(7, 4, 7, 4);
+        b.Padding = new Thickness(6, 4, 6, 4);
         return b;
     }
 
@@ -258,12 +285,13 @@ public sealed class CaptureOverlayWindow : Window
     {
         var b = StudioTheme.SecondaryButton(p, text, onClick, compact: true);
         b.Margin = new Thickness(2, 0, 2, 0);
-        b.Padding = new Thickness(8, 4, 8, 4);
+        b.Padding = new Thickness(7, 4, 7, 4);
         return b;
     }
 
     private void OnMouseDown(object sender, MouseButtonEventArgs e)
     {
+        CommitPendingTextEditor();
         var pt = e.GetPosition(_rootCanvas);
         if (_hasSelection && _activeTool != WinAnnotationTool.None && _selectionRect.Contains(pt))
         {
@@ -325,6 +353,23 @@ public sealed class CaptureOverlayWindow : Window
     {
         if (_isDrawingAnnotation)
         {
+            if ((_activeTool == WinAnnotationTool.Blur || _activeTool == WinAnnotationTool.Mosaic) && _activeElement is FrameworkElement fe)
+            {
+                var box = new Rect(Canvas.GetLeft(fe), Canvas.GetTop(fe), fe.Width, fe.Height);
+                if (box.Width >= 6 && box.Height >= 6)
+                {
+                    var patch = BuildRedactedPatchImage(box, isBlur: _activeTool == WinAnnotationTool.Blur);
+                    if (patch is not null)
+                    {
+                        _annotationLayer.Children.Remove(fe);
+                        if (_annotations.Count > 0 && _annotations.Peek() == fe) _annotations.Pop();
+                        Canvas.SetLeft(patch, box.X);
+                        Canvas.SetTop(patch, box.Y);
+                        _annotationLayer.Children.Add(patch);
+                        _annotations.Push(patch);
+                    }
+                }
+            }
             _isDrawingAnnotation = false;
             _activeElement = null;
             _activePolyline = null;
@@ -340,7 +385,6 @@ public sealed class CaptureOverlayWindow : Window
             var r = MakeNormalizedRect(_dragStart, pt);
             if (r.Width < 12 || r.Height < 12)
             {
-                // Click-to-select snapped window
                 if (_selectionRect.Width >= 16 && _selectionRect.Height >= 16)
                 {
                     r = _selectionRect;
@@ -357,8 +401,82 @@ public sealed class CaptureOverlayWindow : Window
         }
     }
 
+    private System.Windows.Controls.Image? BuildRedactedPatchImage(Rect box, bool isBlur)
+    {
+        int x0 = Math.Clamp((int)Math.Round(box.X), 0, Math.Max(0, _frozenRgba.Width - 2));
+        int y0 = Math.Clamp((int)Math.Round(box.Y), 0, Math.Max(0, _frozenRgba.Height - 2));
+        int w = Math.Clamp((int)Math.Round(box.Width), 2, _frozenRgba.Width - x0);
+        int h = Math.Clamp((int)Math.Round(box.Height), 2, _frozenRgba.Height - y0);
+        if (w < 4 || h < 4) return null;
+
+        var patch = new RgbaImage(w, h);
+        for (int y = 0; y < h; y++)
+        {
+            Buffer.BlockCopy(_frozenRgba.Pixels, ((y0 + y) * _frozenRgba.Width + x0) * 4, patch.Pixels, y * w * 4, w * 4);
+        }
+
+        if (isBlur)
+        {
+            SensitiveInfoDetector.ApplyBoxBlur(patch, 0, 0, w, h, radius: 9);
+        }
+        else
+        {
+            int block = Math.Clamp(Math.Min(w, h) / 4, 8, 16);
+            for (int by = 0; by < h; by += block)
+            {
+                int bh = Math.Min(block, h - by);
+                for (int bx = 0; bx < w; bx += block)
+                {
+                    int bw = Math.Min(block, w - bx);
+                    long rSum = 0, gSum = 0, bSum = 0;
+                    int cnt = bw * bh;
+                    for (int y = by; y < by + bh; y++)
+                    {
+                        for (int x = bx; x < bx + bw; x++)
+                        {
+                            int i = (y * w + x) * 4;
+                            rSum += patch.Pixels[i];
+                            gSum += patch.Pixels[i + 1];
+                            bSum += patch.Pixels[i + 2];
+                        }
+                    }
+                    byte r = (byte)(rSum / cnt), g = (byte)(gSum / cnt), b = (byte)(bSum / cnt);
+                    for (int y = by; y < by + bh; y++)
+                    {
+                        for (int x = bx; x < bx + bw; x++)
+                        {
+                            int i = (y * w + x) * 4;
+                            patch.Pixels[i] = r;
+                            patch.Pixels[i + 1] = g;
+                            patch.Pixels[i + 2] = b;
+                            patch.Pixels[i + 3] = 255;
+                        }
+                    }
+                }
+            }
+        }
+
+        return new System.Windows.Controls.Image
+        {
+            Source = Win32Interop.RgbaToBitmapSource(patch),
+            Width = box.Width,
+            Height = box.Height,
+            Stretch = Stretch.Fill
+        };
+    }
+
     private void OnOverlayKeyDown(object sender, KeyEventArgs e)
     {
+        if (_activeTextEditor is not null)
+        {
+            if (e.Key == Key.Escape)
+            {
+                CancelPendingTextEditor();
+                e.Handled = true;
+            }
+            return;
+        }
+
         if (e.Key == Key.Escape)
         {
             Close();
@@ -370,9 +488,16 @@ public sealed class CaptureOverlayWindow : Window
             e.Handled = true;
             return;
         }
+        if (e.Key == Key.X)
+        {
+            ToggleSelectionShape();
+            e.Handled = true;
+            return;
+        }
         if (e.Key == Key.Z && (Keyboard.Modifiers & ModifierKeys.Control) != 0)
         {
             UndoAnnotation();
+            e.Handled = true;
             return;
         }
 
@@ -399,9 +524,12 @@ public sealed class CaptureOverlayWindow : Window
             case Key.Enter: Finish("copy"); break;
             case Key.P: Finish("pin"); break;
             case Key.U: Finish("beautify"); break;
+            case Key.Z: Finish("redact"); break;
+            case Key.W: Finish("scroll"); break;
             case Key.Y: Finish("record_mp4"); break;
             case Key.I: Finish("record_gif"); break;
             case Key.O: Finish("ocr"); break;
+            case Key.E: Finish("table"); break;
             case Key.L: Finish("translate"); break;
             case Key.A: Finish("ai"); break;
             case Key.G: Finish("drive"); break;
@@ -412,16 +540,47 @@ public sealed class CaptureOverlayWindow : Window
             case Key.B: _activeTool = WinAnnotationTool.Brush; break;
             case Key.H: _activeTool = WinAnnotationTool.Highlighter; break;
             case Key.N: _activeTool = WinAnnotationTool.Step; break;
+            case Key.T: _activeTool = WinAnnotationTool.Text; break;
             case Key.M: _activeTool = WinAnnotationTool.Mosaic; break;
+            case Key.F: _activeTool = WinAnnotationTool.Blur; break;
         }
     }
 
     private void StartAnnotation(Point pt)
     {
         _annoStart = pt;
+        var brush = new SolidColorBrush(_strokeColor);
+
+        if (_activeTool == WinAnnotationTool.Text)
+        {
+            var tb = new System.Windows.Controls.TextBox
+            {
+                MinWidth = 110,
+                FontFamily = StudioTheme.UiFont,
+                FontSize = 16,
+                FontWeight = FontWeights.SemiBold,
+                Foreground = brush,
+                Background = new SolidColorBrush(Color.FromArgb(220, 255, 255, 255)),
+                BorderBrush = brush,
+                BorderThickness = new Thickness(1.5),
+                Padding = new Thickness(5, 2, 5, 2)
+            };
+            Canvas.SetLeft(tb, pt.X);
+            Canvas.SetTop(tb, pt.Y - 12);
+            tb.KeyDown += (_, ke) =>
+            {
+                if (ke.Key == Key.Enter) { CommitPendingTextEditor(); ke.Handled = true; }
+                else if (ke.Key == Key.Escape) { CancelPendingTextEditor(); ke.Handled = true; }
+            };
+            tb.LostFocus += (_, _) => CommitPendingTextEditor();
+            _activeTextEditor = tb;
+            _rootCanvas.Children.Add(tb);
+            tb.Focus();
+            return;
+        }
+
         _isDrawingAnnotation = true;
         CaptureMouse();
-        var brush = new SolidColorBrush(_strokeColor);
 
         switch (_activeTool)
         {
@@ -470,17 +629,22 @@ public sealed class CaptureOverlayWindow : Window
                 break;
 
             case WinAnnotationTool.Mosaic:
-                var mos = new System.Windows.Shapes.Rectangle
+            case WinAnnotationTool.Blur:
+                var box = new System.Windows.Shapes.Rectangle
                 {
-                    Fill = new SolidColorBrush(Color.FromArgb(235, 30, 41, 59)),
+                    Fill = _activeTool == WinAnnotationTool.Blur
+                        ? new SolidColorBrush(Color.FromArgb(140, 148, 163, 184))
+                        : new SolidColorBrush(Color.FromArgb(195, 30, 41, 59)),
+                    Stroke = StudioTheme.BrushOf(0x25, 0x63, 0xEB),
+                    StrokeThickness = 1,
                     RadiusX = 3,
                     RadiusY = 3
                 };
-                Canvas.SetLeft(mos, pt.X);
-                Canvas.SetTop(mos, pt.Y);
-                _annotationLayer.Children.Add(mos);
-                _annotations.Push(mos);
-                _activeElement = mos;
+                Canvas.SetLeft(box, pt.X);
+                Canvas.SetTop(box, pt.Y);
+                _annotationLayer.Children.Add(box);
+                _annotations.Push(box);
+                _activeElement = box;
                 break;
 
             case WinAnnotationTool.Arrow:
@@ -517,6 +681,41 @@ public sealed class CaptureOverlayWindow : Window
         }
     }
 
+    private void CommitPendingTextEditor()
+    {
+        if (_activeTextEditor is null) return;
+        var editor = _activeTextEditor;
+        _activeTextEditor = null;
+        double x = Canvas.GetLeft(editor);
+        double y = Canvas.GetTop(editor);
+        string text = editor.Text.Trim();
+        _rootCanvas.Children.Remove(editor);
+
+        if (!string.IsNullOrEmpty(text))
+        {
+            var label = new TextBlock
+            {
+                Text = text,
+                FontFamily = StudioTheme.UiFont,
+                FontSize = 16,
+                FontWeight = FontWeights.SemiBold,
+                Foreground = editor.Foreground,
+                Padding = new Thickness(4, 2, 4, 2)
+            };
+            Canvas.SetLeft(label, x);
+            Canvas.SetTop(label, y);
+            _annotationLayer.Children.Add(label);
+            _annotations.Push(label);
+        }
+    }
+
+    private void CancelPendingTextEditor()
+    {
+        if (_activeTextEditor is null) return;
+        _rootCanvas.Children.Remove(_activeTextEditor);
+        _activeTextEditor = null;
+    }
+
     private void UpdateAnnotation(Point pt)
     {
         if (_activePolyline is not null)
@@ -551,13 +750,28 @@ public sealed class CaptureOverlayWindow : Window
     {
         _selectionRect = r;
         UpdateDimMask(r);
-        Canvas.SetLeft(_selBorder, r.X);
-        Canvas.SetTop(_selBorder, r.Y);
-        _selBorder.Width = r.Width;
-        _selBorder.Height = r.Height;
-        _selBorder.Visibility = Visibility.Visible;
 
-        _dimLabel.Text = $"{(int)r.Width} × {(int)r.Height} px";
+        if (_isCircleSelection)
+        {
+            _selRectBorder.Visibility = Visibility.Collapsed;
+            Canvas.SetLeft(_selEllipseBorder, r.X);
+            Canvas.SetTop(_selEllipseBorder, r.Y);
+            _selEllipseBorder.Width = r.Width;
+            _selEllipseBorder.Height = r.Height;
+            _selEllipseBorder.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            _selEllipseBorder.Visibility = Visibility.Collapsed;
+            Canvas.SetLeft(_selRectBorder, r.X);
+            Canvas.SetTop(_selRectBorder, r.Y);
+            _selRectBorder.Width = r.Width;
+            _selRectBorder.Height = r.Height;
+            _selRectBorder.Visibility = Visibility.Visible;
+        }
+
+        string shapeTag = _isCircleSelection ? " · ◯" : "";
+        _dimLabel.Text = $"{(int)r.Width} × {(int)r.Height} px{shapeTag}";
         Canvas.SetLeft(_dimBadge, r.X);
         Canvas.SetTop(_dimBadge, Math.Max(6, r.Y - 28));
         _dimBadge.Visibility = Visibility.Visible;
@@ -583,7 +797,10 @@ public sealed class CaptureOverlayWindow : Window
             _dimMask.Data = full;
             return;
         }
-        var combined = new CombinedGeometry(GeometryCombineMode.Exclude, full, new RectangleGeometry(hole));
+        Geometry cutout = _isCircleSelection
+            ? new EllipseGeometry(hole)
+            : new RectangleGeometry(hole);
+        var combined = new CombinedGeometry(GeometryCombineMode.Exclude, full, cutout);
         _dimMask.Data = combined;
     }
 
@@ -626,17 +843,38 @@ public sealed class CaptureOverlayWindow : Window
     private static Rect MakeNormalizedRect(Point a, Point b) =>
         new(Math.Min(a.X, b.X), Math.Min(a.Y, b.Y), Math.Abs(b.X - a.X), Math.Abs(b.Y - a.Y));
 
+    private static void ApplyEllipseAlphaMask(RgbaImage img)
+    {
+        double rx = img.Width / 2.0;
+        double ry = img.Height / 2.0;
+        if (rx <= 0.5 || ry <= 0.5) return;
+        for (int y = 0; y < img.Height; y++)
+        {
+            double dy = (y + 0.5 - ry) / ry;
+            for (int x = 0; x < img.Width; x++)
+            {
+                double dx = (x + 0.5 - rx) / rx;
+                double d2 = dx * dx + dy * dy;
+                if (d2 > 1.0)
+                {
+                    img.Pixels[(y * img.Width + x) * 4 + 3] = 0;
+                }
+            }
+        }
+    }
+
     private void Finish(string action)
     {
+        CommitPendingTextEditor();
         if (_selectionRect.Width < 2 || _selectionRect.Height < 2)
         {
             Close();
             return;
         }
 
-        // Hide chrome and render composite (background + annotations) cleanly
         _dimMask.Visibility = Visibility.Collapsed;
-        _selBorder.Visibility = Visibility.Collapsed;
+        _selRectBorder.Visibility = Visibility.Collapsed;
+        _selEllipseBorder.Visibility = Visibility.Collapsed;
         _dimBadge.Visibility = Visibility.Collapsed;
         _toolbarDock.Visibility = Visibility.Collapsed;
         _magnifierBox.Visibility = Visibility.Collapsed;
@@ -652,6 +890,10 @@ public sealed class CaptureOverlayWindow : Window
 
         var cropped = new CroppedBitmap(rtb, new Int32Rect(sx, sy, sw, sh));
         var finalRgba = Win32Interop.BitmapSourceToRgba(cropped);
+        if (_isCircleSelection)
+        {
+            ApplyEllipseAlphaMask(finalRgba);
+        }
         var screenRect = new Rectangle(_virtualBounds.Left + sx, _virtualBounds.Top + sy, sw, sh);
 
         Close();

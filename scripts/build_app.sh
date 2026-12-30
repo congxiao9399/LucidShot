@@ -6,21 +6,36 @@ cd "$ROOT_DIR"
 
 DO_INSTALL=false
 DO_DMG=false
+DO_UNIVERSAL=false
 for arg in "$@"; do
     case "$arg" in
-        --install) DO_INSTALL=true ;;
-        --dmg)     DO_DMG=true ;;
-        --all)     DO_INSTALL=true; DO_DMG=true ;;
+        --install)   DO_INSTALL=true ;;
+        --dmg)       DO_DMG=true ;;
+        --universal) DO_UNIVERSAL=true ;;
+        --all)       DO_INSTALL=true; DO_DMG=true ;;
     esac
 done
 
 APP_NAME="LucidShot"
-VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$ROOT_DIR/Resources/Info.plist" 2>/dev/null || echo '1.0.0')"
+VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$ROOT_DIR/Resources/Info.plist" 2>/dev/null || echo '1.2.0')"
 
-echo "==> 1. Building Release binary with SwiftPM..."
-swift build -c release
+if [ "$DO_UNIVERSAL" = true ]; then
+    echo "==> 1. Building Universal Release binary (arm64 + x86_64) with SwiftPM..."
+    swift build -c release --arch arm64 --arch x86_64
+    BUILD_PRODUCTS_DIR="$ROOT_DIR/.build/apple/Products/Release"
+else
+    echo "==> 1. Building Release binary with SwiftPM..."
+    swift build -c release
+    BUILD_PRODUCTS_DIR="$ROOT_DIR/.build/release"
+fi
 
-BIN_PATH="$ROOT_DIR/.build/release/${APP_NAME}"
+BIN_PATH="$BUILD_PRODUCTS_DIR/${APP_NAME}"
+if [ ! -f "$BIN_PATH" ]; then
+    echo "❌ Built binary not found at: $BIN_PATH" >&2
+    exit 1
+fi
+echo "    Architectures: $(lipo -info "$BIN_PATH")"
+
 APP_DIR="$ROOT_DIR/build/${APP_NAME}.app"
 CONTENTS_DIR="$APP_DIR/Contents"
 MACOS_DIR="$CONTENTS_DIR/MacOS"
@@ -36,7 +51,7 @@ cp "$ROOT_DIR/Resources/Info.plist" "$CONTENTS_DIR/Info.plist"
 if [ -d "$ROOT_DIR/Sources/LucidShotCore/Resources/Locales" ]; then
     cp -R "$ROOT_DIR/Sources/LucidShotCore/Resources/Locales" "$RES_DIR/Locales"
 fi
-for bundle in "$ROOT_DIR"/.build/release/*.bundle; do
+for bundle in "$BUILD_PRODUCTS_DIR"/*.bundle; do
     if [ -d "$bundle" ]; then
         cp -R "$bundle" "$RES_DIR/"
     fi

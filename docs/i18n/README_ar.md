@@ -263,3 +263,15 @@ dotnet publish windows/src/LucidShot.Windows/LucidShot.Windows.csproj -c Release
 صادر بموجب [رخصة MIT](../../LICENSE).
 
 </div>
+---
+
+## أبرز مستجدات الإصدار v1.2.0
+
+- **الإخفاء التلقائي الذكي للبيانات الحساسة (`Z` · محلي 100% دون اتصال)**: يكتشف ويُخفي تلقائيًا مفاتيح API (`sk-`, `ghp_`, `AIza`, `AKIA`) ورموز JWT وعناوين البريد وأرقام الهواتف وعناوين IP وبطاقات الدفع بالفسيفساء أو التمويه أو الشريط المصمت على macOS و Windows.
+- **حزمة macOS الشاملة (Apple Silicon & Intel) ومستودع Homebrew الرسمي**:
+  ```bash
+  brew install --cask congxiao9399/tap/lucidshot
+  ```
+- **قص الفيديو وسرعة التشغيل والإطارات المفتاحية للتكبير**: قص البداية والنهاية، تعديل السرعة (`0.75×`–`2.0×`) وإضافة نقاط تكبير يدوية داخل استوديو التسجيل.
+- **محرك OCR مدمج في Windows دون تبعيات وحزمة Lite (~3 MB)**: استخدام `Windows.Media.Ocr` المدمج في Windows 10/11 مع استخراج الجداول (`E`)، النص (`T`)، التمويه (`F`)، التحديد الدائري (`X`)، الالتقاط بالتمرير (`W`)، تسجيل اختصارات مخصصة، شريط عنوان داكن في Windows 11 وملف `win-x64-lite.zip`.
+- **أتمتة سطر الأوامر CLI على macOS وفحص التحديثات المدمج**: دعم أوامر `LucidShot capture --redact --output shot.png` و`LucidShot redact in.png out.png`.

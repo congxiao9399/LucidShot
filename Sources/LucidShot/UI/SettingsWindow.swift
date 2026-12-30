@@ -48,6 +48,10 @@ final class SettingsWindowState: ObservableObject {
     @Published var aiTestResult: String? = nil
     @Published var aiTestSucceeded: Bool = false
 
+    @Published var isCheckingUpdate: Bool = false
+    @Published var updateStatusMessage: String? = nil
+    @Published var availableUpdateURL: URL? = nil
+
     @Published var isRecordingHotKey: Bool = false
     @Published var hotKeyNotice: String = ""
     private var hotKeyMonitor: Any?
@@ -110,6 +114,29 @@ final class SettingsWindowState: ObservableObject {
         } catch {
             launchAtLogin = (SMAppService.mainApp.status == .enabled)
             loginStatusNote = L10n.tr("Failed to update setting: {message}", ["message": error.localizedDescription])
+        }
+    }
+
+    func checkForUpdates() {
+        guard !isCheckingUpdate else { return }
+        isCheckingUpdate = true
+        updateStatusMessage = nil
+        availableUpdateURL = nil
+        let current = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.2.0"
+        Task {
+            do {
+                let info = try await UpdateCheckerCore.checkLatest(currentVersion: current)
+                if info.isUpdateAvailable {
+                    self.updateStatusMessage = L10n.tr("New Version Available: v{version}", ["version": info.latestVersion])
+                    self.availableUpdateURL = info.releaseURL
+                } else {
+                    self.updateStatusMessage = L10n.tr("LucidShot v{version} is the latest release.", ["version": info.currentVersion])
+                }
+                self.isCheckingUpdate = false
+            } catch {
+                self.updateStatusMessage = L10n.tr("Update Check Failed") + ": \(error.localizedDescription)"
+                self.isCheckingUpdate = false
+            }
         }
     }
 
@@ -759,6 +786,48 @@ struct SettingsRootView: View {
                     }
                 }
                 .buttonStyle(StudioSecondaryButtonStyle(compact: true))
+            }
+            .padding(14)
+            .background(StudioTheme.surfaceElevated, in: RoundedRectangle(cornerRadius: StudioTheme.radiusCard, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: StudioTheme.radiusCard, style: .continuous).strokeBorder(StudioTheme.borderSubtle, lineWidth: 1))
+
+            // 版本与在线检查更新
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 12) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(L10n.tr("Software Updates"))
+                            .font(StudioTheme.fontBodyMedium)
+                            .foregroundStyle(StudioTheme.inkPrimary)
+                        let ver = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.2.0"
+                        Text(L10n.tr("Current version: v{version} (Universal macOS)", ["version": ver]))
+                            .font(StudioTheme.fontCaption)
+                            .foregroundStyle(StudioTheme.inkSecondary)
+                    }
+                    Spacer()
+                    if let url = winState.availableUpdateURL {
+                        Button(L10n.tr("Download Release")) {
+                            NSWorkspace.shared.open(url)
+                        }
+                        .buttonStyle(StudioPrimaryButtonStyle(compact: true))
+                    }
+                    Button {
+                        winState.checkForUpdates()
+                    } label: {
+                        HStack(spacing: 5) {
+                            if winState.isCheckingUpdate {
+                                ProgressView().controlSize(.small)
+                            }
+                            Text(winState.isCheckingUpdate ? L10n.tr("Checking…") : L10n.tr("Check for Updates"))
+                        }
+                    }
+                    .buttonStyle(StudioSecondaryButtonStyle(compact: true))
+                    .disabled(winState.isCheckingUpdate)
+                }
+                if let msg = winState.updateStatusMessage {
+                    Text(msg)
+                        .font(StudioTheme.fontCaption)
+                        .foregroundStyle(winState.availableUpdateURL != nil ? StudioTheme.accent : StudioTheme.inkSecondary)
+                }
             }
             .padding(14)
             .background(StudioTheme.surfaceElevated, in: RoundedRectangle(cornerRadius: StudioTheme.radiusCard, style: .continuous))

@@ -216,3 +216,15 @@ LucidShot이 작업 시간을 줄여 주었거나 유료 유틸리티를 대체�
 ## 라이선스
 
 [MIT 라이선스](../../LICENSE)로 배포됩니다.
+---
+
+## v1.2.0 주요 업그레이드
+
+- **스마트 개인정보 자동 가리기 (`Z` · 100% 오프라인)** : 스크린샷 공유 전 API 키(`sk-`, `ghp_`, `AIza`, `AKIA`), JWT, 이메일, 전화번호, IPv4, 카드 번호를 자동 감지하여 모자이크 / 블러 / 단색 바로 즉시 보호합니다 (macOS & Windows 지원).
+- **macOS 유니버설 바이너리 (Apple Silicon & Intel) & 공식 Homebrew Tap**:
+  ```bash
+  brew install --cask congxiao9399/tap/lucidshot
+  ```
+- **녹화 스튜디오 자르기 · 배속 · 수동 줌 키프레임**: 시작/종료 구간 자르기, `0.75×`–`2.0×` 재생 속도, 타임라인 수동 줌 키프레임 추가 지원.
+- **Windows 내장 네이티브 오프라인 OCR & ~3 MB Lite 패키지**: Windows 10/11 기본 `Windows.Media.Ocr`(외부 설치 불필요) 기반 스마트 표 추출(`E`), 텍스트(`T`), 블러(`F`), 원형 선택(`X`), 스크롤 캡처(`W`), 사용자 지정 단축키 녹화, Windows 11 다크 타이틀바 및 초경량 `win-x64-lite.zip` 지원.
+- **macOS CLI 자동화 & 앱 내 업데이트 확인**: Raycast / Alfred / 셸 스크립트에서 `LucidShot capture --redact --output shot.png` 실행 가능.

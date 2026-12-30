@@ -6,6 +6,7 @@ VisionWorker.runAndExitIfWorkerMode()
 // 拦截自动化视觉验收快照入口（--snapshot-recording-preview <dir>）
 MainActor.assumeIsolated {
     RecordingPreviewSnapshotRunner.runAndExitIfRequested()
+    CLIRunner.runAndExitIfCLIRequest()
 }
 
 MainActor.assumeIsolated {

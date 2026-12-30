@@ -51,13 +51,18 @@ jobs:
           Test-Path win_showcase/windows-beautify-studio.png
           Test-Path win_showcase/windows-recording-studio.png
 
-      - name: Verify Inno Setup Installer build
+      - name: Verify Lite package & Inno Setup Installer build
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path dist | Out-Null
-          iscc /DMyAppVersion=1.1.0 windows/installer/LucidShot.iss
+          dotnet publish windows/src/LucidShot.Windows/LucidShot.Windows.csproj `
+            -c Release -r win-x64 --self-contained false `
+            -p:PublishSingleFile=false `
+            -o windows/publish/win-x64-lite
+          Test-Path windows/publish/win-x64-lite/LucidShot.exe
+          iscc /DMyAppVersion=1.2.0 windows/installer/LucidShot.iss
           Get-ChildItem dist/
-          Test-Path dist/LucidShot-1.1.0-win-x64-Setup.exe
+          Test-Path dist/LucidShot-1.2.0-win-x64-Setup.exe
 
       - name: Upload Windows showcase screenshots
         uses: actions/upload-artifact@v4

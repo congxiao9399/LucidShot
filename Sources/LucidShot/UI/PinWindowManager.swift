@@ -4,6 +4,7 @@ import LucidShotCore
 
 struct PinActionCallbacks {
     let onBeautify: (NSImage) -> Void
+    let onRedact: (NSImage) -> Void
     let onOCR: (NSImage) -> Void
     let onTable: (NSImage) -> Void
     let onTranslate: (NSImage) -> Void
@@ -147,7 +148,7 @@ final class PinWindowManager: ObservableObject {
 }
 
 enum PinQuickAction {
-    case collapseToggle, clickThrough, annotate, beautify, ocr, table, translate, ai, googleDrive, copy, saveLocal, reset, close
+    case collapseToggle, clickThrough, annotate, beautify, redact, ocr, table, translate, ai, googleDrive, copy, saveLocal, reset, close
 }
 
 final class PinPanel: NSPanel {
@@ -479,6 +480,8 @@ final class PinPanel: NSPanel {
             )
         case .beautify:
             callbacks?.onBeautify(pinImage)
+        case .redact:
+            callbacks?.onRedact(pinImage)
         case .ocr:
             callbacks?.onOCR(pinImage)
         case .table:
@@ -999,6 +1002,7 @@ private final class PinContentView: NSView {
             menu.addItem(withTitle: L10n.tr("Enable Click-Through Mode (X)"), action: #selector(actClickThrough), keyEquivalent: "")
             menu.addItem(withTitle: L10n.tr("Annotate (Highlighter / Steps / Text / Blur)"), action: #selector(actAnnotate), keyEquivalent: "")
             menu.addItem(withTitle: L10n.tr("Beautify (Corners / Shadow / Backdrop)"), action: #selector(actBeautify), keyEquivalent: "")
+            menu.addItem(withTitle: L10n.tr("Auto-Redact Sensitive Info"), action: #selector(actRedact), keyEquivalent: "")
             menu.addItem(.separator())
             menu.addItem(withTitle: L10n.tr("OCR Text & QR Scan"), action: #selector(actOCR), keyEquivalent: "")
             menu.addItem(withTitle: L10n.tr("Extract Table (Excel / CSV)"), action: #selector(actTable), keyEquivalent: "")
@@ -1022,6 +1026,7 @@ private final class PinContentView: NSView {
     @objc private func actClickThrough() { onAction?(.clickThrough) }
     @objc private func actAnnotate() { onAction?(.annotate) }
     @objc private func actBeautify() { onAction?(.beautify) }
+    @objc private func actRedact() { onAction?(.redact) }
     @objc private func actOCR() { onAction?(.ocr) }
     @objc private func actTable() { onAction?(.table) }
     @objc private func actTranslate() { onAction?(.translate) }

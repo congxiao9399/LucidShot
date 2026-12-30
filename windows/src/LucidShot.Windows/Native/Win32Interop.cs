@@ -32,7 +32,10 @@ public static class Win32Interop
 
     private const int DWMWA_EXTENDED_FRAME_BOUNDS = 9;
     private const int DWMWA_CLOAKED = 14;
+    private const int DWMWA_USE_IMMERSIVE_DARK_MODE_BEFORE_20H1 = 19;
+    private const int DWMWA_USE_IMMERSIVE_DARK_MODE = 20;
     private const int VK_LBUTTON = 0x01;
+    private const uint MOUSEEVENTF_WHEEL = 0x0800;
 
     [StructLayout(LayoutKind.Sequential)]
     public struct RECT { public int Left, Top, Right, Bottom; }
@@ -47,6 +50,9 @@ public static class Win32Interop
 
     [DllImport("user32.dll", SetLastError = true)]
     public static extern bool UnregisterHotKey(IntPtr hWnd, int id);
+
+    [DllImport("user32.dll")]
+    private static extern void mouse_event(uint dwFlags, int dx, int dy, int dwData, UIntPtr dwExtraInfo);
 
     [DllImport("user32.dll")]
     private static extern bool EnumWindows(EnumWindowsProc lpEnumFunc, IntPtr lParam);
@@ -78,7 +84,71 @@ public static class Win32Interop
     [DllImport("dwmapi.dll")]
     private static extern int DwmGetWindowAttribute(IntPtr hwnd, int dwAttribute, out int pvAttribute, int cbAttribute);
 
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmSetWindowAttribute(IntPtr hwnd, int dwAttribute, ref int pvAttribute, int cbAttribute);
+
     public static bool IsLeftMouseDown() => (GetAsyncKeyState(VK_LBUTTON) & 0x8000) != 0;
+
+    public static void SendMouseWheelScroll(int delta)
+    {
+        try { mouse_event(MOUSEEVENTF_WHEEL, 0, 0, delta, UIntPtr.Zero); } catch { }
+    }
+
+    /// <summary>
+    /// Enable or disable native Windows 10/11 dark titlebar chrome to match Obsidian Dark / Light Frost theme.
+    /// </summary>
+    public static void ApplyDarkTitleBar(Window window, bool? forceDark = null)
+    {
+        void ApplyNow()
+        {
+            try
+            {
+                var hwnd = new WindowInteropHelper(window).Handle;
+                if (hwnd == IntPtr.Zero) return;
+                bool dark = forceDark ?? AppSettingsStore.Shared.AppearanceMode switch
+                {
+                    AppAppearanceMode.Dark => true,
+                    AppAppearanceMode.Light => false,
+                    _ => IsSystemDarkTheme()
+                };
+                int val = dark ? 1 : 0;
+                if (DwmSetWindowAttribute(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE, ref val, sizeof(int)) != 0)
+                {
+                    DwmSetWindowAttribute(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE_BEFORE_20H1, ref val, sizeof(int));
+                }
+            }
+            catch { }
+        }
+
+        if (new WindowInteropHelper(window).Handle != IntPtr.Zero)
+        {
+            ApplyNow();
+        }
+        else
+        {
+            window.SourceInitialized += (_, _) => ApplyNow();
+        }
+    }
+
+    public static bool ParseHotkey(string shortcut, out uint modifiers, out uint vk)
+    {
+        modifiers = MOD_NOREPEAT;
+        vk = 0;
+        if (string.IsNullOrWhiteSpace(shortcut)) return false;
+
+        var parts = shortcut.Split('+', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        foreach (var raw in parts)
+        {
+            var token = raw.ToUpperInvariant();
+            if (token is "ALT" or "OPTION") modifiers |= MOD_ALT;
+            else if (token is "CTRL" or "CONTROL") modifiers |= MOD_CONTROL;
+            else if (token is "SHIFT") modifiers |= MOD_SHIFT;
+            else if (token.Length == 1 && token[0] is >= 'A' and <= 'Z') vk = (uint)token[0];
+            else if (token.Length == 1 && token[0] is >= '0' and <= '9') vk = (uint)token[0];
+            else if (Enum.TryParse<System.Windows.Forms.Keys>(raw, ignoreCase: true, out var parsed)) vk = (uint)parsed;
+        }
+        return vk != 0 && (modifiers & (MOD_ALT | MOD_CONTROL | MOD_SHIFT)) != 0;
+    }
 
     public static void SetClickThrough(Window window, bool enabled)
     {

@@ -27,6 +27,9 @@ public sealed class SettingsWindow : Window
     private SettingsSection _activeTab = SettingsSection.General;
     private bool? _forceDark;
     private string _historyQuery = "";
+    private bool _isRecordingHotkey;
+    private string? _updateMessage;
+    private string? _updateReleaseUrl;
 
     public SettingsWindow(
         Action<int> onStartCapture,
@@ -49,7 +52,9 @@ public sealed class SettingsWindow : Window
         MinWidth = 800;
         MinHeight = 560;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
+        Win32Interop.ApplyDarkTitleBar(this, _forceDark);
 
+        PreviewKeyDown += OnSettingsPreviewKeyDown;
         Rebuild();
         L10n.LanguageChanged += OnLanguageOrSettingsChanged;
         AppSettingsStore.Shared.Changed += OnSettingsChanged;
@@ -60,12 +65,46 @@ public sealed class SettingsWindow : Window
         };
     }
 
+    private void OnSettingsPreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (!_isRecordingHotkey) return;
+        e.Handled = true;
+        var key = e.Key == System.Windows.Input.Key.System ? e.SystemKey : e.Key;
+        if (key == System.Windows.Input.Key.Escape)
+        {
+            _isRecordingHotkey = false;
+            Rebuild();
+            return;
+        }
+        if (key is System.Windows.Input.Key.LeftAlt or System.Windows.Input.Key.RightAlt
+            or System.Windows.Input.Key.LeftCtrl or System.Windows.Input.Key.RightCtrl
+            or System.Windows.Input.Key.LeftShift or System.Windows.Input.Key.RightShift
+            or System.Windows.Input.Key.LWin or System.Windows.Input.Key.RWin)
+        {
+            return;
+        }
+
+        var mods = System.Windows.Input.Keyboard.Modifiers;
+        var parts = new List<string>();
+        if ((mods & System.Windows.Input.ModifierKeys.Control) != 0) parts.Add("Ctrl");
+        if ((mods & System.Windows.Input.ModifierKeys.Alt) != 0) parts.Add("Alt");
+        if ((mods & System.Windows.Input.ModifierKeys.Shift) != 0) parts.Add("Shift");
+        if (parts.Count == 0) return;
+
+        parts.Add(key.ToString().ToUpperInvariant());
+        var combo = string.Join("+", parts);
+        _isRecordingHotkey = false;
+        AppSettingsStore.Shared.Data.CaptureHotkey = combo;
+        AppSettingsStore.Shared.Save();
+    }
+
     private void OnLanguageOrSettingsChanged(AppLanguage _) => Dispatcher.Invoke(Rebuild);
     private void OnSettingsChanged() => Dispatcher.Invoke(Rebuild);
 
     public void Rebuild()
     {
         Title = "LucidShot · " + L10n.Tr("Settings");
+        Win32Interop.ApplyDarkTitleBar(this, _forceDark);
         Content = BuildRootElement(_forceDark);
     }
 
@@ -110,7 +149,7 @@ public sealed class SettingsWindow : Window
 
         // Bottom version footer
         var version = Assembly.GetExecutingAssembly().GetName().Version;
-        var verStr = version is not null ? $"v{version.Major}.{version.Minor}.{version.Build}" : "v1.1.0";
+        var verStr = version is not null ? $"v{version.Major}.{version.Minor}.{version.Build}" : "v1.2.0";
         var modeName = AppSettingsStore.Shared.AppearanceMode switch
         {
             AppAppearanceMode.Dark => L10n.Tr("Obsidian Dark"),
@@ -245,15 +284,22 @@ public sealed class SettingsWindow : Window
             L10n.Tr("Remember just one global shortcut ({hotkey}), then press a single key or click the toolbar after selecting a region.",
                 new Dictionary<string, string> { ["hotkey"] = AppSettingsStore.Shared.Data.CaptureHotkey })));
 
-        // Shortcuts card
+        // Shortcuts card with live Global Capture Hotkey recorder
         var hkCard = new StackPanel();
-        hkCard.Children.Add(ShortcutRow(p, L10n.Tr("Global Capture Shortcut"), L10n.Tr("Smart window snapping, magnifier & full annotation toolbar"), AppSettingsStore.Shared.Data.CaptureHotkey));
+        var recHkPanel = new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+        var hkRecBtn = StudioTheme.SecondaryButton(
+            p,
+            _isRecordingHotkey ? L10n.Tr("Press Shortcut… (Esc)") : $"{AppSettingsStore.Shared.Data.CaptureHotkey}  ✎",
+            () => { _isRecordingHotkey = !_isRecordingHotkey; Rebuild(); },
+            compact: true);
+        recHkPanel.Children.Add(hkRecBtn);
+        hkCard.Children.Add(ControlRow(p, L10n.Tr("Global Capture Shortcut"), L10n.Tr("Smart window snapping, magnifier & full annotation toolbar"), recHkPanel));
         hkCard.Children.Add(RowDivider(p));
-        hkCard.Children.Add(ShortcutRow(p, L10n.Tr("Post-Selection Action Keys"), L10n.Tr("Pin / Beautify / GIF / Record / OCR / Translate / AI / Drive"), "P · U · I · Y · O · L · A · G"));
+        hkCard.Children.Add(ShortcutRow(p, L10n.Tr("Post-Selection Action Keys"), L10n.Tr("Pin / Beautify / Redact / Scroll / GIF / Record / OCR / Table / Translate / AI / Drive"), "P · U · Z · W · I · Y · O · E · L · A · G"));
         hkCard.Children.Add(RowDivider(p));
         hkCard.Children.Add(ShortcutRow(p, L10n.Tr("Global Auto-Zoom Recording"), L10n.Tr("Start HD MP4 auto-zoom recording immediately (with optional TTS voiceover)"), AppSettingsStore.Shared.Data.RecordHotkey));
         hkCard.Children.Add(RowDivider(p));
-        hkCard.Children.Add(ShortcutRow(p, L10n.Tr("Annotation & Sticker Keys"), L10n.Tr("Rect / Circle / Arrow / Brush / Highlighter / Steps / Mosaic"), "R · C · V · B · H · N · M"));
+        hkCard.Children.Add(ShortcutRow(p, L10n.Tr("Annotation & Sticker Keys"), L10n.Tr("Circle / Rect / Ellipse / Arrow / Brush / Highlighter / Steps / Text / Mosaic / Blur"), "X · R · C · V · B · H · N · T · M · F"));
         stack.Children.Add(StudioTheme.Card(p, hkCard, new Thickness(0)));
 
         stack.Children.Add(new TextBlock
@@ -333,6 +379,52 @@ public sealed class SettingsWindow : Window
         prefCard.Children.Add(ControlRow(p, L10n.Tr("Show 8× Pixel Magnifier & Color Picker"), L10n.Tr("Press C before locking a selection to copy the HEX color under cursor"), magCb));
 
         stack.Children.Add(StudioTheme.Card(p, prefCard, new Thickness(0)));
+
+        // Software Updates card
+        var updBtns = new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+        if (!string.IsNullOrEmpty(_updateReleaseUrl))
+        {
+            var dlBtn = StudioTheme.PrimaryButton(p, L10n.Tr("Download Release"), () =>
+            {
+                Process.Start(new ProcessStartInfo(_updateReleaseUrl!) { UseShellExecute = true });
+            }, compact: true);
+            dlBtn.Margin = new Thickness(0, 0, 8, 0);
+            updBtns.Children.Add(dlBtn);
+        }
+        updBtns.Children.Add(StudioTheme.SecondaryButton(p, L10n.Tr("Check for Updates"), async () =>
+        {
+            _updateMessage = L10n.Tr("Checking…");
+            Rebuild();
+            try
+            {
+                var v = Assembly.GetExecutingAssembly().GetName().Version;
+                var cur = v is not null ? $"{v.Major}.{v.Minor}.{v.Build}" : "1.2.0";
+                var info = await UpdateChecker.CheckLatestAsync(cur);
+                if (info.IsUpdateAvailable)
+                {
+                    _updateMessage = L10n.Tr("New Version Available: v{version}", new Dictionary<string, string> { ["version"] = info.LatestVersion });
+                    _updateReleaseUrl = info.ReleaseUrl;
+                }
+                else
+                {
+                    _updateMessage = L10n.Tr("LucidShot v{version} is the latest release.", new Dictionary<string, string> { ["version"] = info.CurrentVersion });
+                    _updateReleaseUrl = null;
+                }
+            }
+            catch (Exception ex)
+            {
+                _updateMessage = L10n.Tr("Update Check Failed") + ": " + ex.Message;
+            }
+            Rebuild();
+        }, compact: true));
+
+        var updWrap = new StackPanel { Margin = new Thickness(0, 14, 0, 0) };
+        var curVer = Assembly.GetExecutingAssembly().GetName().Version;
+        var curVerStr = curVer is not null ? $"{curVer.Major}.{curVer.Minor}.{curVer.Build}" : "1.2.0";
+        var updSub = _updateMessage ?? L10n.Tr("Current version: v{version} (Windows 10/11 Native)", new Dictionary<string, string> { ["version"] = curVerStr });
+        updWrap.Children.Add(StudioTheme.Card(p, ControlRow(p, L10n.Tr("Software Updates"), updSub, updBtns), new Thickness(0)));
+        stack.Children.Add(updWrap);
+
         return stack;
     }
 

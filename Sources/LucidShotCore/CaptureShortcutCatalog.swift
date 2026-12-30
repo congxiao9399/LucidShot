@@ -23,6 +23,7 @@ public enum CaptureShortcutAction: String, CaseIterable, Codable, Sendable {
     case extractTable           // E
     case translate              // L
     case aiVision               // A
+    case redactPII              // Z（v1.2 一键智能隐私脱敏）
     case googleDrive            // G
     case saveLocal              // S
 
@@ -79,6 +80,7 @@ public enum CaptureShortcutCatalog {
         CaptureShortcutDescriptor(action: .extractTable, key: "e", title: L10n.tr("Extract Table"), scope: .afterSelection),
         CaptureShortcutDescriptor(action: .translate, key: "l", title: L10n.tr("Translate Image"), scope: .afterSelection),
         CaptureShortcutDescriptor(action: .aiVision, key: "a", title: L10n.tr("AI Vision"), scope: .afterSelection),
+        CaptureShortcutDescriptor(action: .redactPII, key: "z", title: L10n.tr("Auto-Redact PII"), scope: .afterSelection),
         CaptureShortcutDescriptor(action: .googleDrive, key: "g", title: L10n.tr("Save to Drive"), scope: .afterSelection),
         CaptureShortcutDescriptor(action: .saveLocal, key: "s", title: L10n.tr("Save Locally"), scope: .afterSelection),
 

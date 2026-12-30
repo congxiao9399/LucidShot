@@ -5,9 +5,11 @@ Ready-to-publish announcements, community submission checklists, and shareable a
 **Key Links to Share**
 - GitHub Repo: `https://github.com/congxiao9399/LucidShot`
 - Official Website: `https://congxiao9399.github.io/LucidShot/`
-- Latest Downloads (macOS `.dmg` + Windows `Setup.exe` & `.zip`): `https://github.com/congxiao9399/LucidShot/releases/latest`
+- Homebrew Tap (macOS 1-line install): `brew install --cask congxiao9399/tap/lucidshot` (`https://github.com/congxiao9399/homebrew-tap`)
+- Latest Downloads (macOS Universal `.dmg` + Windows `Setup.exe` / `.zip` / ~3 MB Lite `.zip`): `https://github.com/congxiao9399/LucidShot/releases/latest`
 - Demo Video (attach directly as native video on X/Reddit/Xiaohongshu for 3–5× higher reach): `docs/assets/lucidshot-showcase.mp4`
 - Demo GIF: `docs/assets/lucidshot-showcase.gif`
+- Smart PII Auto-Redact Shot (great viral lead visual for developers!): `docs/assets/showcase-pii-redact.png`
 - Social Preview Banner (1280×640): `docs/assets/social-preview.png` (also upload in GitHub **Settings → General → Social preview**!)
 
 ---
@@ -16,21 +18,21 @@ Ready-to-publish announcements, community submission checklists, and shareable a
 **Best time to post**: Tue–Thu, 8:00–10:30 AM US Eastern Time.
 
 **Title:**
-> Show HN: LucidShot – Native macOS & Windows screenshot, auto-zoom recorder, OCR & AI studio (zero Electron)
+> Show HN: LucidShot – Native macOS & Windows screenshot, offline PII auto-redact, auto-zoom recorder & OCR (zero Electron)
 
 **Body:**
 > Hi HN,
 >
-> I open-sourced **LucidShot** (MIT), a lightweight native desktop workbench for macOS (pure Swift / AppKit / SwiftUI / ScreenCaptureKit / Apple Vision) and Windows (C# / .NET 8 WPF / Win32) — zero Electron.
+> I open-sourced **LucidShot v1.2** (MIT), a lightweight native desktop workbench for **macOS Universal** (pure Swift / AppKit / SwiftUI / ScreenCaptureKit / Apple Vision) and **Windows 10/11** (C# / .NET 8 WPF / built-in WinRT OCR) — zero Electron.
 >
 > I built it because I was tired of juggling CleanShot X + Screen Studio + Snipaste + separate OCR tools (or Electron apps consuming 400+ MB RAM). A few engineering details you might find interesting:
 >
+> - **Offline Smart PII Auto-Redact (`Z`)**: Runs local OCR + regex/Luhn detection right on-device to automatically mosaic or blur API keys (`sk-`, `ghp_`, `AIza`, `AKIA`), JWTs, emails, phone numbers, IPv4 addresses, and card numbers before pasting screenshots into Slack or GitHub issues.
 > - **~15 MB idle RAM on macOS**: Apple Vision OCR & barcode detection run inside a short-lived transient subprocess (`VisionWorker`) that exits right after inference so CoreML/GPU memory returns to zero immediately.
-> - **Auto-zoom click-tracking screen recording**: Captures cursor samples + clicks, clusters nearby clicks, applies Catmull-Rom cursor smoothing, zero-letterbox `[0,1]` viewport clamping, and renders gradient studio backdrops + optional HTTP TTS narration & `.srt` subtitles.
-> - **Full capture & vision toolkit**: Smart window/UI element snapping, 8× magnifier + HEX copy, 11 annotation tools, floating topmost pins with click-through Ghost mode, 6-backdrop Beautify Studio, offline OCR & table extraction (CSV/TSV/Markdown), in-place image translation, and streaming multimodal AI Vision chat (DeepSeek, Gemini, OpenAI, OpenRouter, or offline local Ollama).
-> - **10 live languages** (English default, instant switch without restart, including Arabic RTL).
+> - **Auto-zoom click-tracking screen recording**: Captures cursor samples + clicks, clusters nearby clicks, applies Catmull-Rom cursor smoothing, zero-letterbox `[0,1]` viewport clamping, Trim In/Out, 0.75×–2.0× playback speed, manual zoom keyframes, and optional HTTP TTS narration & `.srt` subtitles.
+> - **Zero-dependency native OCR & Smart Table on both OSes**: Apple Vision on macOS and built-in Windows 10/11 `Windows.Media.Ocr` on Windows — plus CLI automation (`LucidShot capture --redact --output shot.png`), 10 live languages (incl. Arabic RTL), and Homebrew install (`brew install --cask congxiao9399/tap/lucidshot`).
 >
-> Prebuilt macOS `.dmg` and Windows `Setup.exe` / portable `.zip` are in GitHub Releases. Happy to answer questions about the Swift / .NET architecture or take feature feedback!
+> Prebuilt macOS Universal `.dmg` and Windows `Setup.exe` / portable `.zip` / ~3 MB Lite `.zip` are in GitHub Releases. Happy to answer questions about the Swift / .NET architecture or take feature feedback!
 >
 > Repo: https://github.com/congxiao9399/LucidShot
 > Website & Video Demo: https://congxiao9399.github.io/LucidShot/
@@ -41,23 +43,24 @@ Ready-to-publish announcements, community submission checklists, and shareable a
 *Tip: Upload `docs/assets/lucidshot-showcase.mp4` as a native Reddit video post and paste the text below as the top comment!*
 
 **Title (`r/macapps`):**
-> I open-sourced LucidShot (MIT): a ~15 MB native Swift alternative to CleanShot X + Screen Studio + Snipaste with Auto-Zoom recording, Offline OCR, Beautify, Translation & AI Vision
+> I open-sourced LucidShot v1.2 (MIT): ~15 MB native Swift alternative to CleanShot X + Screen Studio + Snipaste with Offline PII Auto-Redact (API keys/emails), Auto-Zoom Recording, Homebrew Tap & CLI
 
 **Title (`r/windows` / `r/opensource`):**
-> LucidShot v1.1 (MIT Open Source): Native macOS & Windows screenshot, auto-zoom screen recording, OCR & AI vision studio — zero Electron, 10 languages
+> LucidShot v1.2 (MIT Open Source): Native macOS & Windows screenshot, offline PII auto-redact, auto-zoom recorder & built-in Windows OCR — zero Electron, ~3 MB Lite build, 10 languages
 
 **Comment:**
-> Hey everyone! I just released **LucidShot v1.1.0** under the MIT license for **both macOS 14+ (pure Swift)** and **Windows 10/11 (native .NET 8 WPF)**.
+> Hey everyone! I just released **LucidShot v1.2.0** under the MIT license for **macOS 14+ Universal (Apple Silicon & Intel)** and **Windows 10/11 (native .NET 8 WPF)**.
 >
 > Highlights:
-> - Smart window snapping + 8× magnifier + HEX picker + 11 annotation tools
+> - **One-click Offline PII Auto-Redact (`Z`)**: Auto-mosaics API keys, JWTs, emails, phone numbers, IPs & card numbers before sharing
+> - Smart window snapping + 8× magnifier + HEX picker + 11 annotation tools + circular/scrolling capture
 > - Floating pins with scroll zoom, opacity & click-through Ghost mode
 > - One-click Beautify Studio (6 backdrops, shadows, aspect ratios)
-> - Screen Studio-style Auto-Zoom screen recording + GIF export + optional TTS subtitles
-> - Offline OCR, Smart Table extraction (Excel CSV/TSV), 10-language image translation, and streaming AI Vision chat (BYO key or offline Ollama)
-> - 10-language live UI (English default, switches live, including Arabic RTL)
+> - Screen Studio-style Auto-Zoom recording + Trim In/Out + 0.75×–2.0× speed + manual zoom keyframes + GIF + optional TTS subtitles
+> - Built-in Offline OCR & Smart Table extraction (Excel CSV/TSV) on BOTH macOS and Windows + 10-language image translation + streaming AI Vision chat (BYO key or offline Ollama)
+> - Install on macOS in 1 line: `brew install --cask congxiao9399/tap/lucidshot`
 >
-> Free downloads (`.dmg`, Windows `Setup.exe`, portable `.zip`): https://github.com/congxiao9399/LucidShot/releases/latest
+> Free downloads (Universal `.dmg`, Windows `Setup.exe`, portable `.zip`, ~3 MB Lite `.zip`): https://github.com/congxiao9399/LucidShot/releases/latest
 > Source code: https://github.com/congxiao9399/LucidShot
 
 ---

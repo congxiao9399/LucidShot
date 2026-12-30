@@ -30,13 +30,15 @@ jobs:
       - name: Run LucidShotCore test suite
         run: swift test
 
-      - name: Verify app bundle packaging
+      - name: Verify app bundle packaging & CLI subcommands
         run: |
           bash scripts/build_app.sh
           test -d build/LucidShot.app
           test -f build/LucidShot.app/Contents/Resources/Locales/en.json
           test -f build/LucidShot.app/Contents/Resources/Locales/ar.json
           codesign --verify --deep --strict build/LucidShot.app
+          ./build/LucidShot.app/Contents/MacOS/LucidShot --version
+          ./build/LucidShot.app/Contents/MacOS/LucidShot --help >/dev/null
 
       - name: Render full-feature macOS showcase screenshots & Auto-Zoom MP4
         run: |
@@ -51,6 +53,7 @@ jobs:
           test -f showcase_out/showcase_table.png
           test -f showcase_out/showcase_translate.png
           test -f showcase_out/showcase_ai_vision.png
+          test -f showcase_out/showcase_pii_redact.png
           test -f showcase_out/settings_light.png
           test -f showcase_out/showcase_settings_ar.png
           test -f showcase_out/demo_recording.mp4

@@ -285,12 +285,18 @@ public final class ScreenRecordingCompositor: @unchecked Sendable {
         }
         writer.startSession(atSourceTime: .zero)
 
+        let allClicks = (metadata.clicks + options.extraZoomClicks).sorted { $0.time < $1.time }
         let segments = trajectoryEngine.buildSegments(
-            clicks: metadata.clicks,
+            clicks: allClicks,
             targetScale: options.zoomScale,
             totalDuration: max(0.2, metadata.durationSeconds)
         )
-        let totalDuration = max(0.5, metadata.durationSeconds)
+        let trimStart = max(0.0, options.trimStartSeconds)
+        let trimEnd = options.trimEndSeconds.map { max(trimStart + 0.25, min(metadata.durationSeconds, $0)) } ?? metadata.durationSeconds
+        let speed = max(0.5, min(3.0, options.playbackSpeed))
+        let filteredFrames = frames.filter { $0.time >= trimStart - 0.001 && $0.time <= trimEnd + 0.001 }
+        let activeFrames = filteredFrames.isEmpty ? frames : filteredFrames
+        let totalDuration = max(0.3, (trimEnd - trimStart) / speed)
         let silentGen = SilentAudioGenerator()
         let totalAudioFrames = max(1024, Int(ceil(totalDuration * silentGen.sampleRate)))
 
@@ -310,18 +316,19 @@ public final class ScreenRecordingCompositor: @unchecked Sendable {
             var videoDone = false
             var audioOffset = 0
             var audioDone = false
+            var lastOutPTS: Double = -1.0
 
             group.enter()
             box.videoInput.requestMediaDataWhenReady(on: vQueue) { [self] in
                 guard !videoDone else { return }
-                while box.videoInput.isReadyForMoreMediaData && frameIdx < frames.count {
+                while box.videoInput.isReadyForMoreMediaData && frameIdx < activeFrames.count {
                     autoreleasepool {
-                        let frame = frames[frameIdx]
+                        let frame = activeFrames[frameIdx]
                         let state = self.trajectoryEngine.evaluate(
                             at: frame.time,
                             segments: segments,
                             cursorSamples: metadata.cursorSamples,
-                            clicks: metadata.clicks,
+                            clicks: allClicks,
                             autoZoomEnabled: options.autoZoomEnabled
                         )
                         if let pb = try? self.makePixelBuffer(pool: box.adaptor?.pixelBufferPool, width: outW, height: outH) {
@@ -347,13 +354,16 @@ public final class ScreenRecordingCompositor: @unchecked Sendable {
                                 }
                             }
                             CVPixelBufferUnlockBaseAddress(pb, [])
-                            let pts = CMTime(seconds: frame.time, preferredTimescale: 600)
+                            let rawOutSec = max(0.0, (frame.time - trimStart) / speed)
+                            let safeOutSec = max(lastOutPTS + 0.002, rawOutSec)
+                            lastOutPTS = safeOutSec
+                            let pts = CMTime(seconds: safeOutSec, preferredTimescale: 600)
                             box.adaptor?.append(pb, withPresentationTime: pts)
                         }
                         frameIdx += 1
                     }
                 }
-                if frameIdx >= frames.count && !videoDone {
+                if frameIdx >= activeFrames.count && !videoDone {
                     videoDone = true
                     box.videoInput.markAsFinished()
                     group.leave()
@@ -488,15 +498,23 @@ public final class ScreenRecordingCompositor: @unchecked Sendable {
         }
         writer.startSession(atSourceTime: .zero)
 
+        let allClicks = (metadata.clicks + options.extraZoomClicks).sorted { $0.time < $1.time }
         let segments = trajectoryEngine.buildSegments(
-            clicks: metadata.clicks,
+            clicks: allClicks,
             targetScale: options.zoomScale,
             totalDuration: totalSeconds
         )
+        let trimStart = max(0.0, min(max(0.0, totalSeconds - 0.2), options.trimStartSeconds))
+        let trimEnd = options.trimEndSeconds.map { max(trimStart + 0.25, min(totalSeconds, $0)) } ?? totalSeconds
+        let speed = max(0.5, min(3.0, options.playbackSpeed))
+        let speedChanged = abs(speed - 1.0) > 0.01
+        let trimChanged = trimStart > 0.01 || trimEnd < totalSeconds - 0.01
+        let outputDuration = max(0.3, (trimEnd - trimStart) / speed)
+
         let ciContext = CIContext(options: [.useSoftwareRenderer: false])
         let frameInterval = 1.0 / Double(fps)
         let silentGen = SilentAudioGenerator()
-        let totalSilentFrames = max(1024, Int(ceil(totalSeconds * silentGen.sampleRate)))
+        let totalSilentFrames = max(1024, Int(ceil(outputDuration * silentGen.sampleRate)))
 
         let box = WriterBox(
             writer: writer,
@@ -513,7 +531,8 @@ public final class ScreenRecordingCompositor: @unchecked Sendable {
             let vQueue = DispatchQueue(label: "io.github.congxiao9399.LucidShot.recompose.video", qos: .userInitiated)
             let aQueue = DispatchQueue(label: "io.github.congxiao9399.LucidShot.recompose.audio", qos: .userInitiated)
 
-            var nextExpectedTime = 0.0
+            var nextExpectedTime = trimStart
+            var lastOutPTS = -1.0
             var lastCG: CGImage?
             var appendedAnyVideo = false
             var videoDone = false
@@ -532,17 +551,36 @@ public final class ScreenRecordingCompositor: @unchecked Sendable {
                             return
                         }
                         let pts = CMTimeGetSeconds(CMSampleBufferGetPresentationTimeStamp(sample))
+                        if pts < trimStart - 0.001 {
+                            if let imgBuf = CMSampleBufferGetImageBuffer(sample) {
+                                let ci = CIImage(cvImageBuffer: imgBuf)
+                                if let cg = ciContext.createCGImage(ci, from: ci.extent) {
+                                    lastCG = cg
+                                }
+                            }
+                            return
+                        }
+                        if pts > trimEnd + 0.001 {
+                            exhausted = true
+                            return
+                        }
                         guard let imgBuf = CMSampleBufferGetImageBuffer(sample) else { return }
                         let ci = CIImage(cvImageBuffer: imgBuf)
                         guard let cg = ciContext.createCGImage(ci, from: ci.extent) else { return }
 
                         while nextExpectedTime + frameInterval * 0.5 < pts,
+                              nextExpectedTime <= trimEnd + 0.001,
                               let prevCG = lastCG,
                               box.videoInput.isReadyForMoreMediaData {
+                            let rawOut = max(0.0, (nextExpectedTime - trimStart) / speed)
+                            let safeOut = max(lastOutPTS + 0.002, rawOut)
+                            lastOutPTS = safeOut
                             _ = try? self.appendCompositedFrame(
                                 cg: prevCG,
-                                time: nextExpectedTime,
+                                sourceTime: nextExpectedTime,
+                                presentationTime: safeOut,
                                 segments: segments,
+                                allClicks: allClicks,
                                 metadata: metadata,
                                 options: options,
                                 adaptor: vAdaptor,
@@ -554,10 +592,15 @@ public final class ScreenRecordingCompositor: @unchecked Sendable {
                         }
 
                         if box.videoInput.isReadyForMoreMediaData {
+                            let rawOut = max(0.0, (pts - trimStart) / speed)
+                            let safeOut = max(lastOutPTS + 0.002, rawOut)
+                            lastOutPTS = safeOut
                             _ = try? self.appendCompositedFrame(
                                 cg: cg,
-                                time: pts,
+                                sourceTime: pts,
+                                presentationTime: safeOut,
                                 segments: segments,
+                                allClicks: allClicks,
                                 metadata: metadata,
                                 options: options,
                                 adaptor: vAdaptor,
@@ -582,7 +625,7 @@ public final class ScreenRecordingCompositor: @unchecked Sendable {
             box.audioInput.requestMediaDataWhenReady(on: aQueue) {
                 guard !audioDone else { return }
                 while box.audioInput.isReadyForMoreMediaData {
-                    if let ao = box.audioOutput {
+                    if let ao = box.audioOutput, !speedChanged && !trimChanged {
                         if let aSample = ao.copyNextSampleBuffer() {
                             if box.audioInput.append(aSample) {
                                 appendedRealAudio = true
@@ -590,6 +633,30 @@ public final class ScreenRecordingCompositor: @unchecked Sendable {
                             continue
                         }
                         // 如果源视频声道完全为空，退回写入静音轨
+                        if !appendedRealAudio && silentOffset < totalSilentFrames {
+                            let count = min(silentGen.framesPerChunk, totalSilentFrames - silentOffset)
+                            if let sb = silentGen.makeSampleBuffer(offsetFrames: silentOffset, count: count, startTime: .zero) {
+                                _ = box.audioInput.append(sb)
+                            }
+                            silentOffset += count
+                            continue
+                        }
+                        audioDone = true
+                        box.audioInput.markAsFinished()
+                        group.leave()
+                        break
+                    } else if let ao = box.audioOutput, !speedChanged && trimChanged {
+                        if let aSample = ao.copyNextSampleBuffer() {
+                            let pts = CMTimeGetSeconds(CMSampleBufferGetPresentationTimeStamp(aSample))
+                            if pts < trimStart - 0.005 { continue }
+                            if pts <= trimEnd + 0.005 {
+                                let shifted = Self.shiftAudioSampleBuffer(aSample, byOffsetSeconds: -trimStart)
+                                if let shifted, box.audioInput.append(shifted) {
+                                    appendedRealAudio = true
+                                }
+                                continue
+                            }
+                        }
                         if !appendedRealAudio && silentOffset < totalSilentFrames {
                             let count = min(silentGen.framesPerChunk, totalSilentFrames - silentOffset)
                             if let sb = silentGen.makeSampleBuffer(offsetFrames: silentOffset, count: count, startTime: .zero) {
@@ -636,11 +703,41 @@ public final class ScreenRecordingCompositor: @unchecked Sendable {
         }
     }
 
+    private static func shiftAudioSampleBuffer(_ sample: CMSampleBuffer, byOffsetSeconds offset: Double) -> CMSampleBuffer? {
+        var count: CMItemCount = 0
+        guard CMSampleBufferGetSampleTimingInfoArray(sample, entryCount: 0, arrayToFill: nil, entriesNeededOut: &count) == noErr,
+              count > 0 else { return nil }
+        var timings = Array(repeating: CMSampleTimingInfo(), count: count)
+        guard CMSampleBufferGetSampleTimingInfoArray(sample, entryCount: count, arrayToFill: &timings, entriesNeededOut: &count) == noErr else {
+            return nil
+        }
+        let delta = CMTime(seconds: offset, preferredTimescale: 48_000)
+        for i in 0..<timings.count {
+            let shiftedPts = CMTimeAdd(timings[i].presentationTimeStamp, delta)
+            timings[i].presentationTimeStamp = CMTimeCompare(shiftedPts, .zero) < 0 ? .zero : shiftedPts
+            if timings[i].decodeTimeStamp.isValid {
+                let shiftedDts = CMTimeAdd(timings[i].decodeTimeStamp, delta)
+                timings[i].decodeTimeStamp = CMTimeCompare(shiftedDts, .zero) < 0 ? .zero : shiftedDts
+            }
+        }
+        var out: CMSampleBuffer?
+        let status = CMSampleBufferCreateCopyWithNewTiming(
+            allocator: kCFAllocatorDefault,
+            sampleBuffer: sample,
+            sampleTimingEntryCount: count,
+            sampleTimingArray: &timings,
+            sampleBufferOut: &out
+        )
+        return status == noErr ? out : nil
+    }
+
     @discardableResult
     private func appendCompositedFrame(
         cg: CGImage,
-        time: TimeInterval,
+        sourceTime: TimeInterval,
+        presentationTime: TimeInterval,
         segments: [ZoomSegment],
+        allClicks: [RecordedMouseClick],
         metadata: RecordingSessionMetadata,
         options: RecordingCompositionOptions,
         adaptor: AVAssetWriterInputPixelBufferAdaptor,
@@ -648,10 +745,10 @@ public final class ScreenRecordingCompositor: @unchecked Sendable {
         height: Int
     ) throws -> Bool {
         let state = trajectoryEngine.evaluate(
-            at: time,
+            at: sourceTime,
             segments: segments,
             cursorSamples: metadata.cursorSamples,
-            clicks: metadata.clicks,
+            clicks: allClicks,
             autoZoomEnabled: options.autoZoomEnabled
         )
         let pb = try makePixelBuffer(pool: adaptor.pixelBufferPool, width: width, height: height)
@@ -677,7 +774,7 @@ public final class ScreenRecordingCompositor: @unchecked Sendable {
             }
         }
         CVPixelBufferUnlockBaseAddress(pb, [])
-        let pts = CMTime(seconds: time, preferredTimescale: 600)
+        let pts = CMTime(seconds: presentationTime, preferredTimescale: 600)
         return adaptor.append(pb, withPresentationTime: pts)
     }
 

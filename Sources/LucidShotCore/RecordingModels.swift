@@ -35,6 +35,10 @@ public struct RecordingCompositionOptions: Codable, Sendable, Equatable {
     public var showClickRipples: Bool
     public var outputWidth: Int
     public var outputHeight: Int
+    public var trimStartSeconds: TimeInterval
+    public var trimEndSeconds: TimeInterval?
+    public var playbackSpeed: Double
+    public var extraZoomClicks: [RecordedMouseClick]
 
     public init(
         fps: Int = 30,
@@ -47,7 +51,11 @@ public struct RecordingCompositionOptions: Codable, Sendable, Equatable {
         showCursor: Bool = true,
         showClickRipples: Bool = true,
         outputWidth: Int = 1920,
-        outputHeight: Int = 1080
+        outputHeight: Int = 1080,
+        trimStartSeconds: TimeInterval = 0,
+        trimEndSeconds: TimeInterval? = nil,
+        playbackSpeed: Double = 1.0,
+        extraZoomClicks: [RecordedMouseClick] = []
     ) {
         self.fps = fps
         self.autoZoomEnabled = autoZoomEnabled
@@ -60,6 +68,10 @@ public struct RecordingCompositionOptions: Codable, Sendable, Equatable {
         self.showClickRipples = showClickRipples
         self.outputWidth = Self.makeEven(max(64, outputWidth))
         self.outputHeight = Self.makeEven(max(64, outputHeight))
+        self.trimStartSeconds = max(0, trimStartSeconds)
+        self.trimEndSeconds = trimEndSeconds
+        self.playbackSpeed = max(0.5, min(3.0, playbackSpeed))
+        self.extraZoomClicks = extraZoomClicks
     }
 
     public static func makeEven(_ value: Int) -> Int {

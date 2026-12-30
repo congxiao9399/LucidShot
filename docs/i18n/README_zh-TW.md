@@ -216,3 +216,15 @@ dotnet publish windows/src/LucidShot.Windows/LucidShot.Windows.csproj -c Release
 ## 授權條款
 
 本專案採用 [MIT License](../../LICENSE) 授權釋出。
+---
+
+## v1.2.0 重大升級亮點
+
+- **一鍵智慧隱私自動遮蔽（`Z` · 100% 本機離線）**：分享截圖前自動偵測 API 金鑰（`sk-`、`ghp_`、`AIza`、`AKIA`）、JWT 權杖、電子郵件、手機號碼、IPv4 與銀行卡號，支援像素馬賽克 / 高斯模糊 / 純色遮蔽條即時切換（macOS & Windows 雙端支援）。
+- **macOS 通用二進位（Apple Silicon & Intel）＋ 官方 Homebrew Tap**：
+  ```bash
+  brew install --cask congxiao9399/tap/lucidshot
+  ```
+- **錄影剪輯與倍速**：自動縮放錄影工作室新增頭尾剪裁（In/Out）、`0.75×`–`2.0×` 播放倍速與手動縮放關鍵影格。
+- **Windows 原生內建離線 OCR ＋ ~3 MB 輕量包**：直接呼叫 Windows 10/11 系統內建 `Windows.Media.Ocr`（免外掛），補齊智慧表格提取（`E`）、文字（`T`）、模糊（`F`）、圓形選區（`X`）、捲動長截圖（`W`）、自訂全域快捷鍵錄製、Windows 11 深色標題列與超輕 `win-x64-lite.zip`。
+- **macOS CLI 自動化與內建更新檢查**：支援 `LucidShot capture --redact --output shot.png`、`LucidShot redact in.png out.png` 與應用程式內檢查 GitHub Releases 更新。

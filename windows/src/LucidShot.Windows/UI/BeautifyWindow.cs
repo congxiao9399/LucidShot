@@ -51,6 +51,7 @@ public sealed class BeautifyWindow : Window
         MinWidth = 780;
         MinHeight = 560;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
+        Win32Interop.ApplyDarkTitleBar(this, forceDark);
 
         Content = BuildContent(forceDark);
         RefreshRender();

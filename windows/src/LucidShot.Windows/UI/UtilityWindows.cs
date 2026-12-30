@@ -23,6 +23,7 @@ public sealed class OcrResultWindow : Window
         Width = 680;
         Height = 520;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
+        Win32Interop.ApplyDarkTitleBar(this);
 
         var p = StudioTheme.Palette();
         var root = new Grid { Background = p.CanvasBg };
@@ -104,6 +105,7 @@ public sealed class TranslationWindow : Window
         Width = 860;
         Height = 560;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
+        Win32Interop.ApplyDarkTitleBar(this);
 
         var p = StudioTheme.Palette();
         var root = new Grid { Background = p.CanvasBg };
@@ -232,6 +234,7 @@ public sealed class AiVisionWindow : Window
         Width = 760;
         Height = 640;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
+        Win32Interop.ApplyDarkTitleBar(this);
 
         var p = StudioTheme.Palette();
         var root = new Grid { Background = p.CanvasBg };

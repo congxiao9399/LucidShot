@@ -28,7 +28,9 @@ public sealed class PinWindow : Window
         Action<RgbaImage> onTranslate,
         Action<RgbaImage> onAi,
         Action<RgbaImage> onSaveDrive,
-        Action<RgbaImage> onSaveLocal)
+        Action<RgbaImage> onSaveLocal,
+        Action<RgbaImage>? onRedact = null,
+        Action<RgbaImage>? onTable = null)
     {
         _image = image;
         WindowStyle = WindowStyle.None;
@@ -63,7 +65,15 @@ public sealed class PinWindow : Window
         var menu = new ContextMenu();
         menu.Items.Add(MenuItemOf(L10n.Tr("Copy"), () => Win32Interop.CopyRgbaToClipboard(_image)));
         menu.Items.Add(MenuItemOf(L10n.Tr("Beautify"), () => onBeautify(_image)));
+        if (onRedact is not null)
+        {
+            menu.Items.Add(MenuItemOf(L10n.Tr("Auto-Redact Sensitive Info"), () => onRedact(_image)));
+        }
         menu.Items.Add(MenuItemOf("OCR", () => onOcr(_image)));
+        if (onTable is not null)
+        {
+            menu.Items.Add(MenuItemOf(L10n.Tr("Extract Table (Excel / CSV)"), () => onTable(_image)));
+        }
         menu.Items.Add(MenuItemOf(L10n.Tr("Translate"), () => onTranslate(_image)));
         menu.Items.Add(MenuItemOf(L10n.Tr("AI Vision Chat"), () => onAi(_image)));
         menu.Items.Add(new Separator());

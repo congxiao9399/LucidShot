@@ -17,6 +17,7 @@ enum CaptureAction {
     case copy(NSImage)
     case pin(NSImage, CGRect)
     case beautify(NSImage)
+    case redact(NSImage)
     case scrollCapture(CapturedDisplay, CGRect, CGImage)
     case recordGif(CapturedDisplay, CGRect)
     case recordVideo(CapturedDisplay, CGRect)
@@ -486,6 +487,7 @@ final class CaptureOverlayView: NSView, NSTextFieldDelegate {
         switch chars {
         case "p": executeAction(.pin)
         case "u": executeAction(.beautify)
+        case "z": executeAction(.redact)
         case "w": executeAction(.scroll)
         case "i": executeAction(.gif)
         case "y": executeAction(.recordVideo)
@@ -1606,7 +1608,7 @@ final class CaptureOverlayView: NSView, NSTextFieldDelegate {
     // MARK: - Floating Action Toolbar (Adaptive Optical Glass Dock)
 
     private enum ToolbarCommand {
-        case pin, beautify, scroll, gif, recordVideo, ocr, table, translate, ai, googleDrive, save, copy, cancel
+        case pin, beautify, redact, scroll, gif, recordVideo, ocr, table, translate, ai, googleDrive, save, copy, cancel
     }
 
     private func ensureToolbarPanel() -> (CaptureToolbarPanel, NSHostingView<CaptureToolbarDockView>)? {
@@ -1706,6 +1708,8 @@ final class CaptureOverlayView: NSView, NSTextFieldDelegate {
             executeAction(.pin)
         case .beautify:
             executeAction(.beautify)
+        case .redact:
+            executeAction(.redact)
         case .scroll:
             executeAction(.scroll)
         case .gif:
@@ -1963,6 +1967,7 @@ final class CaptureOverlayView: NSView, NSTextFieldDelegate {
         case .copy:        onFinish(.copy(image))
         case .pin:         onFinish(.pin(image, appKitScreenRect(for: rect)))
         case .beautify:    onFinish(.beautify(image))
+        case .redact:      onFinish(.redact(image))
         case .ocr:         onFinish(.ocr(image))
         case .table:       onFinish(.table(image))
         case .translate:   onFinish(.translate(image))
