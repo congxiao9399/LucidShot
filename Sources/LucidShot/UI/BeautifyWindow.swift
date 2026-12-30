@@ -263,21 +263,30 @@ struct BeautifyStudioView: View {
                         Button {
                             if let img = model.exportFullResolutionImage() { onPin(img) }
                         } label: {
-                            Text(L10n.tr("Pin")).frame(maxWidth: .infinity)
+                            Text(L10n.tr("Pin"))
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.8)
+                                .frame(maxWidth: .infinity)
                         }
                         .buttonStyle(StudioSecondaryButtonStyle(compact: true))
 
                         Button {
                             if let img = model.exportFullResolutionImage() { onGoogleDrive(img) }
                         } label: {
-                            Text(L10n.tr("Save to Drive")).frame(maxWidth: .infinity)
+                            Text(L10n.tr("Save to Drive"))
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.8)
+                                .frame(maxWidth: .infinity)
                         }
                         .buttonStyle(StudioSecondaryButtonStyle(compact: true))
 
                         Button {
                             if let img = model.exportFullResolutionImage() { onSaveLocal(img) }
                         } label: {
-                            Text(L10n.tr("Save Local")).frame(maxWidth: .infinity)
+                            Text(L10n.tr("Save Local"))
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.8)
+                                .frame(maxWidth: .infinity)
                         }
                         .buttonStyle(StudioSecondaryButtonStyle(compact: true))
                     }
@@ -285,7 +294,7 @@ struct BeautifyStudioView: View {
                 .padding(.horizontal, 18)
                 .padding(.vertical, 14)
             }
-            .frame(width: 288)
+            .frame(width: 312)
             .background(
                 ZStack {
                     LightFrostBackdrop(cornerRadius: 0, material: .sidebar)

@@ -790,7 +790,7 @@ struct RecordingPreviewStudioView: View {
             .components(separatedBy: "（").first?
             .components(separatedBy: "·").first?
             .trimmingCharacters(in: .whitespacesAndNewlines) ?? preset.label
-        let short = baseLabel.isEmpty ? preset.name : String(baseLabel.prefix(12))
+        let short = baseLabel.isEmpty ? preset.name : String(baseLabel.prefix(24))
         return "\(preset.name) · \(short)"
     }
 }
@@ -825,12 +825,12 @@ enum RecordingPreviewSnapshotRunner {
                     sourceHeight: 720,
                     cursorSamples: [
                         RecordedCursorSample(time: 0.0, normalizedPoint: CGPoint(x: 0.25, y: 0.35)),
-                        RecordedCursorSample(time: 0.5, normalizedPoint: CGPoint(x: 0.62, y: 0.48)),
-                        RecordedCursorSample(time: 1.4, normalizedPoint: CGPoint(x: 0.68, y: 0.52)),
-                        RecordedCursorSample(time: 2.6, normalizedPoint: CGPoint(x: 0.72, y: 0.56))
+                        RecordedCursorSample(time: 0.5, normalizedPoint: CGPoint(x: 0.62, y: 0.54)),
+                        RecordedCursorSample(time: 1.4, normalizedPoint: CGPoint(x: 0.68, y: 0.56)),
+                        RecordedCursorSample(time: 2.6, normalizedPoint: CGPoint(x: 0.72, y: 0.58))
                     ],
                     clicks: [
-                        RecordedMouseClick(time: 0.5, normalizedPoint: CGPoint(x: 0.62, y: 0.48))
+                        RecordedMouseClick(time: 0.5, normalizedPoint: CGPoint(x: 0.62, y: 0.54))
                     ]
                 )
                 let options = RecordingCompositionOptions(
@@ -901,16 +901,16 @@ enum RecordingPreviewSnapshotRunner {
 
                     let posterNS: NSImage? = poster.map { NSImage(cgImage: $0, size: NSSize(width: $0.width, height: $0.height)) }
                     let previewView = RecordingPreviewStudioView(model: vm, snapshotPosterImage: posterNS, onSaveGoogleDrive: {})
-                    renderSnapshot(view: previewView, appearance: NSAppearance(named: .aqua), size: NSSize(width: 1040, height: 760), to: outDir.appendingPathComponent("preview_light.png"))
-                    renderSnapshot(view: previewView, appearance: NSAppearance(named: .darkAqua), size: NSSize(width: 1040, height: 760), to: outDir.appendingPathComponent("preview_dark.png"))
+                    renderSnapshot(view: previewView, appearance: NSAppearance(named: .aqua), size: NSSize(width: 1060, height: 800), to: outDir.appendingPathComponent("preview_light.png"))
+                    renderSnapshot(view: previewView, appearance: NSAppearance(named: .darkAqua), size: NSSize(width: 1060, height: 800), to: outDir.appendingPathComponent("preview_dark.png"))
                     vm.cleanupPlayer()
 
                     // Settings (General tab showcasing 10-language switcher & shortcuts)
                     let settingsView = SettingsRootView()
-                    renderSnapshot(view: settingsView, appearance: NSAppearance(named: .aqua), size: NSSize(width: 880, height: 640), to: outDir.appendingPathComponent("settings_light.png"))
-                    renderSnapshot(view: settingsView, appearance: NSAppearance(named: .darkAqua), size: NSSize(width: 880, height: 640), to: outDir.appendingPathComponent("settings_dark.png"))
+                    renderSnapshot(view: settingsView, appearance: NSAppearance(named: .aqua), size: NSSize(width: 920, height: 660), to: outDir.appendingPathComponent("settings_light.png"))
+                    renderSnapshot(view: settingsView, appearance: NSAppearance(named: .darkAqua), size: NSSize(width: 920, height: 660), to: outDir.appendingPathComponent("settings_dark.png"))
 
-                    // Beautify Studio (Cobalt Aurora backdrop + macOS window bar wrapping the crisp demo screenshot)
+                    // Beautify Studio (Cobalt Aurora backdrop wrapping the crisp macOS demo screenshot)
                     if let sourceCG = rawIntroCG {
                         let sourceNS = NSImage(cgImage: sourceCG, size: NSSize(width: sourceCG.width, height: sourceCG.height))
                         let beautifyVM = BeautifyViewModel(sourceImage: sourceNS)
@@ -918,7 +918,7 @@ enum RecordingPreviewSnapshotRunner {
                         beautifyVM.padding = 56
                         beautifyVM.cornerRadius = 16
                         beautifyVM.shadowStrength = 0.70
-                        beautifyVM.showMacWindowBar = true
+                        beautifyVM.showMacWindowBar = false
                         beautifyVM.renderedImage = BeautifyService.render(image: sourceNS, options: beautifyVM.currentOptions)
                         let beautifyView = BeautifyStudioView(
                             model: beautifyVM,
@@ -926,7 +926,7 @@ enum RecordingPreviewSnapshotRunner {
                             onGoogleDrive: { _ in },
                             onSaveLocal: { _ in }
                         )
-                        renderSnapshot(view: beautifyView, appearance: NSAppearance(named: .aqua), size: NSSize(width: 940, height: 660), to: outDir.appendingPathComponent("beautify_studio.png"))
+                        renderSnapshot(view: beautifyView, appearance: NSAppearance(named: .aqua), size: NSSize(width: 960, height: 660), to: outDir.appendingPathComponent("beautify_studio.png"))
                     }
 
                     Darwin.exit(0)

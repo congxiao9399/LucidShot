@@ -945,22 +945,22 @@ public final class ScreenRecordingCompositor: @unchecked Sendable {
 
                 // Skeleton header lines inside main card
                 fillRoundedRect(
-                    CGRect(x: cardRect.minX + 28, y: cardRect.maxY - 46, width: cardRect.width * 0.36, height: 14),
+                    CGRect(x: cardRect.minX + 28, y: cardRect.maxY - 40, width: cardRect.width * 0.36, height: 14),
                     radius: 7,
                     color: CGColor(srgbRed: 0.16, green: 0.22, blue: 0.34, alpha: 0.82)
                 )
                 fillRoundedRect(
-                    CGRect(x: cardRect.minX + 28, y: cardRect.maxY - 72, width: cardRect.width * 0.54, height: 10),
+                    CGRect(x: cardRect.minX + 28, y: cardRect.maxY - 64, width: cardRect.width * 0.54, height: 10),
                     radius: 5,
                     color: CGColor(srgbRed: 0.65, green: 0.71, blue: 0.80, alpha: 0.65)
                 )
 
-                // Interactive CTA button positioned right under click target (0.62, 0.48)
+                // Interactive CTA button positioned right under click target (0.62, 0.54)
                 let btnW = cardRect.width * 0.28
                 let btnH: CGFloat = 46
                 let btnRect = CGRect(
                     x: w * 0.62 - btnW * 0.5,
-                    y: h * (1.0 - 0.48) - btnH * 0.5,
+                    y: h * (1.0 - 0.54) - btnH * 0.5,
                     width: btnW,
                     height: btnH
                 )

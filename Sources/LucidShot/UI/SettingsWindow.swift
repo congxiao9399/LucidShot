@@ -240,9 +240,12 @@ struct SettingsRootView: View {
                             .font(.system(size: 13, weight: .semibold))
                         Text(L10n.tr("Start Capture"))
                             .font(StudioTheme.fontBodyMedium)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.85)
                         Spacer()
                         Text(settings.captureHotKeyDisplay)
                             .font(StudioTheme.fontMonoCaption)
+                            .fixedSize()
                             .padding(.horizontal, 6)
                             .padding(.vertical, 2)
                             .background(.white.opacity(0.18), in: RoundedRectangle(cornerRadius: 4))
@@ -282,9 +285,11 @@ struct SettingsRootView: View {
                 .padding(.horizontal, 14)
 
             HStack {
-                Text("v3.2 · \(settings.appearanceMode.displayName)")
+                let appVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0.0"
+                Text("v\(appVersion) · \(settings.appearanceMode.displayName)")
                     .font(.system(size: 11))
                     .foregroundStyle(StudioTheme.inkMuted)
+                    .lineLimit(1)
                 Spacer()
                 Circle()
                     .fill(perms.hasScreenRecording ? StudioTheme.success : StudioTheme.warning)
@@ -293,7 +298,7 @@ struct SettingsRootView: View {
             .padding(.horizontal, 16)
             .padding(.vertical, 12)
         }
-        .frame(width: 204)
+        .frame(width: 224)
         .background(
             ZStack {
                 LightFrostBackdrop(cornerRadius: 0, material: .sidebar, blendingMode: .withinWindow)
@@ -636,8 +641,8 @@ struct SettingsRootView: View {
                             }
                         }
                         .labelsHidden()
-                        .pickerStyle(.segmented)
-                        .frame(width: 225)
+                        .pickerStyle(.menu)
+                        .frame(width: 170)
                     }
                     .padding(.horizontal, 16)
                     .padding(.vertical, 11)
@@ -1124,6 +1129,8 @@ struct SettingsRootView: View {
             Text(key)
                 .font(StudioTheme.fontMonoCaption)
                 .foregroundStyle(StudioTheme.inkPrimary)
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
                 .padding(.horizontal, 9)
                 .padding(.vertical, 4)
                 .background(StudioTheme.surfaceWell, in: RoundedRectangle(cornerRadius: 6))
