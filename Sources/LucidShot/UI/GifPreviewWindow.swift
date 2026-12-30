@@ -2,6 +2,7 @@ import Foundation
 import AppKit
 import SwiftUI
 import UniformTypeIdentifiers
+import LucidShotCore
 
 @MainActor
 final class GifPreviewWindowController {
@@ -21,7 +22,7 @@ final class GifPreviewWindowController {
             backing: .buffered,
             defer: false
         )
-        window.title = "LucidShot · GIF 动图预览与导出"
+        window.title = L10n.tr("LucidShot · GIF Preview & Export")
         window.titleVisibility = .hidden
         window.minSize = NSSize(width: 680, height: 460)
         // 使用常规窗口层级（非 .floating），避免系统保存面板被压在窗口背后
@@ -41,7 +42,7 @@ final class GifPreviewWindowController {
                 }
             }
         )
-        window.contentViewController = NSHostingController(rootView: view)
+        window.contentViewController = NSHostingController(rootView: LocalizedRootContainer { view })
 
         WindowLifecycleRegistry.shared.register(window) {
             model.hostWindow = nil
@@ -51,8 +52,8 @@ final class GifPreviewWindowController {
         window.makeKeyAndOrderFront(nil)
 
         HUDToast.show(
-            title: "GIF 已生成并自动复制到剪贴板",
-            subtitle: "可直接 ⌘V 粘贴到微信/飞书/访达，或在窗口一键保存",
+            title: L10n.tr("GIF Created & Copied to Clipboard"),
+            subtitle: L10n.tr("Press ⌘V to paste into chat apps or Finder, or save from this window"),
             icon: "checkmark.circle.fill",
             accentColor: StudioTheme.nsAccent,
             duration: 3.2
@@ -75,8 +76,8 @@ private final class GifPreviewViewModel: ObservableObject {
         GifRecorderEngine.copyGifToPasteboard(fileURL: result.fileURL)
         copied = true
         HUDToast.show(
-            title: "已复制动态 GIF 到剪贴板",
-            subtitle: "在微信、飞书、访达或浏览器直接按 ⌘V 即可粘贴动图",
+            title: L10n.tr("Animated GIF Copied to Clipboard"),
+            subtitle: L10n.tr("Press ⌘V in any chat app, Finder, or browser to paste the GIF"),
             icon: "doc.on.doc.fill",
             accentColor: StudioTheme.nsAccent,
             duration: 2.8
@@ -96,23 +97,23 @@ private final class GifPreviewViewModel: ObservableObject {
             try FileManager.default.copyItem(at: result.fileURL, to: dest)
             savedURL = dest
             HUDToast.show(
-                title: "已保存 GIF 到本地目录",
+                title: L10n.tr("GIF Saved Locally"),
                 subtitle: dest.path.replacingOccurrences(of: NSHomeDirectory(), with: "~"),
                 icon: "checkmark.circle.fill",
                 accentColor: .systemGreen,
                 duration: 4.0,
-                actionTitle: "在访达显示",
+                actionTitle: L10n.tr("Show in Finder"),
                 onAction: { NSWorkspace.shared.activateFileViewerSelecting([dest]) }
             )
         } catch {
-            HUDToast.show(title: "保存失败", subtitle: error.localizedDescription, icon: "exclamationmark.triangle.fill", accentColor: .systemOrange)
+            HUDToast.show(title: L10n.tr("Save Failed"), subtitle: error.localizedDescription, icon: "exclamationmark.triangle.fill", accentColor: .systemOrange)
         }
     }
 
     /// 以原生 Sheet 弹窗方式另存为任意路径（绝不被窗口遮挡）
     func saveAsLocal() {
         let panel = NSSavePanel()
-        panel.title = "另存动态 GIF 到本地"
+        panel.title = L10n.tr("Save Animated GIF Locally")
         let dirURL = URL(fileURLWithPath: AppSettings.shared.localSaveFolder, isDirectory: true)
         try? FileManager.default.createDirectory(at: dirURL, withIntermediateDirectories: true)
         panel.directoryURL = dirURL
@@ -128,16 +129,16 @@ private final class GifPreviewViewModel: ObservableObject {
                 try FileManager.default.copyItem(at: self.result.fileURL, to: dest)
                 self.savedURL = dest
                 HUDToast.show(
-                    title: "已另存 GIF 到本地",
+                    title: L10n.tr("GIF Exported"),
                     subtitle: dest.lastPathComponent,
                     icon: "checkmark.circle.fill",
                     accentColor: .systemGreen,
                     duration: 4.0,
-                    actionTitle: "在访达显示",
+                    actionTitle: L10n.tr("Show in Finder"),
                     onAction: { NSWorkspace.shared.activateFileViewerSelecting([dest]) }
                 )
             } catch {
-                HUDToast.show(title: "保存失败", subtitle: error.localizedDescription, icon: "exclamationmark.triangle.fill", accentColor: .systemOrange)
+                HUDToast.show(title: L10n.tr("Save Failed"), subtitle: error.localizedDescription, icon: "exclamationmark.triangle.fill", accentColor: .systemOrange)
             }
         }
 
@@ -241,7 +242,7 @@ private struct GifPreviewStudioView: View {
             HStack(spacing: 12) {
                 HStack(spacing: 7) {
                     Circle().fill(Color(hex: 0xE11D48)).frame(width: 8, height: 8)
-                    Text("GIF 动图预览与导出")
+                    Text(L10n.tr("GIF Preview & Export"))
                         .font(StudioTheme.fontHeading)
                         .foregroundStyle(StudioTheme.inkPrimary)
                 }
@@ -272,7 +273,7 @@ private struct GifPreviewStudioView: View {
                         NSItemProvider(contentsOf: model.result.fileURL) ?? NSItemProvider()
                     }
 
-                Text("已自动写入剪贴板，可直接按 ⌘V 粘贴 · 也可按住上方动图直接拖入微信 / 飞书 / 访达")
+                Text(L10n.tr("Copied to clipboard (⌘V to paste) · Or drag the GIF preview above into any app or Finder"))
                     .font(.system(size: 11))
                     .foregroundStyle(StudioTheme.inkMuted)
                     .padding(.bottom, 8)
@@ -285,39 +286,39 @@ private struct GifPreviewStudioView: View {
             // 底部固定操作栏（绝不被预览图挤出屏幕！）
             HStack(spacing: 8) {
                 if let reRecord = onReRecord {
-                    Button("重新录制") {
+                    Button(L10n.tr("Re-Record")) {
                         reRecord()
                     }
                     .buttonStyle(StudioSecondaryButtonStyle(compact: true))
                 }
 
-                Button("在访达定位") {
+                Button(L10n.tr("Show in Finder")) {
                     NSWorkspace.shared.activateFileViewerSelecting([model.savedURL ?? model.result.fileURL])
                 }
                 .buttonStyle(StudioSecondaryButtonStyle(compact: true))
 
                 Spacer(minLength: 8)
 
-                Button("一键保存") {
+                Button(L10n.tr("Quick Save")) {
                     model.quickSaveLocal()
                 }
                 .buttonStyle(StudioSecondaryButtonStyle(compact: true))
                 .keyboardShortcut("s", modifiers: [.command])
-                .help("立即保存到默认本地截图目录 (⌘S)")
+                .help(L10n.tr("Save immediately to default local folder (⌘S)"))
 
-                Button("另存为…") {
+                Button(L10n.tr("Save As…")) {
                     model.saveAsLocal()
                 }
                 .buttonStyle(StudioSecondaryButtonStyle(compact: true))
                 .keyboardShortcut("s", modifiers: [.command, .shift])
-                .help("选择任意文件夹与文件名保存 (⇧⌘S)")
+                .help(L10n.tr("Choose any folder & filename to save (⇧⌘S)"))
 
-                Button("存 Drive") {
+                Button(L10n.tr("Save to Drive")) {
                     onSaveGoogleDrive()
                 }
                 .buttonStyle(StudioSecondaryButtonStyle(compact: true))
 
-                Button(model.copied ? "已复制 GIF (⌘C)" : "复制动态 GIF (⌘C)") {
+                Button(model.copied ? L10n.tr("GIF Copied (⌘C)") : L10n.tr("Copy GIF (⌘C)")) {
                     model.copyGif()
                 }
                 .buttonStyle(StudioPrimaryButtonStyle(compact: false))

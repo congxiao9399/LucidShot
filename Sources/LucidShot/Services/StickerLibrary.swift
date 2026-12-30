@@ -1,6 +1,7 @@
 import Foundation
 import AppKit
 import CoreGraphics
+import LucidShotCore
 
 enum StickerKind: Equatable, Hashable {
     case emoji(String)
@@ -24,11 +25,11 @@ enum EmojiSubCategory: Int, CaseIterable, Identifiable {
     var id: Int { rawValue }
     var title: String {
         switch self {
-        case .popular: return "常用"
-        case .emotion: return "情绪"
-        case .gesture: return "手势"
-        case .symbol:  return "标记"
-        case .work:    return "办公"
+        case .popular: return L10n.tr("Popular")
+        case .emotion: return L10n.tr("Emotions")
+        case .gesture: return L10n.tr("Gestures")
+        case .symbol:  return L10n.tr("Symbols")
+        case .work:    return L10n.tr("Work")
         }
     }
 }
@@ -78,28 +79,30 @@ final class StickerLibrary: ObservableObject {
     }
 
     /// 高清矢量标识 / 状态图标（20 个 SF Symbols，2 行 × 10 列一屏全览，随调色板颜色染色）
-    let builtInSymbols: [(name: String, label: String)] = [
-        ("checkmark.seal.fill", "认证通过"),
-        ("xmark.octagon.fill", "禁止/错误"),
-        ("exclamationmark.triangle.fill", "警告提醒"),
-        ("star.fill", "重点星标"),
-        ("flame.fill", "热门焦点"),
-        ("bolt.fill", "极速/高亮"),
-        ("hand.thumbsup.fill", "点赞推荐"),
-        ("crown.fill", "冠军/核心"),
-        ("flag.fill", "标记旗帜"),
-        ("tag.fill", "标签分类"),
-        ("lock.fill", "隐私锁定"),
-        ("bell.fill", "通知提醒"),
-        ("heart.fill", "喜欢收藏"),
-        ("sparkles", "AI/亮点"),
-        ("magnifyingglass", "放大检查"),
-        ("questionmark.circle.fill", "疑问批注"),
-        ("pin.fill", "重点置顶"),
-        ("eye.fill", "注意查看"),
-        ("lightbulb.fill", "灵感提示"),
-        ("paperplane.fill", "发送分享")
-    ]
+    var builtInSymbols: [(name: String, label: String)] {
+        [
+            ("checkmark.seal.fill", L10n.tr("Verified")),
+            ("xmark.octagon.fill", L10n.tr("Error / Blocked")),
+            ("exclamationmark.triangle.fill", L10n.tr("Warning")),
+            ("star.fill", L10n.tr("Starred")),
+            ("flame.fill", L10n.tr("Hot / Focus")),
+            ("bolt.fill", L10n.tr("Fast / Highlight")),
+            ("hand.thumbsup.fill", L10n.tr("Thumbs Up")),
+            ("crown.fill", L10n.tr("Top / Core")),
+            ("flag.fill", L10n.tr("Flag")),
+            ("tag.fill", L10n.tr("Tag")),
+            ("lock.fill", L10n.tr("Privacy Lock")),
+            ("bell.fill", L10n.tr("Notification")),
+            ("heart.fill", L10n.tr("Favorite")),
+            ("sparkles", L10n.tr("AI / Highlight")),
+            ("magnifyingglass", L10n.tr("Inspect")),
+            ("questionmark.circle.fill", L10n.tr("Question")),
+            ("pin.fill", L10n.tr("Important Pin")),
+            ("eye.fill", L10n.tr("Look Here")),
+            ("lightbulb.fill", L10n.tr("Idea / Tip")),
+            ("paperplane.fill", L10n.tr("Share"))
+        ]
+    }
 
     @Published private(set) var customStickers: [CustomStickerItem] = []
 

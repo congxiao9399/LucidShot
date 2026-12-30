@@ -2,6 +2,7 @@ import Foundation
 import AppKit
 import CoreGraphics
 import CoreImage
+import LucidShotCore
 
 enum AnnotationTool: Equatable {
     case none
@@ -29,11 +30,11 @@ enum ArrowStyle: Int, CaseIterable, Identifiable, Equatable {
 
     var title: String {
         switch self {
-        case .solid:       return "实心"
-        case .thin:        return "细线"
-        case .doubleEnded: return "双向"
-        case .dotTail:     return "圆点"
-        case .curved:      return "弯弧"
+        case .solid:       return L10n.tr("Solid")
+        case .thin:        return L10n.tr("Thin")
+        case .doubleEnded: return L10n.tr("Double")
+        case .dotTail:     return L10n.tr("Dot")
+        case .curved:      return L10n.tr("Curved")
         }
     }
 

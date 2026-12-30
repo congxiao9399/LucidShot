@@ -122,7 +122,7 @@ final class ScreenRecorderController {
         panel.hasShadow = true
         panel.isMovableByWindowBackground = true
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
-        panel.contentViewController = NSHostingController(rootView: hudView)
+        panel.contentViewController = NSHostingController(rootView: LocalizedRootContainer { hudView })
         panel.orderFrontRegardless()
         self.hudPanel = panel
     }
@@ -154,11 +154,11 @@ final class ScreenRecorderController {
                     self?.stopInternal()
                     self?.onFinished?(nil)
                     HUDToast.show(
-                        title: "无法开始录屏",
+                        title: L10n.tr("Unable to Start Recording"),
                         subtitle: error.localizedDescription,
                         icon: "exclamationmark.triangle.fill",
                         accentColor: .systemOrange,
-                        actionTitle: "打开系统设置",
+                        actionTitle: L10n.tr("Open System Settings"),
                         onAction: { PermissionManager.shared.openScreenRecordingSettings() }
                     )
                 }
@@ -265,7 +265,7 @@ final class ScreenRecorderController {
                 self?.stopInternal()
                 cb?(nil)
                 HUDToast.show(
-                    title: "录屏合成失败",
+                    title: L10n.tr("Recording Composition Failed"),
                     subtitle: error.localizedDescription,
                     icon: "exclamationmark.triangle.fill",
                     accentColor: .systemOrange
@@ -385,44 +385,44 @@ private struct ScreenRecorderHUDView: View {
             case .ready:
                 HStack(spacing: 5) {
                     Circle().fill(Color(hex: 0xEA580C)).frame(width: 8, height: 8)
-                    Text("录屏 \(model.width)×\(model.height)")
+                    Text(L10n.tr("Recording {width}×{height}", ["width": "\(model.width)", "height": "\(model.height)"]))
                         .font(StudioTheme.fontMonoCaption)
                         .foregroundStyle(StudioTheme.inkPrimary)
                 }
 
                 Rectangle().fill(StudioTheme.divider).frame(width: 1, height: 18)
 
-                Picker("帧率", selection: $model.fps) {
+                Picker(L10n.tr("Frame Rate"), selection: $model.fps) {
                     Text("30fps").tag(30)
                     Text("60fps").tag(60)
                 }
                 .labelsHidden()
                 .frame(width: 70)
 
-                Toggle("自动缩放", isOn: $model.autoZoom)
+                Toggle(L10n.tr("Auto-Zoom"), isOn: $model.autoZoom)
                     .toggleStyle(.checkbox)
                     .font(StudioTheme.fontCaptionMedium)
                     .foregroundStyle(StudioTheme.inkSecondary)
 
-                Toggle("系统音", isOn: $model.captureSystemAudio)
+                Toggle(L10n.tr("System Audio"), isOn: $model.captureSystemAudio)
                     .toggleStyle(.checkbox)
                     .font(StudioTheme.fontCaptionMedium)
                     .foregroundStyle(StudioTheme.inkSecondary)
 
-                Toggle("麦克风", isOn: $model.captureMicrophone)
+                Toggle(L10n.tr("Microphone"), isOn: $model.captureMicrophone)
                     .toggleStyle(.checkbox)
                     .font(StudioTheme.fontCaptionMedium)
                     .foregroundStyle(StudioTheme.inkSecondary)
 
                 Spacer(minLength: 4)
 
-                Button("取消") { onCancel() }
+                Button(L10n.tr("Cancel")) { onCancel() }
                     .buttonStyle(StudioSecondaryButtonStyle(compact: true))
 
                 Button {
                     onStartOrResume()
                 } label: {
-                    Label("开始录屏", systemImage: "video.fill")
+                    Label(L10n.tr("Record Screen"), systemImage: "video.fill")
                 }
                 .buttonStyle(StudioPrimaryButtonStyle(compact: true))
 
@@ -434,7 +434,7 @@ private struct ScreenRecorderHUDView: View {
                     Text(model.formattedClock)
                         .font(.system(size: 13.5, weight: .semibold, design: .monospaced))
                         .foregroundStyle(StudioTheme.inkPrimary)
-                    Text("· \(model.clickCount) 次聚焦点击")
+                    Text(L10n.tr("· {count} focus clicks", ["count": "\(model.clickCount)"]))
                         .font(StudioTheme.fontMonoCaption)
                         .foregroundStyle(StudioTheme.inkSecondary)
                 }
@@ -445,31 +445,31 @@ private struct ScreenRecorderHUDView: View {
                     Button {
                         onPause()
                     } label: {
-                        Label("暂停", systemImage: "pause.fill")
+                        Label(L10n.tr("Pause"), systemImage: "pause.fill")
                     }
                     .buttonStyle(StudioSecondaryButtonStyle(compact: true))
                 } else {
                     Button {
                         onStartOrResume()
                     } label: {
-                        Label("继续", systemImage: "play.fill")
+                        Label(L10n.tr("Resume"), systemImage: "play.fill")
                     }
                     .buttonStyle(StudioSecondaryButtonStyle(compact: true))
                 }
 
-                Button("取消") { onCancel() }
+                Button(L10n.tr("Cancel")) { onCancel() }
                     .buttonStyle(StudioSecondaryButtonStyle(compact: true))
 
                 Button {
                     onStopAndExport()
                 } label: {
-                    Label("完成并合成", systemImage: "stop.fill")
+                    Label(L10n.tr("Finish & Compose"), systemImage: "stop.fill")
                 }
                 .buttonStyle(StudioPrimaryButtonStyle(compact: true))
 
             case .encoding:
                 ProgressView().controlSize(.small)
-                Text("正在渲染自动缩放 MP4 画面与封装音轨…")
+                Text(L10n.tr("Rendering auto-zoom MP4 & audio tracks…"))
                     .font(StudioTheme.fontBodyMedium)
                     .foregroundStyle(StudioTheme.inkPrimary)
                 Spacer()

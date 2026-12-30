@@ -3,6 +3,7 @@ import AppKit
 import ScreenCaptureKit
 import CoreGraphics
 import UniformTypeIdentifiers
+import LucidShotCore
 
 struct CapturedDisplay {
     let screen: NSScreen
@@ -20,11 +21,11 @@ enum ScreenCaptureError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .permissionDenied:
-            return "尚未开启「屏幕录制」权限，请在系统设置 → 隐私与安全性 → 录屏与系统录音中允许 LucidShot。"
+            return L10n.tr("Screen Recording permission is not granted. Enable LucidShot in System Settings → Privacy & Security → Screen & System Audio Recording.")
         case .noDisplaysFound:
-            return "未检测到可截取的显示器。"
+            return L10n.tr("No capturable display detected.")
         case .captureFailed(let msg):
-            return "屏幕截取失败：\(msg)"
+            return L10n.tr("Screen capture failed: {message}", ["message": msg])
         }
     }
 }

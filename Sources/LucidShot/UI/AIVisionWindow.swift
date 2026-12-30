@@ -24,10 +24,10 @@ final class AIVisionWindowController {
             backing: .buffered,
             defer: false
         )
-        window.title = "LucidShot · AI 识图助手"
+        window.title = L10n.tr("LucidShot · AI Vision Assistant")
         StudioWindowChrome.apply(to: window, floating: true)
         window.center()
-        window.contentViewController = NSHostingController(rootView: view)
+        window.contentViewController = NSHostingController(rootView: LocalizedRootContainer { view })
 
         WindowLifecycleRegistry.shared.register(window) {
             model.cancelStreaming()
@@ -64,13 +64,15 @@ private final class AIVisionViewModel: ObservableObject {
 
     private var streamTask: Task<Void, Never>?
 
-    let quickPrompts: [QuickPromptChip] = [
-        QuickPromptChip(icon: "eye", label: "全面识别", prompt: "请清晰地识别并解读这张截图里的核心内容、关键信息与要点。"),
-        QuickPromptChip(icon: "tablecells", label: "提取表格", prompt: "请将图片中的所有文字、数据或表格精准整理为干净的 Markdown 格式。"),
-        QuickPromptChip(icon: "character.bubble", label: "语境翻译", prompt: "请将图片中的文字准确翻译为自然流畅的简体中文，保留专业术语和原有结构。"),
-        QuickPromptChip(icon: "chevron.left.forwardslash.chevron.right", label: "代码排错", prompt: "请提取截图中的代码或报错信息，指出原因并给出可直接使用的修复方案。"),
-        QuickPromptChip(icon: "list.bullet.rectangle", label: "提炼要点", prompt: "请用最精炼的 3-5 个要点总结这张图的核心结论。")
-    ]
+    var quickPrompts: [QuickPromptChip] {
+        [
+            QuickPromptChip(icon: "eye", label: L10n.tr("Full Analysis"), prompt: L10n.tr("Clearly analyze and explain the main content, key details, and takeaways in this screenshot.")),
+            QuickPromptChip(icon: "tablecells", label: L10n.tr("Extract Table"), prompt: L10n.tr("Extract all text, data, or tables in this image into clean Markdown.")),
+            QuickPromptChip(icon: "character.bubble", label: L10n.tr("Translate"), prompt: L10n.tr("Translate all visible text naturally and accurately while preserving formatting and terminology.")),
+            QuickPromptChip(icon: "chevron.left.forwardslash.chevron.right", label: L10n.tr("Debug Code"), prompt: L10n.tr("Extract the code or error message from this screenshot, explain the root cause, and provide a working fix.")),
+            QuickPromptChip(icon: "list.bullet.rectangle", label: L10n.tr("Summarize"), prompt: L10n.tr("Summarize the key conclusions of this image in 3–5 concise bullet points."))
+        ]
+    }
 
     init(image: NSImage) {
         self.image = image
@@ -172,25 +174,25 @@ private struct AIVisionPanelView: View {
 
                 VStack(alignment: .leading, spacing: 6) {
                     HStack(spacing: 8) {
-                        Text("AI 识图多轮对话")
+                        Text(L10n.tr("AI Vision Chat"))
                             .font(StudioTheme.fontHeading)
                             .foregroundStyle(StudioTheme.inkPrimary)
                         Spacer()
-                        Text(settings.isAIConfigured ? settings.aiModel : "待填入 API Key")
+                        Text(settings.isAIConfigured ? settings.aiModel : L10n.tr("API Key Needed"))
                             .font(StudioTheme.fontMonoCaption)
                             .foregroundStyle(settings.isAIConfigured ? StudioTheme.inkSecondary : StudioTheme.warning)
                     }
 
                     HStack(spacing: 8) {
-                        Button("提取表格") { SmartTableWindowController.show(image: model.image) }
+                        Button(L10n.tr("Extract Table")) { SmartTableWindowController.show(image: model.image) }
                             .buttonStyle(StudioSecondaryButtonStyle(compact: true))
-                        Button("置顶贴图") { onPin() }
+                        Button(L10n.tr("Pin")) { onPin() }
                             .buttonStyle(StudioSecondaryButtonStyle(compact: true))
-                        Button("存 Google Drive") { onGoogleDrive() }
+                        Button(L10n.tr("Save to Drive")) { onGoogleDrive() }
                             .buttonStyle(StudioSecondaryButtonStyle(compact: true))
-                        Button("复制原图") {
+                        Button(L10n.tr("Copy Original")) {
                             ScreenCaptureService.copyToPasteboard(model.image)
-                            HUDToast.show(title: "已复制原图", icon: "doc.on.doc.fill", accentColor: StudioTheme.nsAccent)
+                            HUDToast.show(title: L10n.tr("Original Image Copied"), icon: "doc.on.doc.fill", accentColor: StudioTheme.nsAccent)
                         }
                         .buttonStyle(StudioSecondaryButtonStyle(compact: true))
                     }
@@ -241,10 +243,10 @@ private struct AIVisionPanelView: View {
                                     Image(systemName: "sparkles")
                                         .font(.system(size: 26, weight: .light))
                                         .foregroundStyle(StudioTheme.accent)
-                                    Text("选择上方快捷指令，或在下方输入问题")
+                                    Text(L10n.tr("Choose a quick prompt above or ask a question below"))
                                         .font(StudioTheme.fontBody)
                                         .foregroundStyle(StudioTheme.inkSecondary)
-                                    Text("当前模型：\(settings.aiModel)")
+                                    Text(L10n.tr("Model: {model}", ["model": settings.aiModel]))
                                         .font(StudioTheme.fontMonoCaption)
                                         .foregroundStyle(StudioTheme.inkMuted)
                                 }
@@ -285,7 +287,7 @@ private struct AIVisionPanelView: View {
 
                 // 底部输入栏
                 HStack(spacing: 10) {
-                    TextField("针对这张截图继续提问（回车发送）…", text: $model.inputText)
+                    TextField(L10n.tr("Ask a follow-up about this screenshot (Enter to send)…"), text: $model.inputText)
                         .textFieldStyle(.plain)
                         .font(StudioTheme.fontBody)
                         .foregroundStyle(StudioTheme.inkPrimary)
@@ -298,12 +300,12 @@ private struct AIVisionPanelView: View {
                         }
 
                     if model.isStreaming {
-                        Button("停止") {
+                        Button(L10n.tr("Stop")) {
                             model.cancelStreaming()
                         }
                         .buttonStyle(StudioSecondaryButtonStyle(compact: false))
                     } else {
-                        Button("发送") {
+                        Button(L10n.tr("Send")) {
                             model.send()
                         }
                         .buttonStyle(StudioPrimaryButtonStyle(compact: false))
@@ -334,7 +336,7 @@ private struct AIVisionPanelView: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(.top, 4)
                     } label: {
-                        Text("深度思考过程")
+                        Text(L10n.tr("Reasoning Process"))
                             .font(StudioTheme.fontCaptionMedium)
                             .foregroundStyle(StudioTheme.inkMuted)
                     }
@@ -345,7 +347,7 @@ private struct AIVisionPanelView: View {
                 if msg.content.isEmpty && msg.reasoning.isEmpty && !isUser {
                     HStack(spacing: 8) {
                         ProgressView().controlSize(.small)
-                        Text("正在识图分析…")
+                        Text(L10n.tr("Analyzing image…"))
                             .font(StudioTheme.fontCaption)
                             .foregroundStyle(StudioTheme.inkSecondary)
                     }
@@ -365,10 +367,10 @@ private struct AIVisionPanelView: View {
                 if !isUser && !msg.content.isEmpty {
                     HStack {
                         Spacer()
-                        Button("复制回答") {
+                        Button(L10n.tr("Copy Reply")) {
                             NSPasteboard.general.clearContents()
                             NSPasteboard.general.setString(msg.content, forType: .string)
-                            HUDToast.show(title: "已复制 AI 回答", icon: "doc.on.doc.fill", accentColor: StudioTheme.nsAccent)
+                            HUDToast.show(title: L10n.tr("AI Reply Copied"), icon: "doc.on.doc.fill", accentColor: StudioTheme.nsAccent)
                         }
                         .buttonStyle(.plain)
                         .font(StudioTheme.fontCaptionMedium)
@@ -406,8 +408,8 @@ private struct AIVisionPanelView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 StudioSectionHeader(
-                    title: "填入 DeepSeek API Key 开始识图",
-                    subtitle: "已默认配置 DeepSeek 最新多模态模型 deepseek-flash（也可切换其他模型）。"
+                    title: L10n.tr("Enter an API Key to Start AI Vision"),
+                    subtitle: L10n.tr("Preconfigured with DeepSeek Flash multimodal (or switch to Gemini, OpenAI, OpenRouter, or Ollama).")
                 )
 
                 ScrollView(.horizontal, showsIndicators: false) {
@@ -430,14 +432,14 @@ private struct AIVisionPanelView: View {
                         .background(StudioTheme.surfaceWell, in: RoundedRectangle(cornerRadius: 8))
                         .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(StudioTheme.borderSubtle, lineWidth: 1))
 
-                    TextField("模型名称（如 deepseek-flash）", text: $model.quickModel)
+                    TextField(L10n.tr("Model name (e.g., deepseek-flash)"), text: $model.quickModel)
                         .textFieldStyle(.plain)
                         .font(StudioTheme.fontMonoCaption)
                         .padding(.horizontal, 10).padding(.vertical, 8)
                         .background(StudioTheme.surfaceWell, in: RoundedRectangle(cornerRadius: 8))
                         .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(StudioTheme.borderSubtle, lineWidth: 1))
 
-                    SecureField("粘贴您的 DeepSeek API Key (sk-...)", text: $model.quickAPIKey)
+                    SecureField(L10n.tr("Paste your API Key (sk-...)"), text: $model.quickAPIKey)
                         .textFieldStyle(.plain)
                         .font(StudioTheme.fontMonoCaption)
                         .padding(.horizontal, 10).padding(.vertical, 8)
@@ -453,7 +455,7 @@ private struct AIVisionPanelView: View {
 
                 HStack {
                     Spacer()
-                    Button("保存并立即开始识图") {
+                    Button(L10n.tr("Save & Analyze Now")) {
                         model.applyQuickConfig()
                     }
                     .buttonStyle(StudioPrimaryButtonStyle(compact: false))

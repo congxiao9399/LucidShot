@@ -1,5 +1,6 @@
 import Foundation
 import AppKit
+import LucidShotCore
 
 struct DetectedBarcode: Identifiable, Codable, Sendable {
     let id: UUID
@@ -73,7 +74,7 @@ enum TableExtractionError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .emptyResult:
-            return "未在截图中检测到可结构化的表格内容。"
+            return L10n.tr("No structured table detected in the screenshot.")
         }
     }
 }
@@ -92,16 +93,16 @@ final class SmartDetectorService {
     static func extractTable(from image: NSImage, useAI: Bool) async throws -> ExtractedTableResult {
         if useAI && AppSettings.shared.isAIConfigured {
             let prompt = """
-            请将这张截图中的数据表格精准提取为纯 TSV（制表符 Tab 分隔列，换行符分隔行）文本。
-            严格要求：
-            1. 每一行代表表格的一行，同一行内不同列之间只用单个 Tab（\\t）分隔；
-            2. 单元格为空时保留空位（连续 Tab），保持每行列数对齐；
-            3. 不要输出 Markdown 代码块标记（不要 ```），不要输出任何解释或前后缀，只输出纯 TSV 数据。
+            Extract the data table in this screenshot accurately as plain TSV (Tab-separated columns, newline-separated rows).
+            Strict requirements:
+            1. Each line represents one table row; separate columns with a single Tab (\\t);
+            2. Keep empty cells as empty slots (consecutive Tabs) so every row aligns;
+            3. Do not output Markdown code fences (no ```) or any explanations — output only raw TSV data.
             """
             let raw = try await AIVisionService.completeOnce(image: image, prompt: prompt)
             let rows = parseDelimitedTable(raw)
             guard !rows.isEmpty else { throw TableExtractionError.emptyResult }
-            return ExtractedTableResult(rows: rows, engineLabel: "DeepSeek AI 视觉表格提取（\(AppSettings.shared.aiModel)）")
+            return ExtractedTableResult(rows: rows, engineLabel: L10n.tr("AI Vision Table Extraction ({model})", ["model": AppSettings.shared.aiModel]))
         }
 
         // 离线 Apple Vision 几何行列重建
@@ -109,7 +110,7 @@ final class SmartDetectorService {
         guard !ocr.blocks.isEmpty else { throw TableExtractionError.emptyResult }
         let rows = reconstructRowsFromOCR(ocr.blocks)
         guard !rows.isEmpty else { throw TableExtractionError.emptyResult }
-        return ExtractedTableResult(rows: rows, engineLabel: "Apple Vision 离线坐标表格重建")
+        return ExtractedTableResult(rows: rows, engineLabel: L10n.tr("Offline Apple Vision Table Reconstruction"))
     }
 
     private static func parseDelimitedTable(_ raw: String) -> [[String]] {

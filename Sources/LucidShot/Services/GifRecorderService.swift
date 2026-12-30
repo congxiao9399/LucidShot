@@ -4,6 +4,7 @@ import CoreGraphics
 import ImageIO
 import ScreenCaptureKit
 import UniformTypeIdentifiers
+import LucidShotCore
 
 struct RecordedGifResult: Sendable {
     let fileURL: URL
@@ -24,7 +25,7 @@ struct RecordedGifResult: Sendable {
     }
 
     var formattedDuration: String {
-        String(format: "%.1f 秒", durationSeconds)
+        L10n.tr("{sec}s", ["sec": String(format: "%.1f", durationSeconds)])
     }
 }
 
@@ -35,9 +36,9 @@ enum GifEncodeError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .noFrames:          return "录制帧数不足，未生成 GIF。"
-        case .destinationFailed: return "无法创建 GIF 输出文件。"
-        case .finalizeFailed:    return "GIF 编码封装失败。"
+        case .noFrames:          return L10n.tr("Not enough frames captured to create a GIF.")
+        case .destinationFailed: return L10n.tr("Unable to create GIF output file.")
+        case .finalizeFailed:    return L10n.tr("Failed to finalize GIF encoding.")
         }
     }
 }

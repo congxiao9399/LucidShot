@@ -14,6 +14,9 @@ let package = Package(
         .target(
             name: "LucidShotCore",
             path: "Sources/LucidShotCore",
+            resources: [
+                .copy("Resources/Locales")
+            ],
             linkerSettings: [
                 .linkedFramework("Foundation"),
                 .linkedFramework("CoreGraphics"),

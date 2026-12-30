@@ -3,6 +3,7 @@ import AppKit
 import CoreGraphics
 import SwiftUI
 import Combine
+import LucidShotCore
 
 enum CaptureIntent {
     case standard
@@ -57,11 +58,11 @@ final class CaptureOverlayController {
                 self.completion = nil
                 cb?(.cancel)
                 HUDToast.show(
-                    title: "无法启动截图",
+                    title: L10n.tr("Unable to Start Capture"),
                     subtitle: error.localizedDescription,
                     icon: "exclamationmark.triangle.fill",
                     accentColor: .systemOrange,
-                    actionTitle: "打开系统设置",
+                    actionTitle: L10n.tr("Open System Settings"),
                     onAction: {
                         PermissionManager.shared.openScreenRecordingSettings()
                     }
@@ -967,7 +968,7 @@ final class CaptureOverlayView: NSView, NSTextFieldDelegate {
         tf.backgroundColor = StudioTheme.nsSurfaceHUD
         tf.isBezeled = true
         tf.focusRingType = .none
-        tf.placeholderString = "输入文字，回车确认"
+        tf.placeholderString = L10n.tr("Type text, press Enter")
         tf.delegate = self
         addSubview(tf)
         window?.makeFirstResponder(tf)
@@ -1368,13 +1369,13 @@ final class CaptureOverlayView: NSView, NSTextFieldDelegate {
     private func drawInfoPill(for rect: CGRect, isLocked: Bool, in ctx: CGContext) {
         let pixelW = Int(round(rect.width * display.backingScale))
         let pixelH = Int(round(rect.height * display.backingScale))
-        let shapeBadge = (selectionShape == .ellipse) ? "◯ 圆形  ·  " : ""
+        let shapeBadge = (selectionShape == .ellipse) ? L10n.tr("◯ Circle  ·  ") : ""
         var text = "\(shapeBadge)\(Int(round(rect.width))) × \(Int(round(rect.height)))"
         if display.backingScale > 1 {
             text += "  (\(pixelW)×\(pixelH)px)"
         }
         if !isLocked, let region = hoveredRegion, !region.label.isEmpty {
-            let levelText = hoverHierarchy.count > 1 ? "  [\(hoverLevelIndex + 1)/\(hoverHierarchy.count) · 滚轮换层]" : ""
+            let levelText = hoverHierarchy.count > 1 ? L10n.tr("  [{index}/{total} · Scroll for depth]", ["index": "\(hoverLevelIndex + 1)", "total": "\(hoverHierarchy.count)"]) : ""
             text = "\(region.badgeIcon) \(region.label.prefix(24))  ·  \(text)\(levelText)"
         }
 
@@ -1408,9 +1409,12 @@ final class CaptureOverlayView: NSView, NSTextFieldDelegate {
     }
 
     private func drawTopHintBanner(in ctx: CGContext) {
-        let reuseHint = AppSettings.shared.lastCaptureFlippedRect != nil ? " · Q 复用" : ""
-        let shapeHint = selectionShape == .ellipse ? "【圆形裁剪】" : "X 圆形选区"
-        let hint = "LucidShot · \(snapMode.label) · \(shapeHint)  |  拖框按 Shift 锁正圆/正方 · 滚轮换层 · Tab 切模式\(reuseHint) · C 取色 · Esc 退出"
+        let reuseHint = AppSettings.shared.lastCaptureFlippedRect != nil ? L10n.tr(" · Q Reuse") : ""
+        let shapeHint = selectionShape == .ellipse ? L10n.tr("[Circle Crop]") : L10n.tr("X Circle Selection")
+        let hint = L10n.tr(
+            "LucidShot · {mode} · {shape}  |  Shift for Square/Circle · Scroll depth · Tab mode{reuse} · C color · Esc exit",
+            ["mode": snapMode.label, "shape": shapeHint, "reuse": reuseHint]
+        )
         let attrs: [NSAttributedString.Key: Any] = [
             .font: NSFont.systemFont(ofSize: 12, weight: .medium),
             .foregroundColor: StudioTheme.nsInkPrimary
@@ -1508,7 +1512,7 @@ final class CaptureOverlayView: NSView, NSTextFieldDelegate {
             .font: NSFont.monospacedDigitSystemFont(ofSize: 9.5, weight: .regular),
             .foregroundColor: StudioTheme.nsInkSecondary
         ]
-        NSAttributedString(string: "(\(Int(pt.x)), \(Int(pt.y)))  按 C 复制", attributes: coordAttrs)
+        NSAttributedString(string: L10n.tr("({x}, {y})  Press C to copy", ["x": "\(Int(pt.x))", "y": "\(Int(pt.y))"]), attributes: coordAttrs)
             .draw(at: CGPoint(x: mx + 29, y: footerRect.minY + 19))
 
         ctx.restoreGState()
@@ -1735,7 +1739,7 @@ final class CaptureOverlayView: NSView, NSTextFieldDelegate {
         hideToolbar()
         win.level = .normal
         let panel = NSOpenPanel()
-        panel.title = "导入本地表情包 / 图标贴纸（支持透明 PNG）"
+        panel.title = L10n.tr("Import Custom Stickers / Icons (Transparent PNG supported)")
         panel.canChooseFiles = true
         panel.canChooseDirectories = false
         panel.allowsMultipleSelection = true

@@ -30,18 +30,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if !perms.hasScreenRecording {
             SettingsWindowController.show(tab: .permissions)
             HUDToast.show(
-                title: "欢迎使用 LucidShot",
-                subtitle: "开启「屏幕录制」权限后即可随时按 \(AppSettings.shared.captureHotKeyDisplay) 截图",
+                title: L10n.tr("Welcome to LucidShot"),
+                subtitle: L10n.tr("Enable Screen Recording permission, then press {hotkey} anytime to capture", ["hotkey": AppSettings.shared.captureHotKeyDisplay]),
                 icon: "camera.viewfinder",
                 accentColor: StudioTheme.nsAccent,
                 duration: 5.5
             )
         } else {
             let hk = AppSettings.shared.captureHotKeyDisplay
-            let driveNote = GoogleDriveService.detectGoogleDriveMount().map { "已连接 Google Drive (\($0.accountLabel))" } ?? "支持智能吸附 / 美化 / 画廊搜图 / AI"
+            let driveNote = GoogleDriveService.detectGoogleDriveMount().map { L10n.tr("Connected to Google Drive ({account})", ["account": $0.accountLabel]) } ?? L10n.tr("Smart Snap · Beautify · OCR Search · AI Vision")
             HUDToast.show(
-                title: "LucidShot v\(appVersion) 已就绪",
-                subtitle: "按下 \(hk) 截图 · \(driveNote)",
+                title: L10n.tr("LucidShot v{version} Ready", ["version": appVersion]),
+                subtitle: L10n.tr("Press {hotkey} to capture · {note}", ["hotkey": hk, "note": driveNote]),
                 icon: "sparkles",
                 accentColor: StudioTheme.nsAccent,
                 duration: 3.5
@@ -73,7 +73,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             let img = NSImage(systemSymbolName: "camera.viewfinder", accessibilityDescription: "LucidShot")
             img?.isTemplate = true
             btn.image = img
-            btn.toolTip = "LucidShot · 智能截图 / 多贴图 / 长图 / OCR / 翻译 / AI 识图 / 自动缩放录屏"
+            btn.toolTip = L10n.tr("LucidShot · Smart Capture / Pin / Scroll / OCR / Translate / AI Vision / Auto-Zoom Recording")
         }
 
         statusMenu.delegate = self
@@ -82,24 +82,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
+        statusItem.button?.toolTip = L10n.tr("LucidShot · Smart Capture / Pin / Scroll / OCR / Translate / AI Vision / Auto-Zoom Recording")
 
-        let header = NSMenuItem(title: "LucidShot v\(appVersion) 智能截图工作台", action: nil, keyEquivalent: "")
+        let header = NSMenuItem(title: L10n.tr("LucidShot v{version} Visual Capture Studio", ["version": appVersion]), action: nil, keyEquivalent: "")
         header.isEnabled = false
         menu.addItem(header)
         menu.addItem(.separator())
 
         let hkLabel = AppSettings.shared.captureHotKeyDisplay.replacingOccurrences(of: " ", with: "")
-        addMenuItem("开始截图", shortcut: hkLabel, symbol: "crop", action: #selector(menuCaptureStandard))
-        addMenuItem("自动缩放录屏（MP4 + 可选配音字幕）", shortcut: "⌥⇧R", symbol: "video.fill", action: #selector(menuRecordScreen))
-        addMenuItem("将剪贴板图片置顶贴图", shortcut: "", symbol: "pin.fill", action: #selector(menuPinClipboard))
+        addMenuItem(L10n.tr("Start Capture"), shortcut: hkLabel, symbol: "crop", action: #selector(menuCaptureStandard))
+        addMenuItem(L10n.tr("Auto-Zoom Screen Recording (MP4)"), shortcut: "⌥⇧R", symbol: "video.fill", action: #selector(menuRecordScreen))
+        addMenuItem(L10n.tr("Pin Clipboard Image"), shortcut: "", symbol: "pin.fill", action: #selector(menuPinClipboard))
 
         // 延时截图二级菜单
-        let delayItem = NSMenuItem(title: "延时截图", action: nil, keyEquivalent: "")
-        delayItem.image = NSImage(systemSymbolName: "timer", accessibilityDescription: "延时截图")
+        let delayItem = NSMenuItem(title: L10n.tr("Delayed Capture"), action: nil, keyEquivalent: "")
+        delayItem.image = NSImage(systemSymbolName: "timer", accessibilityDescription: L10n.tr("Delayed Capture"))
         let delaySub = NSMenu()
-        let d3 = NSMenuItem(title: "3 秒后截图（适合下拉菜单 / 悬停提示）", action: #selector(menuDelay3), keyEquivalent: "")
+        let d3 = NSMenuItem(title: L10n.tr("Capture in 3s (great for menus & tooltips)"), action: #selector(menuDelay3), keyEquivalent: "")
         d3.target = self
-        let d5 = NSMenuItem(title: "5 秒后截图", action: #selector(menuDelay5), keyEquivalent: "")
+        let d5 = NSMenuItem(title: L10n.tr("Capture in 5s"), action: #selector(menuDelay5), keyEquivalent: "")
         d5.target = self
         delaySub.addItem(d3)
         delaySub.addItem(d5)
@@ -107,10 +108,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(delayItem)
 
         let galleryCount = HistoryStore.shared.entries.count
-        let galleryLabel = galleryCount > 0 ? "历史截图画廊 · 搜图（\(galleryCount)）" : "历史截图画廊 · 搜图"
+        let galleryLabel = galleryCount > 0 ? L10n.tr("Screenshot History & Search ({count})", ["count": "\(galleryCount)"]) : L10n.tr("Screenshot History & Search")
         addMenuItem(galleryLabel, shortcut: "", symbol: "photo.on.rectangle.angled", action: #selector(menuOpenGallery))
         if GifRecorderEngine.latestRecordedGifResult() != nil {
-            addMenuItem("打开最近录制的 GIF 预览与导出", shortcut: "", symbol: "record.circle", action: #selector(menuOpenLatestGif))
+            addMenuItem(L10n.tr("Open Latest Recorded GIF"), shortcut: "", symbol: "record.circle", action: #selector(menuOpenLatestGif))
         }
 
         menu.addItem(.separator())
@@ -119,37 +120,37 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let pinMgr = PinWindowManager.shared
         if pinMgr.pinCount > 0 {
             if pinMgr.hasClickThroughPins {
-                addMenuItem("退出全部鼠标穿透", shortcut: "⌥⇧X", symbol: "hand.point.up.left.fill", action: #selector(menuExitClickThrough))
+                addMenuItem(L10n.tr("Exit All Click-Through Pins"), shortcut: "⌥⇧X", symbol: "hand.point.up.left.fill", action: #selector(menuExitClickThrough))
             }
-            addMenuItem("小点右侧边缘整齐停靠（\(pinMgr.pinCount)）", shortcut: "", symbol: "sidebar.right", action: #selector(menuDockDotsRight))
+            addMenuItem(L10n.tr("Dock Collapsed Dots to Right Edge ({count})", ["count": "\(pinMgr.pinCount)"]), shortcut: "", symbol: "sidebar.right", action: #selector(menuDockDotsRight))
             if pinMgr.pinCount >= 2 {
-                addMenuItem("展开贴图一键整齐平铺", shortcut: "", symbol: "rectangle.grid.2x2", action: #selector(menuTileAllPins))
+                addMenuItem(L10n.tr("Auto-Tile Expanded Pins"), shortcut: "", symbol: "rectangle.grid.2x2", action: #selector(menuTileAllPins))
             }
             if pinMgr.hasCollapsedDots {
-                addMenuItem("展开全部小点贴图", shortcut: "", symbol: "arrow.up.left.and.arrow.down.right", action: #selector(menuExpandAllPins))
+                addMenuItem(L10n.tr("Expand All Collapsed Dots"), shortcut: "", symbol: "arrow.up.left.and.arrow.down.right", action: #selector(menuExpandAllPins))
             }
-            addMenuItem("关闭所有置顶贴图", shortcut: "", symbol: "pin.slash", action: #selector(menuCloseAllPins))
+            addMenuItem(L10n.tr("Close All Pinned Windows"), shortcut: "", symbol: "pin.slash", action: #selector(menuCloseAllPins))
             menu.addItem(.separator())
         }
 
         // 最近截图历史子菜单（直接读取持久化 HistoryStore，常驻零额外内存）
         let history = HistoryStore.shared.entries
         if !history.isEmpty {
-            let historyItem = NSMenuItem(title: "最近截图记录（\(min(10, history.count))）", action: nil, keyEquivalent: "")
+            let historyItem = NSMenuItem(title: L10n.tr("Recent Captures ({count})", ["count": "\(min(10, history.count))"]), action: nil, keyEquivalent: "")
             historyItem.image = NSImage(systemSymbolName: "clock.arrow.circlepath", accessibilityDescription: nil)
             let sub = NSMenu()
             for (idx, record) in history.prefix(10).enumerated() {
                 let title = "\(record.formattedTimeOnly) · \(record.sourceLabel)"
                 let entry = NSMenuItem(title: title, action: nil, keyEquivalent: "")
                 let itemActions = NSMenu()
-                itemActions.addItem(makeHistoryAction("置顶贴图", tag: idx, selector: #selector(historyPin(_:))))
-                itemActions.addItem(makeHistoryAction("一键美化出图", tag: idx, selector: #selector(historyBeautify(_:))))
-                itemActions.addItem(makeHistoryAction("OCR 提取文字 / 扫码", tag: idx, selector: #selector(historyOCR(_:))))
-                itemActions.addItem(makeHistoryAction("提取表格（Excel / CSV）", tag: idx, selector: #selector(historyTable(_:))))
-                itemActions.addItem(makeHistoryAction("识图翻译", tag: idx, selector: #selector(historyTranslate(_:))))
-                itemActions.addItem(makeHistoryAction("AI 识图问答", tag: idx, selector: #selector(historyAI(_:))))
-                itemActions.addItem(makeHistoryAction("存入 Google Drive", tag: idx, selector: #selector(historyDrive(_:))))
-                itemActions.addItem(makeHistoryAction("复制图片", tag: idx, selector: #selector(historyCopy(_:))))
+                itemActions.addItem(makeHistoryAction(L10n.tr("Pin"), tag: idx, selector: #selector(historyPin(_:))))
+                itemActions.addItem(makeHistoryAction(L10n.tr("Beautify Screenshot"), tag: idx, selector: #selector(historyBeautify(_:))))
+                itemActions.addItem(makeHistoryAction(L10n.tr("OCR Text & QR Scan"), tag: idx, selector: #selector(historyOCR(_:))))
+                itemActions.addItem(makeHistoryAction(L10n.tr("Extract Table (Excel / CSV)"), tag: idx, selector: #selector(historyTable(_:))))
+                itemActions.addItem(makeHistoryAction(L10n.tr("Translate Image"), tag: idx, selector: #selector(historyTranslate(_:))))
+                itemActions.addItem(makeHistoryAction(L10n.tr("AI Vision Q&A"), tag: idx, selector: #selector(historyAI(_:))))
+                itemActions.addItem(makeHistoryAction(L10n.tr("Save to Google Drive"), tag: idx, selector: #selector(historyDrive(_:))))
+                itemActions.addItem(makeHistoryAction(L10n.tr("Copy Image"), tag: idx, selector: #selector(historyCopy(_:))))
                 entry.submenu = itemActions
                 sub.addItem(entry)
             }
@@ -159,16 +160,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         // Google Drive 快捷入口
         if let dest = GoogleDriveService.resolvedDestinationDirectory() {
-            let driveItem = NSMenuItem(title: "打开 Google Drive 截图目录", action: #selector(menuOpenGoogleDriveFolder), keyEquivalent: "")
+            let driveItem = NSMenuItem(title: L10n.tr("Open Google Drive Captures Folder"), action: #selector(menuOpenGoogleDriveFolder), keyEquivalent: "")
             driveItem.target = self
             driveItem.image = NSImage(systemSymbolName: "folder.badge.person.crop", accessibilityDescription: nil)
             driveItem.toolTip = dest.path
             menu.addItem(driveItem)
         }
 
+        // Language quick switcher submenu
+        let langItem = NSMenuItem(title: "\(L10n.tr("Language")) (\(AppSettings.shared.appLanguage.nativeName))", action: nil, keyEquivalent: "")
+        langItem.image = NSImage(systemSymbolName: "globe", accessibilityDescription: L10n.tr("Language"))
+        let langSub = NSMenu()
+        for lang in AppLanguage.allCases {
+            let item = NSMenuItem(title: lang.nativeName, action: #selector(menuSelectLanguage(_:)), keyEquivalent: "")
+            item.target = self
+            item.representedObject = lang.rawValue
+            item.state = (lang == AppSettings.shared.appLanguage) ? .on : .off
+            langSub.addItem(item)
+        }
+        langItem.submenu = langSub
+        menu.addItem(langItem)
+
         menu.addItem(.separator())
-        addMenuItem("偏好设置与权限检查…", shortcut: "⌘,", symbol: "gearshape", action: #selector(menuOpenSettings))
-        addMenuItem("退出 LucidShot", shortcut: "⌘Q", symbol: "power", action: #selector(menuQuit))
+        addMenuItem(L10n.tr("Preferences & Permissions…"), shortcut: "⌘,", symbol: "gearshape", action: #selector(menuOpenSettings))
+        addMenuItem(L10n.tr("Quit LucidShot"), shortcut: "⌘Q", symbol: "power", action: #selector(menuQuit))
     }
 
     private func addMenuItem(_ title: String, shortcut: String, symbol: String, action: Selector) {
@@ -229,15 +244,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             switch result {
             case .copy(let img):
                 ScreenCaptureService.copyToPasteboard(img)
-                AppSettings.shared.recordCapture(img, label: "已复制")
-                HUDToast.show(title: "截图已复制到剪贴板", icon: "checkmark.circle.fill", accentColor: StudioTheme.nsAccent, duration: 2.2)
+                AppSettings.shared.recordCapture(img, label: L10n.tr("Copied"))
+                HUDToast.show(title: L10n.tr("Screenshot Copied to Clipboard"), icon: "checkmark.circle.fill", accentColor: StudioTheme.nsAccent, duration: 2.2)
 
             case .pin(let img, let rect):
-                AppSettings.shared.recordCapture(img, label: "置顶贴图")
+                AppSettings.shared.recordCapture(img, label: L10n.tr("Pin"))
                 PinWindowManager.shared.pin(image: img, at: rect)
 
             case .beautify(let img):
-                AppSettings.shared.recordCapture(img, label: "美化出图")
+                AppSettings.shared.recordCapture(img, label: L10n.tr("Beautify"))
                 self.openBeautify(img)
 
             case .scrollCapture(let display, let flippedRect, let initialCG):
@@ -256,19 +271,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 )
 
             case .ocr(let img):
-                AppSettings.shared.recordCapture(img, label: "OCR 提字")
+                AppSettings.shared.recordCapture(img, label: L10n.tr("OCR Text"))
                 self.openOCR(img)
 
             case .table(let img):
-                AppSettings.shared.recordCapture(img, label: "提取表格")
+                AppSettings.shared.recordCapture(img, label: L10n.tr("Extract Table"))
                 SmartTableWindowController.show(image: img)
 
             case .translate(let img):
-                AppSettings.shared.recordCapture(img, label: "识图翻译")
+                AppSettings.shared.recordCapture(img, label: L10n.tr("Translate Image"))
                 self.openTranslate(img)
 
             case .aiVision(let img):
-                AppSettings.shared.recordCapture(img, label: "AI 识图")
+                AppSettings.shared.recordCapture(img, label: L10n.tr("AI Vision"))
                 self.openAI(img)
 
             case .googleDrive(let img):
@@ -281,7 +296,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 self.handleDetectedBarcode(code)
 
             case .colorPicked(let hex):
-                HUDToast.show(title: "已复制色号 \(hex)", icon: "eyedropper.halffull", accentColor: StudioTheme.nsAccent, duration: 2.2)
+                HUDToast.show(title: L10n.tr("Copied HEX {hex}", ["hex": hex]), icon: "eyedropper.halffull", accentColor: StudioTheme.nsAccent, duration: 2.2)
 
             case .cancel:
                 break
@@ -350,24 +365,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         do {
             let destURL = try GoogleDriveService.saveRecordingToGoogleDrive(videoURL: videoURL, srtURL: srtURL)
             HUDToast.show(
-                title: "录屏已保存到 Google Drive",
+                title: L10n.tr("Recording Saved to Google Drive"),
                 subtitle: destURL.lastPathComponent,
                 icon: "externaldrive.badge.checkmark",
                 accentColor: .systemGreen,
                 duration: 4.5,
-                actionTitle: "在访达显示",
+                actionTitle: L10n.tr("Show in Finder"),
                 onAction: {
                     NSWorkspace.shared.activateFileViewerSelecting([destURL])
                 }
             )
         } catch {
             HUDToast.show(
-                title: "录屏存入 Google Drive 失败",
+                title: L10n.tr("Failed to Save Recording to Google Drive"),
                 subtitle: error.localizedDescription,
                 icon: "exclamationmark.triangle.fill",
                 accentColor: .systemOrange,
                 duration: 5.0,
-                actionTitle: "打开设置",
+                actionTitle: L10n.tr("Open Settings"),
                 onAction: {
                     SettingsWindowController.show(tab: .googleDrive)
                 }
@@ -379,24 +394,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         do {
             let destURL = try GoogleDriveService.saveGifToGoogleDrive(sourceURL: sourceURL)
             HUDToast.show(
-                title: "GIF 已保存到 Google Drive",
+                title: L10n.tr("GIF Saved to Google Drive"),
                 subtitle: destURL.lastPathComponent,
                 icon: "externaldrive.badge.checkmark",
                 accentColor: .systemGreen,
                 duration: 4.5,
-                actionTitle: "在访达显示",
+                actionTitle: L10n.tr("Show in Finder"),
                 onAction: {
                     NSWorkspace.shared.activateFileViewerSelecting([destURL])
                 }
             )
         } catch {
             HUDToast.show(
-                title: "GIF 存入 Google Drive 失败",
+                title: L10n.tr("Failed to Save GIF to Google Drive"),
                 subtitle: error.localizedDescription,
                 icon: "exclamationmark.triangle.fill",
                 accentColor: .systemOrange,
                 duration: 5.0,
-                actionTitle: "打开设置",
+                actionTitle: L10n.tr("Open Settings"),
                 onAction: {
                     SettingsWindowController.show(tab: .googleDrive)
                 }
@@ -410,18 +425,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             switch outcome {
             case .copy(let longImg):
                 ScreenCaptureService.copyToPasteboard(longImg)
-                AppSettings.shared.recordCapture(longImg, label: "滚动长图")
-                HUDToast.show(title: "滚动长截图已复制到剪贴板", icon: "scroll.fill", accentColor: StudioTheme.nsAccent, duration: 2.8)
+                AppSettings.shared.recordCapture(longImg, label: L10n.tr("Scroll"))
+                HUDToast.show(title: L10n.tr("Scrolling Screenshot Copied"), icon: "scroll.fill", accentColor: StudioTheme.nsAccent, duration: 2.8)
             case .pin(let longImg):
-                AppSettings.shared.recordCapture(longImg, label: "长图贴图")
+                AppSettings.shared.recordCapture(longImg, label: L10n.tr("Scroll Pin"))
                 PinWindowManager.shared.pin(image: longImg)
             case .googleDrive(let longImg):
                 self.saveToGoogleDrive(longImg, prefix: "LucidShot_Long")
             case .aiSummary(let longImg):
-                AppSettings.shared.recordCapture(longImg, label: "长图 AI 总结")
+                AppSettings.shared.recordCapture(longImg, label: L10n.tr("Scroll AI Summary"))
                 AIVisionWindowController.show(
                     image: longImg,
-                    initialPrompt: "这是一张滚动长截图，请系统性地提炼其中的核心信息、章节要点和关键结论。",
+                    initialPrompt: L10n.tr("This is a scrolling long screenshot. Systematically summarize its main sections, key points, and conclusions."),
                     onPin: { img in PinWindowManager.shared.pin(image: img) },
                     onGoogleDrive: { [weak self] img in self?.saveToGoogleDrive(img, prefix: "LucidShot_Long") }
                 )
@@ -437,7 +452,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if let url = code.url {
             NSWorkspace.shared.open(url)
             HUDToast.show(
-                title: "已打开二维码链接并复制",
+                title: L10n.tr("Opened & Copied QR Link"),
                 subtitle: code.payload,
                 icon: "qrcode.viewfinder",
                 accentColor: StudioTheme.nsAccent,
@@ -445,7 +460,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             )
         } else {
             HUDToast.show(
-                title: "已识别并复制二维码内容",
+                title: L10n.tr("QR Code Detected & Copied"),
                 subtitle: code.payload,
                 icon: "qrcode.viewfinder",
                 accentColor: StudioTheme.nsAccent,
@@ -499,14 +514,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             let fileURL = try GoogleDriveService.saveScreenshotToGoogleDrive(image, prefix: prefix)
             AppSettings.shared.recordCapture(image, label: "Google Drive", savedURL: fileURL)
             let willAIName = AppSettings.shared.googleDriveSmartAINaming && AppSettings.shared.isAIConfigured
-            let extra = AppSettings.shared.googleDriveCopyToClipboardToo ? "（已同时复制）" : ""
+            let extra = AppSettings.shared.googleDriveCopyToClipboardToo ? L10n.tr(" (Also Copied)") : ""
             HUDToast.show(
-                title: "已保存到 Google Drive\(extra)",
-                subtitle: willAIName ? "\(fileURL.lastPathComponent) · AI 正在生成语义文件名…" : fileURL.lastPathComponent,
+                title: L10n.tr("Saved to Google Drive{extra}", ["extra": extra]),
+                subtitle: willAIName ? L10n.tr("{file} · Generating AI semantic filename…", ["file": fileURL.lastPathComponent]) : fileURL.lastPathComponent,
                 icon: "externaldrive.badge.checkmark",
                 accentColor: .systemGreen,
                 duration: willAIName ? 3.2 : 4.5,
-                actionTitle: "在访达显示",
+                actionTitle: L10n.tr("Show in Finder"),
                 onAction: {
                     NSWorkspace.shared.activateFileViewerSelecting([fileURL])
                 }
@@ -516,12 +531,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 Task { @MainActor in
                     if let renamedURL = await GoogleDriveService.renameWithAISemanticTitle(fileURL: fileURL, image: image) {
                         HUDToast.show(
-                            title: "AI 已智能语义归档",
+                            title: L10n.tr("AI Semantic Archive Complete"),
                             subtitle: renamedURL.lastPathComponent,
                             icon: "sparkles",
                             accentColor: .systemGreen,
                             duration: 4.2,
-                            actionTitle: "在访达显示",
+                            actionTitle: L10n.tr("Show in Finder"),
                             onAction: {
                                 NSWorkspace.shared.activateFileViewerSelecting([renamedURL])
                             }
@@ -531,12 +546,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
         } catch {
             HUDToast.show(
-                title: "保存到 Google Drive 失败",
+                title: L10n.tr("Failed to Save to Google Drive"),
                 subtitle: error.localizedDescription,
                 icon: "exclamationmark.triangle.fill",
                 accentColor: .systemOrange,
                 duration: 5.0,
-                actionTitle: "打开设置",
+                actionTitle: L10n.tr("Open Settings"),
                 onAction: {
                     SettingsWindowController.show(tab: .googleDrive)
                 }
@@ -546,13 +561,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func saveToLocal(_ image: NSImage) {
         if let url = GoogleDriveService.saveLocallyWithPanel(image) {
-            AppSettings.shared.recordCapture(image, label: "本地保存", savedURL: url)
+            AppSettings.shared.recordCapture(image, label: L10n.tr("Save Local"), savedURL: url)
             HUDToast.show(
-                title: "已保存到本地",
+                title: L10n.tr("Saved Locally"),
                 subtitle: url.lastPathComponent,
                 icon: "checkmark.circle.fill",
                 accentColor: StudioTheme.nsAccent,
-                actionTitle: "显示文件",
+                actionTitle: L10n.tr("Reveal File"),
                 onAction: {
                     NSWorkspace.shared.activateFileViewerSelecting([url])
                 }
@@ -567,16 +582,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func menuPinClipboard() {
         let pb = NSPasteboard.general
         if let img = NSImage(pasteboard: pb) {
-            AppSettings.shared.recordCapture(img, label: "剪贴板贴图")
+            AppSettings.shared.recordCapture(img, label: L10n.tr("Clipboard Pin"))
             PinWindowManager.shared.pin(image: img)
         } else {
-            HUDToast.show(title: "剪贴板中暂无图片", subtitle: "先复制任意图片后，再点此处一键置顶", icon: "clipboard", accentColor: .systemOrange, duration: 2.5)
+            HUDToast.show(title: L10n.tr("No Image in Clipboard"), subtitle: L10n.tr("Copy any image first, then click here to pin it on screen"), icon: "clipboard", accentColor: .systemOrange, duration: 2.5)
         }
     }
     @objc private func menuOpenGallery() { SettingsWindowController.show(tab: .history) }
     @objc private func menuOpenLatestGif() {
         guard let latest = GifRecorderEngine.latestRecordedGifResult() else {
-            HUDToast.show(title: "暂无已录制的 GIF", icon: "record.circle", accentColor: .systemOrange, duration: 2.2)
+            HUDToast.show(title: L10n.tr("No Recorded GIF Yet"), icon: "record.circle", accentColor: .systemOrange, duration: 2.2)
             return
         }
         GifPreviewWindowController.show(
@@ -597,6 +612,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func menuCloseAllPins() { PinWindowManager.shared.closeAllPins() }
     @objc private func menuOpenSettings() { SettingsWindowController.show(tab: .general) }
     @objc private func menuQuit() { NSApp.terminate(nil) }
+
+    @objc private func menuSelectLanguage(_ sender: NSMenuItem) {
+        guard let raw = sender.representedObject as? String,
+              let lang = AppLanguage(rawValue: raw) else { return }
+        AppSettings.shared.appLanguage = lang
+    }
 
     @objc private func menuOpenGoogleDriveFolder() {
         guard let dest = GoogleDriveService.resolvedDestinationDirectory() else { return }
@@ -636,7 +657,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func historyCopy(_ sender: NSMenuItem) {
         if let img = historyImage(for: sender) {
             ScreenCaptureService.copyToPasteboard(img)
-            HUDToast.show(title: "已复制历史截图", icon: "doc.on.doc.fill", accentColor: StudioTheme.nsAccent, duration: 2.0)
+            HUDToast.show(title: L10n.tr("History Screenshot Copied"), icon: "doc.on.doc.fill", accentColor: StudioTheme.nsAccent, duration: 2.0)
         }
     }
 }

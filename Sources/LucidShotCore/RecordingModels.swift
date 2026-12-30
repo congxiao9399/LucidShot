@@ -138,7 +138,7 @@ public struct RecordedVideoResult: Sendable, Equatable {
     }
 
     public var formattedDuration: String {
-        String(format: "%.1f 秒", durationSeconds)
+        L10n.tr("{sec}s", ["sec": String(format: "%.1f", durationSeconds)])
     }
 }
 

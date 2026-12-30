@@ -2,6 +2,7 @@ import Foundation
 import AppKit
 import CoreGraphics
 import ApplicationServices
+import LucidShotCore
 
 enum SnapMode: Int, CaseIterable {
     case smartHybrid = 0
@@ -11,10 +12,10 @@ enum SnapMode: Int, CaseIterable {
 
     var label: String {
         switch self {
-        case .smartHybrid: return "智能元素+视觉吸附"
-        case .visualEdges: return "纯视觉边框吸附"
-        case .windowOnly:  return "窗口吸附"
-        case .freeform:    return "自由选区"
+        case .smartHybrid: return L10n.tr("Smart Element + Vision Snap")
+        case .visualEdges: return L10n.tr("Visual Edge Snap")
+        case .windowOnly:  return L10n.tr("Window Snap")
+        case .freeform:    return L10n.tr("Freeform")
         }
     }
 
@@ -297,7 +298,7 @@ final class WindowInspector {
                 chain.append(clipped(topWin, to: screenBounds))
             }
             appendIfDistinct(
-                SnappableRegion(rect: screenBounds, label: "全屏", kind: .fullScreen, ownerPID: 0, zIndex: 999),
+                SnappableRegion(rect: screenBounds, label: L10n.tr("Full Screen"), kind: .fullScreen, ownerPID: 0, zIndex: 999),
                 into: &chain
             )
             return chain
@@ -309,7 +310,7 @@ final class WindowInspector {
             if let detector = visualDetector,
                let visualRect = detector.detectBox(at: localPoint, within: searchBounds) {
                 appendIfDistinct(
-                    SnappableRegion(rect: visualRect, label: "视觉边框区域", kind: .visualBox, ownerPID: topWin?.ownerPID ?? 0, zIndex: -1),
+                    SnappableRegion(rect: visualRect, label: L10n.tr("Visual Region"), kind: .visualBox, ownerPID: topWin?.ownerPID ?? 0, zIndex: -1),
                     into: &chain
                 )
             }
@@ -317,7 +318,7 @@ final class WindowInspector {
                 appendIfDistinct(win, into: &chain)
             }
             appendIfDistinct(
-                SnappableRegion(rect: screenBounds, label: "全屏", kind: .fullScreen, ownerPID: 0, zIndex: 999),
+                SnappableRegion(rect: screenBounds, label: L10n.tr("Full Screen"), kind: .fullScreen, ownerPID: 0, zIndex: 999),
                 into: &chain
             )
             return chain
@@ -350,7 +351,7 @@ final class WindowInspector {
                 if let visualRect = detector.detectBox(at: localPoint, within: searchContainer) {
                     let vRegion = SnappableRegion(
                         rect: visualRect,
-                        label: "智能视觉区域",
+                        label: L10n.tr("Smart Visual Region"),
                         kind: .visualBox,
                         ownerPID: topWin?.ownerPID ?? 0,
                         zIndex: (topWin?.zIndex ?? 0)
@@ -364,7 +365,7 @@ final class WindowInspector {
                 appendIfDistinct(win, into: &candidates)
             }
             appendIfDistinct(
-                SnappableRegion(rect: screenBounds, label: "全屏", kind: .fullScreen, ownerPID: 0, zIndex: 999),
+                SnappableRegion(rect: screenBounds, label: L10n.tr("Full Screen"), kind: .fullScreen, ownerPID: 0, zIndex: 999),
                 into: &candidates
             )
 
@@ -452,26 +453,26 @@ final class WindowInspector {
 
     private static func friendlyRoleName(role: String, element: AXUIElement) -> String {
         let roleMap: [String: String] = [
-            "AXImage": "图片",
-            "AXButton": "按钮",
-            "AXTextField": "输入框",
-            "AXTextArea": "文本区",
-            "AXWebArea": "网页内容区",
-            "AXScrollArea": "滚动面板",
-            "AXToolbar": "工具栏",
-            "AXTable": "表格",
-            "AXOutline": "侧边栏列表",
-            "AXRow": "列表行",
-            "AXCell": "单元格",
-            "AXGroup": "容器卡片",
-            "AXSplitGroup": "分栏视图",
-            "AXTabGroup": "标签页区",
-            "AXSheet": "弹窗面板",
-            "AXPopover": "浮层卡片",
-            "AXLink": "链接块",
-            "AXHeading": "标题块",
-            "AXStaticText": "文字块",
-            "AXWindow": "窗口"
+            "AXImage": L10n.tr("Image"),
+            "AXButton": L10n.tr("Button"),
+            "AXTextField": L10n.tr("Text Field"),
+            "AXTextArea": L10n.tr("Text Area"),
+            "AXWebArea": L10n.tr("Web Content"),
+            "AXScrollArea": L10n.tr("Scroll Area"),
+            "AXToolbar": L10n.tr("Toolbar"),
+            "AXTable": L10n.tr("Table"),
+            "AXOutline": L10n.tr("Sidebar List"),
+            "AXRow": L10n.tr("List Row"),
+            "AXCell": L10n.tr("Cell"),
+            "AXGroup": L10n.tr("Card Container"),
+            "AXSplitGroup": L10n.tr("Split View"),
+            "AXTabGroup": L10n.tr("Tab Bar"),
+            "AXSheet": L10n.tr("Popover Panel"),
+            "AXPopover": L10n.tr("Overlay Card"),
+            "AXLink": L10n.tr("Link"),
+            "AXHeading": L10n.tr("Heading"),
+            "AXStaticText": L10n.tr("Text Block"),
+            "AXWindow": L10n.tr("Window")
         ]
         let cnRole = roleMap[role] ?? role.replacingOccurrences(of: "AX", with: "")
         let title = (axString(element, attribute: kAXTitleAttribute) ?? axString(element, attribute: kAXDescriptionAttribute) ?? "")
@@ -499,7 +500,7 @@ final class WindowInspector {
     private static func clipped(_ region: SnappableRegion, to bounds: CGRect) -> SnappableRegion {
         let inter = region.rect.intersection(bounds)
         if inter.isNull || inter.width < 12 || inter.height < 12 {
-            return SnappableRegion(rect: bounds, label: "全屏", kind: .fullScreen, ownerPID: 0, zIndex: 999)
+            return SnappableRegion(rect: bounds, label: L10n.tr("Full Screen"), kind: .fullScreen, ownerPID: 0, zIndex: 999)
         }
         return SnappableRegion(rect: inter.integral, label: region.label, kind: region.kind, ownerPID: region.ownerPID, zIndex: region.zIndex)
     }

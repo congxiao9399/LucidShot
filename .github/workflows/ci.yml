@@ -34,4 +34,36 @@ jobs:
         run: |
           bash scripts/build_app.sh
           test -d build/LucidShot.app
+          test -f build/LucidShot.app/Contents/Resources/Locales/en.json
+          test -f build/LucidShot.app/Contents/Resources/Locales/ar.json
           codesign --verify --deep --strict build/LucidShot.app
+
+      - name: Render macOS showcase screenshots & Auto-Zoom GIF
+        run: |
+          mkdir -p showcase_out
+          ./build/LucidShot.app/Contents/MacOS/LucidShot --snapshot-recording-preview ./showcase_out
+          ls -lh showcase_out/
+          test -f showcase_out/preview_light.png
+          test -f showcase_out/preview_dark.png
+          test -f showcase_out/settings_light.png
+          test -f showcase_out/settings_dark.png
+          test -f showcase_out/beautify_studio.png
+          test -f showcase_out/demo_recording.mp4
+          ffmpeg -y -i showcase_out/demo_recording.mp4 \
+            -vf "fps=15,scale=960:-1:flags=lanczos,split[s0][s1];[s0]palettegen=max_colors=192:stats_mode=diff[p];[s1][p]paletteuse=dither=bayer:bayer_scale=3" \
+            -loop 0 showcase_out/auto-zoom-demo.gif
+          ls -lh showcase_out/auto-zoom-demo.gif
+
+      - name: Upload showcase visual assets
+        uses: actions/upload-artifact@v4
+        with:
+          name: showcase-assets
+          path: |
+            showcase_out/preview_light.png
+            showcase_out/preview_dark.png
+            showcase_out/settings_light.png
+            showcase_out/settings_dark.png
+            showcase_out/beautify_studio.png
+            showcase_out/auto-zoom-demo.gif
+          retention-days: 14
+

@@ -25,12 +25,12 @@ final class BeautifyWindowController {
             backing: .buffered,
             defer: false
         )
-        window.title = "LucidShot · 一键美化出图"
+        window.title = L10n.tr("LucidShot · Beautify Studio")
         window.titleVisibility = .hidden
         window.minSize = NSSize(width: 780, height: 560)
         StudioWindowChrome.apply(to: window, floating: true)
         window.center()
-        window.contentViewController = NSHostingController(rootView: view)
+        window.contentViewController = NSHostingController(rootView: LocalizedRootContainer { view })
 
         WindowLifecycleRegistry.shared.register(window)
 
@@ -40,7 +40,7 @@ final class BeautifyWindowController {
 }
 
 @MainActor
-private final class BeautifyViewModel: ObservableObject {
+final class BeautifyViewModel: ObservableObject {
     let sourceImage: NSImage
     private let previewProxyImage: NSImage
     private let renderQueue = DispatchQueue(label: "io.github.congxiao9399.LucidShot.beautifyPreview", qos: .userInteractive)
@@ -127,16 +127,16 @@ private final class BeautifyViewModel: ObservableObject {
     func copyRendered() {
         guard let img = exportFullResolutionImage() else { return }
         ScreenCaptureService.copyToPasteboard(img)
-        AppSettings.shared.recordCapture(img, label: "美化出图")
+        AppSettings.shared.recordCapture(img, label: L10n.tr("Beautify"))
         copied = true
-        HUDToast.show(title: "已复制高清美化成品图", icon: "sparkles", accentColor: StudioTheme.nsAccent, duration: 2.2)
+        HUDToast.show(title: L10n.tr("HD Beautified Image Copied"), icon: "sparkles", accentColor: StudioTheme.nsAccent, duration: 2.2)
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.4) { [weak self] in
             self?.copied = false
         }
     }
 }
 
-private struct BeautifyStudioView: View {
+struct BeautifyStudioView: View {
     @ObservedObject var model: BeautifyViewModel
     let onPin: (NSImage) -> Void
     let onGoogleDrive: (NSImage) -> Void
@@ -165,12 +165,12 @@ private struct BeautifyStudioView: View {
             VStack(spacing: 0) {
                 ScrollView(showsIndicators: false) {
                     VStack(alignment: .leading, spacing: 16) {
-                        StudioSectionHeader(title: "一键美化出图", subtitle: "圆角、立体投影与高级衬底")
+                        StudioSectionHeader(title: L10n.tr("Beautify Screenshot"), subtitle: L10n.tr("Rounded corners, drop shadow & studio backdrops"))
                             .padding(.top, 28)
 
                         // 背景预设色块（2 × 3）
                         VStack(alignment: .leading, spacing: 8) {
-                            Text("背景衬底")
+                            Text(L10n.tr("Backdrop"))
                                 .font(StudioTheme.fontCaptionMedium)
                                 .foregroundStyle(StudioTheme.inkSecondary)
 
@@ -211,7 +211,7 @@ private struct BeautifyStudioView: View {
 
                         // 比例选择
                         VStack(alignment: .leading, spacing: 6) {
-                            Text("画布比例")
+                            Text(L10n.tr("Aspect Ratio"))
                                 .font(StudioTheme.fontCaptionMedium)
                                 .foregroundStyle(StudioTheme.inkSecondary)
                             Picker("", selection: $model.aspect) {
@@ -225,14 +225,14 @@ private struct BeautifyStudioView: View {
 
                         // 滑块参数
                         VStack(spacing: 11) {
-                            sliderRow("留白边距", valueText: "\(Int(model.padding)) px", value: $model.padding, range: 16...120)
-                            sliderRow("截图圆角", valueText: "\(Int(model.cornerRadius)) px", value: $model.cornerRadius, range: 0...28)
-                            sliderRow("立体投影", valueText: "\(Int(model.shadowStrength * 100))%", value: $model.shadowStrength, range: 0...1)
+                            sliderRow(L10n.tr("Padding"), valueText: "\(Int(model.padding)) px", value: $model.padding, range: 16...120)
+                            sliderRow(L10n.tr("Corner Radius"), valueText: "\(Int(model.cornerRadius)) px", value: $model.cornerRadius, range: 0...28)
+                            sliderRow(L10n.tr("Shadow"), valueText: "\(Int(model.shadowStrength * 100))%", value: $model.shadowStrength, range: 0...1)
                         }
 
                         // macOS 窗口栏开关
                         HStack {
-                            Text("拟真 macOS 窗口顶栏")
+                            Text(L10n.tr("macOS Window Titlebar"))
                                 .font(StudioTheme.fontBodyMedium)
                                 .foregroundStyle(StudioTheme.inkPrimary)
                             Spacer()
@@ -254,7 +254,7 @@ private struct BeautifyStudioView: View {
                     Button {
                         model.copyRendered()
                     } label: {
-                        Text(model.copied ? "已复制成品图" : "复制美化成品图")
+                        Text(model.copied ? L10n.tr("Beautified Image Copied") : L10n.tr("Copy Beautified Image"))
                             .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(StudioPrimaryButtonStyle(compact: false))
@@ -263,21 +263,21 @@ private struct BeautifyStudioView: View {
                         Button {
                             if let img = model.exportFullResolutionImage() { onPin(img) }
                         } label: {
-                            Text("置顶").frame(maxWidth: .infinity)
+                            Text(L10n.tr("Pin")).frame(maxWidth: .infinity)
                         }
                         .buttonStyle(StudioSecondaryButtonStyle(compact: true))
 
                         Button {
                             if let img = model.exportFullResolutionImage() { onGoogleDrive(img) }
                         } label: {
-                            Text("存 Drive").frame(maxWidth: .infinity)
+                            Text(L10n.tr("Save to Drive")).frame(maxWidth: .infinity)
                         }
                         .buttonStyle(StudioSecondaryButtonStyle(compact: true))
 
                         Button {
                             if let img = model.exportFullResolutionImage() { onSaveLocal(img) }
                         } label: {
-                            Text("存本地").frame(maxWidth: .infinity)
+                            Text(L10n.tr("Save Local")).frame(maxWidth: .infinity)
                         }
                         .buttonStyle(StudioSecondaryButtonStyle(compact: true))
                     }

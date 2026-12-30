@@ -1,6 +1,7 @@
 import Foundation
 import AppKit
 import SwiftUI
+import LucidShotCore
 
 @MainActor
 final class OCRResultWindowController {
@@ -26,10 +27,10 @@ final class OCRResultWindowController {
             backing: .buffered,
             defer: false
         )
-        window.title = "LucidShot · 文字识别 (OCR)"
+        window.title = L10n.tr("LucidShot · Text Recognition (OCR)")
         StudioWindowChrome.apply(to: window, floating: true)
         window.center()
-        window.contentViewController = NSHostingController(rootView: view)
+        window.contentViewController = NSHostingController(rootView: LocalizedRootContainer { view })
 
         WindowLifecycleRegistry.shared.register(window)
 
@@ -46,7 +47,7 @@ private final class OCRWindowViewModel: ObservableObject {
     @Published var barcodes: [DetectedBarcode] = []
     @Published var isLoading: Bool = true
     @Published var errorMessage: String?
-    @Published var statusLine: String = "正在调用 Apple Vision 离线引擎识别…"
+    @Published var statusLine: String = L10n.tr("Running offline Apple Vision engine…")
     @Published var copied: Bool = false
 
     init(image: NSImage) {
@@ -64,16 +65,19 @@ private final class OCRWindowViewModel: ObservableObject {
                 self.text = res.fullText
                 self.isLoading = false
                 if res.fullText.isEmpty && self.barcodes.isEmpty {
-                    self.statusLine = "未识别到文字或二维码 · 耗时 \(res.durationMs)ms"
+                    self.statusLine = L10n.tr("No text or QR code found · {ms} ms", ["ms": "\(res.durationMs)"])
                 } else {
-                    let qrNote = self.barcodes.isEmpty ? "" : " · 发现 \(self.barcodes.count) 个二维码/条码"
-                    self.statusLine = "\(res.blocks.count) 行 · \(res.fullText.count) 字符 · 离线耗时 \(res.durationMs)ms\(qrNote)"
+                    let qrNote = self.barcodes.isEmpty ? "" : L10n.tr(" · {count} QR/barcode(s) found", ["count": "\(self.barcodes.count)"])
+                    self.statusLine = L10n.tr(
+                        "{lines} lines · {chars} chars · Offline {ms} ms{qr}",
+                        ["lines": "\(res.blocks.count)", "chars": "\(res.fullText.count)", "ms": "\(res.durationMs)", "qr": qrNote]
+                    )
                 }
             } catch {
                 self.barcodes = await barcodeTask
                 self.isLoading = false
                 self.errorMessage = error.localizedDescription
-                self.statusLine = "识别失败"
+                self.statusLine = L10n.tr("Recognition Failed")
             }
         }
     }
@@ -110,22 +114,22 @@ private struct OCRResultView: View {
                     )
 
                 VStack(alignment: .leading, spacing: 5) {
-                    Text("离线文字提取结果")
+                    Text(L10n.tr("Offline OCR Result"))
                         .font(StudioTheme.fontHeading)
                         .foregroundStyle(StudioTheme.inkPrimary)
                     Text(model.statusLine)
                         .font(StudioTheme.fontCaption)
                         .foregroundStyle(StudioTheme.inkSecondary)
                     HStack(spacing: 8) {
-                        Button("提取为表格") { SmartTableWindowController.show(image: model.image) }
+                        Button(L10n.tr("Extract Table")) { SmartTableWindowController.show(image: model.image) }
                             .buttonStyle(StudioSecondaryButtonStyle(compact: true))
-                        Button("识图翻译") { onTranslate() }
+                        Button(L10n.tr("Translate Image")) { onTranslate() }
                             .buttonStyle(StudioSecondaryButtonStyle(compact: true))
-                        Button("问 AI") { onAI() }
+                        Button(L10n.tr("Ask AI")) { onAI() }
                             .buttonStyle(StudioSecondaryButtonStyle(compact: true))
-                        Button("置顶贴图") { onPin() }
+                        Button(L10n.tr("Pin")) { onPin() }
                             .buttonStyle(StudioSecondaryButtonStyle(compact: true))
-                        Button("存 Drive") { onGoogleDrive() }
+                        Button(L10n.tr("Save to Drive")) { onGoogleDrive() }
                             .buttonStyle(StudioSecondaryButtonStyle(compact: true))
                     }
                 }
@@ -146,7 +150,7 @@ private struct OCRResultView: View {
                                 .font(.system(size: 16))
                                 .foregroundStyle(StudioTheme.accent)
                             VStack(alignment: .leading, spacing: 1) {
-                                Text("检测到 \(code.symbology)")
+                                Text(L10n.tr("Detected {type}", ["type": code.symbology]))
                                     .font(StudioTheme.fontCaptionMedium)
                                     .foregroundStyle(StudioTheme.inkSecondary)
                                 Text(code.payload)
@@ -157,15 +161,15 @@ private struct OCRResultView: View {
                             }
                             Spacer()
                             if let url = code.url {
-                                Button("打开链接") {
+                                Button(L10n.tr("Open Link")) {
                                     NSWorkspace.shared.open(url)
                                 }
                                 .buttonStyle(StudioPrimaryButtonStyle(compact: true))
                             }
-                            Button("复制") {
+                            Button(L10n.tr("Copy")) {
                                 NSPasteboard.general.clearContents()
                                 NSPasteboard.general.setString(code.payload, forType: .string)
-                                HUDToast.show(title: "已复制二维码内容", icon: "qrcode", accentColor: StudioTheme.nsAccent)
+                                HUDToast.show(title: L10n.tr("QR Payload Copied"), icon: "qrcode", accentColor: StudioTheme.nsAccent)
                             }
                             .buttonStyle(StudioSecondaryButtonStyle(compact: true))
                         }
@@ -183,7 +187,7 @@ private struct OCRResultView: View {
                 if model.isLoading {
                     VStack(spacing: 10) {
                         ProgressView().controlSize(.regular)
-                        Text("Apple Vision 正在本地高速识字…")
+                        Text(L10n.tr("Running offline Apple Vision OCR…"))
                             .font(StudioTheme.fontCaption)
                             .foregroundStyle(StudioTheme.inkSecondary)
                     }
@@ -195,7 +199,7 @@ private struct OCRResultView: View {
                         Text(err)
                             .font(StudioTheme.fontBody)
                             .foregroundStyle(StudioTheme.inkSecondary)
-                        Button("重试") { model.runOCR() }
+                        Button(L10n.tr("Retry")) { model.runOCR() }
                             .buttonStyle(StudioSecondaryButtonStyle(compact: true))
                     }
                 } else if model.text.isEmpty {
@@ -203,10 +207,10 @@ private struct OCRResultView: View {
                         Image(systemName: "doc.text.magnifyingglass")
                             .font(.system(size: 26, weight: .light))
                             .foregroundStyle(StudioTheme.inkMuted)
-                        Text("未在截图中识别到可读文字")
+                        Text(L10n.tr("No readable text detected in the screenshot"))
                             .font(StudioTheme.fontBody)
                             .foregroundStyle(StudioTheme.inkSecondary)
-                        Button("交给 DeepSeek AI 识图") { onAI() }
+                        Button(L10n.tr("Analyze with AI Vision")) { onAI() }
                             .buttonStyle(StudioPrimaryButtonStyle(compact: true))
                     }
                 } else {
@@ -223,7 +227,7 @@ private struct OCRResultView: View {
             Rectangle().fill(StudioTheme.divider).frame(height: 1)
 
             HStack {
-                Button("重新识别") {
+                Button(L10n.tr("Re-Run OCR")) {
                     model.runOCR()
                 }
                 .buttonStyle(StudioSecondaryButtonStyle(compact: true))
@@ -231,7 +235,7 @@ private struct OCRResultView: View {
 
                 Spacer()
 
-                Button(model.copied ? "已复制到剪贴板" : "复制全部文字") {
+                Button(model.copied ? L10n.tr("Copied to Clipboard") : L10n.tr("Copy All Text")) {
                     model.copyText()
                 }
                 .buttonStyle(StudioPrimaryButtonStyle(compact: false))

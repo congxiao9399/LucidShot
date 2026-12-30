@@ -1,5 +1,6 @@
 import Foundation
 import AppKit
+import LucidShotCore
 
 struct AIChatMessage: Identifiable, Sendable {
     let id = UUID()
@@ -17,13 +18,13 @@ enum AIVisionError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .notConfigured:
-            return "尚未填入 API Key，请先填写您的 DeepSeek（或其他兼容模型）API Key。"
+            return L10n.tr("API Key is not configured. Please enter your DeepSeek, Gemini, OpenAI, or compatible API Key.")
         case .imageEncodeFailed:
-            return "无法编码截图数据。"
+            return L10n.tr("Failed to encode screenshot data.")
         case .invalidEndpoint(let url):
-            return "无效的 API 地址：\(url)"
+            return L10n.tr("Invalid API endpoint: {url}", ["url": url])
         case .apiError(let msg):
-            return "AI 接口返回错误：\(msg)"
+            return L10n.tr("AI API error: {message}", ["message": msg])
         }
     }
 }
@@ -56,7 +57,7 @@ final class AIVisionService {
             let body: [String: Any] = [
                 "model": model,
                 "max_tokens": 16,
-                "messages": [["role": "user", "content": "回复OK"]]
+                "messages": [["role": "user", "content": "Reply OK"]]
             ]
             req.httpBody = try JSONSerialization.data(withJSONObject: body)
             let (data, resp) = try await SharedNetworkSession.session.data(for: req)
@@ -65,7 +66,7 @@ final class AIVisionService {
                 throw AIVisionError.apiError("HTTP \(http.statusCode)：\(extractFriendlyError(txt))")
             }
             let ms = Int((CFAbsoluteTimeGetCurrent() - start) * 1000)
-            return "连接成功 · \(model)（延迟 \(ms)ms）"
+            return L10n.tr("Connected · {model} ({ms} ms)", ["model": model, "ms": "\(ms)"])
 
         case .gemini:
             let cleanModel = model.hasPrefix("models/") ? String(model.dropFirst("models/".count)) : model
@@ -77,7 +78,7 @@ final class AIVisionService {
             req.setValue("application/json", forHTTPHeaderField: "Content-Type")
             req.setValue(apiKey, forHTTPHeaderField: "x-goog-api-key")
             let body: [String: Any] = [
-                "contents": [["role": "user", "parts": [["text": "回复OK"]]]]
+                "contents": [["role": "user", "parts": [["text": "Reply OK"]]]]
             ]
             req.httpBody = try JSONSerialization.data(withJSONObject: body)
             let (data, resp) = try await SharedNetworkSession.session.data(for: req)
@@ -86,7 +87,7 @@ final class AIVisionService {
                 throw AIVisionError.apiError("HTTP \(http.statusCode)：\(extractFriendlyError(txt))")
             }
             let ms = Int((CFAbsoluteTimeGetCurrent() - start) * 1000)
-            return "连接成功 · \(cleanModel)（延迟 \(ms)ms）"
+            return L10n.tr("Connected · {model} ({ms} ms)", ["model": cleanModel, "ms": "\(ms)"])
         }
     }
 
@@ -191,7 +192,7 @@ final class AIVisionService {
         let bodyObj: [String: Any] = [
             "system_instruction": [
                 "parts": [[
-                    "text": "你是 LucidShot Mac 截图 AI 助手。请结合用户截取的屏幕画面，用清晰、结构化、精炼的简体中文（除非用户要求其他语言）直接回答。"
+                    "text": "You are LucidShot, a macOS screenshot AI assistant. Analyze the user's captured screen image and answer clearly, concisely, and in a well-structured format in \(L10n.currentLanguage.aiPromptLanguageName) unless the user requests another language."
                 ]]
             ],
             "contents": contents
@@ -249,7 +250,7 @@ final class AIVisionService {
 
         var messages: [[String: Any]] = [[
             "role": "system",
-            "content": "你是 LucidShot Mac 截图 AI 助手。请结合用户截取的屏幕画面，用清晰、结构化、精炼的简体中文（除非用户要求其他语言）直接回答。"
+            "content": "You are LucidShot, a macOS screenshot AI assistant. Analyze the user's captured screen image and answer clearly, concisely, and in a well-structured format in \(L10n.currentLanguage.aiPromptLanguageName) unless the user requests another language."
         ]]
 
         var imageAttached = false

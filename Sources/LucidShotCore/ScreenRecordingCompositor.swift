@@ -13,10 +13,10 @@ public enum RecordingCompositorError: LocalizedError {
 
     public var errorDescription: String? {
         switch self {
-        case .writerSetupFailed(let msg): return "视频编码器初始化失败：\(msg)"
-        case .pixelBufferCreationFailed: return "无法分配视频帧缓冲区。"
-        case .noVideoFrames: return "未获取到任何可合成的视频画面帧。"
-        case .exportFailed(let msg): return "视频导出失败：\(msg)"
+        case .writerSetupFailed(let msg): return L10n.tr("Failed to initialize video encoder: {message}", ["message": msg])
+        case .pixelBufferCreationFailed: return L10n.tr("Failed to allocate video pixel buffer.")
+        case .noVideoFrames: return L10n.tr("No video frames available to compose.")
+        case .exportFailed(let msg): return L10n.tr("Video export failed: {message}", ["message": msg])
         }
     }
 }
@@ -275,7 +275,7 @@ public final class ScreenRecordingCompositor: @unchecked Sendable {
         audioInput.expectsMediaDataInRealTime = false
 
         guard writer.canAdd(videoInput), writer.canAdd(audioInput) else {
-            throw RecordingCompositorError.writerSetupFailed("无法挂载视频或音频写入轨道")
+            throw RecordingCompositorError.writerSetupFailed(L10n.tr("Unable to attach video or audio writer inputs"))
         }
         writer.add(videoInput)
         writer.add(audioInput)
@@ -382,7 +382,7 @@ public final class ScreenRecordingCompositor: @unchecked Sendable {
             group.notify(queue: DispatchQueue.global(qos: .userInitiated)) {
                 box.writer.finishWriting {
                     if box.writer.status == .failed {
-                        cont.resume(throwing: RecordingCompositorError.exportFailed(box.writer.error?.localizedDescription ?? "未知写入错误"))
+                        cont.resume(throwing: RecordingCompositorError.exportFailed(box.writer.error?.localizedDescription ?? L10n.tr("Unknown write error")))
                     } else {
                         cont.resume()
                     }
@@ -478,7 +478,7 @@ public final class ScreenRecordingCompositor: @unchecked Sendable {
         audioInput.expectsMediaDataInRealTime = false
 
         guard writer.canAdd(videoInput), writer.canAdd(audioInput) else {
-            throw RecordingCompositorError.writerSetupFailed("无法创建输出轨道")
+            throw RecordingCompositorError.writerSetupFailed(L10n.tr("Unable to create output track"))
         }
         writer.add(videoInput)
         writer.add(audioInput)
@@ -627,7 +627,7 @@ public final class ScreenRecordingCompositor: @unchecked Sendable {
                 }
                 box.writer.finishWriting {
                     if box.writer.status == .failed {
-                        cont.resume(throwing: RecordingCompositorError.exportFailed(box.writer.error?.localizedDescription ?? "导出失败"))
+                        cont.resume(throwing: RecordingCompositorError.exportFailed(box.writer.error?.localizedDescription ?? L10n.tr("Export Failed")))
                     } else {
                         cont.resume()
                     }
@@ -844,6 +844,8 @@ public final class ScreenRecordingCompositor: @unchecked Sendable {
 
         for i in 0..<total {
             let t = Double(i) / Double(fps)
+            let progress = CGFloat(i) / CGFloat(max(1, total - 1))
+            let clicked = t >= 0.50
             if let ctx = CGContext(
                 data: nil,
                 width: width,
@@ -853,19 +855,139 @@ public final class ScreenRecordingCompositor: @unchecked Sendable {
                 space: cs,
                 bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
             ) {
-                ctx.setFillColor(CGColor(srgbRed: 0.96, green: 0.97, blue: 0.99, alpha: 1))
-                ctx.fill(CGRect(x: 0, y: 0, width: width, height: height))
+                let w = CGFloat(width)
+                let h = CGFloat(height)
 
-                ctx.setFillColor(CGColor(srgbRed: 0.91, green: 0.93, blue: 0.96, alpha: 1))
-                ctx.fill(CGRect(x: 0, y: height - 64, width: width, height: 64))
+                func fillRoundedRect(_ rect: CGRect, radius: CGFloat, color: CGColor) {
+                    let path = CGPath(roundedRect: rect, cornerWidth: radius, cornerHeight: radius, transform: nil)
+                    ctx.setFillColor(color)
+                    ctx.addPath(path)
+                    ctx.fillPath()
+                }
 
-                let cardRect = CGRect(x: CGFloat(width) * 0.12, y: CGFloat(height) * 0.16, width: CGFloat(width) * 0.76, height: CGFloat(height) * 0.62)
-                ctx.setFillColor(CGColor(srgbRed: 1, green: 1, blue: 1, alpha: 1))
-                ctx.fill(cardRect)
+                // Clean macOS app window background
+                ctx.setFillColor(CGColor(srgbRed: 0.965, green: 0.973, blue: 0.988, alpha: 1))
+                ctx.fill(CGRect(x: 0, y: 0, width: w, height: h))
 
-                let progressW = CGFloat(width) * (0.2 + 0.4 * CGFloat(i) / CGFloat(max(1, total - 1)))
-                ctx.setFillColor(CGColor(srgbRed: 0.11, green: 0.42, blue: 0.95, alpha: 1))
-                ctx.fill(CGRect(x: cardRect.minX + 48, y: cardRect.midY - 22, width: progressW, height: 44))
+                // Top toolbar bar
+                let barH = h * 0.085
+                ctx.setFillColor(CGColor(srgbRed: 0.925, green: 0.941, blue: 0.968, alpha: 1))
+                ctx.fill(CGRect(x: 0, y: h - barH, width: w, height: barH))
+                ctx.setFillColor(CGColor(srgbRed: 0.85, green: 0.88, blue: 0.93, alpha: 1))
+                ctx.fill(CGRect(x: 0, y: h - barH, width: w, height: 1.5))
+
+                // macOS traffic light dots
+                let dotR = barH * 0.14
+                let dotY = h - barH * 0.5
+                let dotColors: [CGColor] = [
+                    CGColor(srgbRed: 1.0, green: 0.37, blue: 0.34, alpha: 1),
+                    CGColor(srgbRed: 1.0, green: 0.74, blue: 0.18, alpha: 1),
+                    CGColor(srgbRed: 0.16, green: 0.79, blue: 0.25, alpha: 1)
+                ]
+                for (idx, col) in dotColors.enumerated() {
+                    let cx = w * 0.028 + CGFloat(idx) * (dotR * 3.1)
+                    ctx.setFillColor(col)
+                    ctx.fillEllipse(in: CGRect(x: cx - dotR, y: dotY - dotR, width: dotR * 2, height: dotR * 2))
+                }
+
+                // Left sidebar
+                let sidebarW = w * 0.21
+                ctx.setFillColor(CGColor(srgbRed: 0.945, green: 0.957, blue: 0.978, alpha: 1))
+                ctx.fill(CGRect(x: 0, y: 0, width: sidebarW, height: h - barH))
+                ctx.setFillColor(CGColor(srgbRed: 0.87, green: 0.90, blue: 0.94, alpha: 1))
+                ctx.fill(CGRect(x: sidebarW - 1.5, y: 0, width: 1.5, height: h - barH))
+
+                // Sidebar nav pills
+                for row in 0..<5 {
+                    let pillY = h - barH - h * 0.09 - CGFloat(row) * (h * 0.08)
+                    let isSelected = (row == 1)
+                    let pillRect = CGRect(x: w * 0.02, y: pillY, width: sidebarW - w * 0.04, height: h * 0.052)
+                    fillRoundedRect(
+                        pillRect,
+                        radius: 8,
+                        color: isSelected
+                            ? CGColor(srgbRed: 0.15, green: 0.45, blue: 0.95, alpha: 0.14)
+                            : CGColor(srgbRed: 0.86, green: 0.89, blue: 0.94, alpha: 0.45)
+                    )
+                    let barRect = CGRect(x: pillRect.minX + 14, y: pillRect.midY - 5, width: pillRect.width * (isSelected ? 0.62 : 0.48), height: 10)
+                    fillRoundedRect(
+                        barRect,
+                        radius: 5,
+                        color: isSelected
+                            ? CGColor(srgbRed: 0.11, green: 0.42, blue: 0.95, alpha: 0.85)
+                            : CGColor(srgbRed: 0.62, green: 0.68, blue: 0.78, alpha: 0.70)
+                    )
+                }
+
+                // Top 3 KPI metric cards
+                let contentX = sidebarW + w * 0.035
+                let contentW = w - contentX - w * 0.035
+                let gap = w * 0.02
+                let kpiW = (contentW - gap * 2) / 3.0
+                let kpiH = h * 0.18
+                let kpiY = h - barH - h * 0.05 - kpiH
+                let kpiAccents: [CGColor] = [
+                    CGColor(srgbRed: 0.14, green: 0.48, blue: 0.96, alpha: 1),
+                    CGColor(srgbRed: 0.09, green: 0.68, blue: 0.56, alpha: 1),
+                    CGColor(srgbRed: 0.53, green: 0.36, blue: 0.94, alpha: 1)
+                ]
+                for c in 0..<3 {
+                    let cx = contentX + CGFloat(c) * (kpiW + gap)
+                    let r = CGRect(x: cx, y: kpiY, width: kpiW, height: kpiH)
+                    fillRoundedRect(r, radius: 14, color: CGColor(srgbRed: 1, green: 1, blue: 1, alpha: 1))
+                    fillRoundedRect(CGRect(x: r.minX + 18, y: r.maxY - 34, width: 34, height: 10), radius: 5, color: kpiAccents[c])
+                    fillRoundedRect(CGRect(x: r.minX + 18, y: r.minY + 26, width: r.width * 0.58, height: 18), radius: 6, color: CGColor(srgbRed: 0.15, green: 0.20, blue: 0.30, alpha: 0.85))
+                }
+
+                // Main interactive dashboard card (centered around click target x=0.62, y=0.48)
+                let cardRect = CGRect(x: contentX, y: h * 0.10, width: contentW, height: kpiY - h * 0.14)
+                fillRoundedRect(cardRect, radius: 18, color: CGColor(srgbRed: 1, green: 1, blue: 1, alpha: 1))
+
+                // Skeleton header lines inside main card
+                fillRoundedRect(
+                    CGRect(x: cardRect.minX + 28, y: cardRect.maxY - 46, width: cardRect.width * 0.36, height: 14),
+                    radius: 7,
+                    color: CGColor(srgbRed: 0.16, green: 0.22, blue: 0.34, alpha: 0.82)
+                )
+                fillRoundedRect(
+                    CGRect(x: cardRect.minX + 28, y: cardRect.maxY - 72, width: cardRect.width * 0.54, height: 10),
+                    radius: 5,
+                    color: CGColor(srgbRed: 0.65, green: 0.71, blue: 0.80, alpha: 0.65)
+                )
+
+                // Interactive CTA button positioned right under click target (0.62, 0.48)
+                let btnW = cardRect.width * 0.28
+                let btnH: CGFloat = 46
+                let btnRect = CGRect(
+                    x: w * 0.62 - btnW * 0.5,
+                    y: h * (1.0 - 0.48) - btnH * 0.5,
+                    width: btnW,
+                    height: btnH
+                )
+                fillRoundedRect(
+                    btnRect,
+                    radius: 12,
+                    color: clicked
+                        ? CGColor(srgbRed: 0.08, green: 0.66, blue: 0.46, alpha: 1)
+                        : CGColor(srgbRed: 0.11, green: 0.42, blue: 0.95, alpha: 1)
+                )
+                fillRoundedRect(
+                    CGRect(x: btnRect.minX + btnW * 0.22, y: btnRect.midY - 5, width: btnW * 0.56, height: 10),
+                    radius: 5,
+                    color: CGColor(srgbRed: 1, green: 1, blue: 1, alpha: 0.92)
+                )
+
+                // Animated progress bar at lower half of main card
+                let trackRect = CGRect(x: cardRect.minX + 28, y: cardRect.minY + 34, width: cardRect.width - 56, height: 22)
+                fillRoundedRect(trackRect, radius: 11, color: CGColor(srgbRed: 0.92, green: 0.94, blue: 0.98, alpha: 1))
+                let fillW = trackRect.width * (0.18 + 0.76 * progress)
+                fillRoundedRect(
+                    CGRect(x: trackRect.minX, y: trackRect.minY, width: fillW, height: trackRect.height),
+                    radius: 11,
+                    color: clicked
+                        ? CGColor(srgbRed: 0.08, green: 0.66, blue: 0.46, alpha: 1)
+                        : CGColor(srgbRed: 0.11, green: 0.42, blue: 0.95, alpha: 1)
+                )
 
                 if let cg = ctx.makeImage() {
                     frames.append((cg, t))

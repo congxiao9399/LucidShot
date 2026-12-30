@@ -16,15 +16,15 @@ enum ScreenRecorderError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .permissionDenied:
-            return "尚未开启「屏幕录制」权限，请在系统设置 → 隐私与安全性 → 录屏与系统录音中允许 LucidShot。"
+            return L10n.tr("Screen Recording permission is not granted. Enable LucidShot in System Settings → Privacy & Security → Screen & System Audio Recording.")
         case .displayNotFound:
-            return "未找到目标显示器。"
+            return L10n.tr("Target display not found.")
         case .writerFailed(let msg):
-            return "录屏写入失败：\(msg)"
+            return L10n.tr("Recording write failed: {message}", ["message": msg])
         case .streamStartFailed(let msg):
-            return "无法启动 ScreenCaptureKit 录屏流：\(msg)"
+            return L10n.tr("Failed to start ScreenCaptureKit stream: {message}", ["message": msg])
         case .noFramesCaptured:
-            return "录制时间过短，未捕获到有效画面帧。"
+            return L10n.tr("Recording was too short — no frames captured.")
         }
     }
 }
@@ -196,7 +196,7 @@ final class ScreenRecorderEngine: NSObject, SCStreamOutput, SCStreamDelegate, @u
         aInput.expectsMediaDataInRealTime = true
 
         guard assetWriter.canAdd(vInput), assetWriter.canAdd(aInput) else {
-            throw ScreenRecorderError.writerFailed("无法配置音视频写入通道")
+            throw ScreenRecorderError.writerFailed(L10n.tr("Unable to configure audio/video writer channels"))
         }
         assetWriter.add(vInput)
         assetWriter.add(aInput)
@@ -373,7 +373,7 @@ final class ScreenRecorderEngine: NSObject, SCStreamOutput, SCStreamDelegate, @u
             }
         }
         if assetWriter.status == .failed {
-            throw ScreenRecorderError.writerFailed(assetWriter.error?.localizedDescription ?? "写入失败")
+            throw ScreenRecorderError.writerFailed(assetWriter.error?.localizedDescription ?? L10n.tr("Write failed"))
         }
 
         let meta = RecordingSessionMetadata(

@@ -168,19 +168,19 @@ public enum TTSNarrationError: LocalizedError, Equatable {
     public var errorDescription: String? {
         switch self {
         case .offline(let endpoint):
-            return "无法连接到 TTS 配音服务（\(endpoint)），请确认服务已启动，或在预览侧边栏检查服务地址。"
+            return L10n.tr("Unable to connect to TTS server ({endpoint}). Make sure the server is running or check its URL in the preview sidebar.", ["endpoint": endpoint])
         case .invalidURL(let url):
-            return "TTS 服务地址格式无效：\(url)"
+            return L10n.tr("Invalid TTS server URL: {url}", ["url": url])
         case .serverError(let code, let detail):
-            return "TTS 服务返回错误（HTTP \(code)）：\(detail)"
+            return L10n.tr("TTS server returned HTTP {code}: {detail}", ["code": "\(code)", "detail": detail])
         case .decodeFailed(let msg):
-            return "TTS 服务响应解析失败：\(msg)"
+            return L10n.tr("Failed to decode TTS server response: {message}", ["message": msg])
         case .ffmpegMissing:
-            return "未找到 ffmpeg 可执行文件（请通过 brew install ffmpeg 安装并确保位于 PATH 中），无法拼接配音或混音。"
+            return L10n.tr("ffmpeg executable not found. Install it via `brew install ffmpeg` to concatenate or mux audio.")
         case .ffmpegFailed(let msg):
-            return "FFmpeg 音频/视频合成失败：\(msg)"
+            return L10n.tr("FFmpeg audio/video muxing failed: {message}", ["message": msg])
         case .emptyScript:
-            return "配音文稿为空，请至少输入一句解说词。"
+            return L10n.tr("Narration script is empty. Please enter at least one line.")
         }
     }
 }
@@ -620,7 +620,7 @@ public final class TTSNarrationClient: @unchecked Sendable {
                 if proc.terminationStatus == 0 {
                     cont.resume()
                 } else {
-                    let msg = String(data: errData, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "退出码 \(proc.terminationStatus)"
+                    let msg = String(data: errData, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? L10n.tr("Exit code {code}", ["code": "\(proc.terminationStatus)"])
                     cont.resume(throwing: TTSNarrationError.ffmpegFailed(String(msg.suffix(400))))
                 }
             }

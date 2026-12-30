@@ -38,12 +38,12 @@ public enum BeautifyBackgroundPreset: String, CaseIterable, Identifiable, Codabl
 
     public var displayName: String {
         switch self {
-        case .glacierFrost:  return "冰川磨砂"
-        case .cobaltAurora:  return "极光钴蓝"
-        case .peachSilk:     return "晨曦桃粉"
-        case .mintGlass:     return "翡翠薄荷"
-        case .galleryWhite:  return "纯白画廊"
-        case .obsidianSlate: return "深空曜石"
+        case .glacierFrost:  return L10n.tr("Glacier Frost")
+        case .cobaltAurora:  return L10n.tr("Cobalt Aurora")
+        case .peachSilk:     return L10n.tr("Peach Silk")
+        case .mintGlass:     return L10n.tr("Mint Glass")
+        case .galleryWhite:  return L10n.tr("Gallery White")
+        case .obsidianSlate: return L10n.tr("Obsidian Dark")
         }
     }
 
@@ -104,7 +104,7 @@ public enum BeautifyAspectPreset: String, CaseIterable, Identifiable, Codable, S
 
     public var displayName: String {
         switch self {
-        case .auto:      return "自适应"
+        case .auto:      return L10n.tr("Auto")
         case .ratio16x9: return "16:9"
         case .ratio4x3:  return "4:3"
         case .ratio1x1:  return "1:1"

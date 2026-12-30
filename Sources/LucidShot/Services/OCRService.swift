@@ -1,5 +1,6 @@
 import Foundation
 import AppKit
+import LucidShotCore
 
 struct OCRBlock: Identifiable, Codable, Sendable {
     let id: UUID
@@ -29,9 +30,9 @@ enum OCRError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .invalidImage:
-            return "无法读取截图图像数据。"
+            return L10n.tr("Failed to read screenshot image data.")
         case .visionFailed(let msg):
-            return "文字识别失败：\(msg)"
+            return L10n.tr("OCR failed: {message}", ["message": msg])
         }
     }
 }

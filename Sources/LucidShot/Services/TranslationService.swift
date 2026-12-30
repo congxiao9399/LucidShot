@@ -26,11 +26,11 @@ enum TranslationError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .noTextDetected:
-            return "图片中未检测到可翻译的文字。"
+            return L10n.tr("No translatable text detected in the image.")
         case .networkError(let msg):
-            return "翻译请求失败：\(msg)"
+            return L10n.tr("Translation request failed: {message}", ["message": msg])
         case .parseError:
-            return "翻译结果解析失败。"
+            return L10n.tr("Failed to parse translation response.")
         }
     }
 }
@@ -129,7 +129,7 @@ final class TranslationService {
             translatedText: translatedFull.isEmpty ? blocks.map(\.translated).joined(separator: "\n") : translatedFull,
             blocks: blocks,
             overlayImage: overlay,
-            engineDescription: "Apple Vision OCR + 极速翻译（原位贴合）"
+            engineDescription: L10n.tr("Apple Vision OCR + Fast Translation (In-Place)")
         )
     }
 
@@ -141,19 +141,19 @@ final class TranslationService {
     ) async throws -> ImageTranslationResult {
         let ocr = try? await OCRService.recognize(image: image)
         let prompt = """
-        请将这张图片中的所有可见文字准确翻译为【\(targetLang.displayName)】。
-        要求：
-        1. 忠实原意，符合专业语境与自然表达；
-        2. 尽量保持原文的层级、列表或段落结构；
-        3. 直接输出翻译结果，无需寒暄。
+        Accurately translate all visible text in this image into \(targetLang.displayName).
+        Requirements:
+        1. Stay faithful to the original meaning with natural, domain-accurate phrasing;
+        2. Preserve the original hierarchy, lists, or paragraph structure whenever possible;
+        3. Output only the translation with no preamble.
         """
         let response = try await AIVisionService.completeOnce(image: image, prompt: prompt)
         return ImageTranslationResult(
-            originalText: ocr?.fullText ?? "（AI 识图直译模式）",
+            originalText: ocr?.fullText ?? L10n.tr("(AI Vision Direct Translation)"),
             translatedText: response,
             blocks: [],
             overlayImage: nil,
-            engineDescription: "AI 多模态直译（\(AppSettings.shared.aiModel)）"
+            engineDescription: L10n.tr("AI Multimodal Translation ({model})", ["model": AppSettings.shared.aiModel])
         )
     }
 

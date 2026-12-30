@@ -308,3 +308,20 @@ struct StudioSectionHeader: View {
         }
     }
 }
+
+/// Live-updating localization & RTL layout wrapper for SwiftUI root views.
+struct LocalizedRootContainer<Content: View>: View {
+    @ObservedObject private var settings = AppSettings.shared
+    let content: () -> Content
+
+    init(@ViewBuilder content: @escaping () -> Content) {
+        self.content = content
+    }
+
+    var body: some View {
+        content()
+            .environment(\.layoutDirection, settings.appLanguage.isRightToLeft ? .rightToLeft : .leftToRight)
+            .id(settings.appLanguage.rawValue)
+    }
+}
+

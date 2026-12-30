@@ -22,7 +22,7 @@ final class RecordingPreviewWindowController {
             backing: .buffered,
             defer: false
         )
-        window.title = "LucidShot · 自动缩放录屏预览与配音工作台"
+        window.title = L10n.tr("LucidShot · Auto-Zoom Recording Studio")
         window.titleVisibility = .hidden
         window.minSize = NSSize(width: 900, height: 640)
         StudioWindowChrome.apply(to: window, floating: false)
@@ -36,7 +36,7 @@ final class RecordingPreviewWindowController {
                 onSaveGoogleDrive(model.currentVideoURL, model.currentSRTURL)
             }
         )
-        window.contentViewController = NSHostingController(rootView: view)
+        window.contentViewController = NSHostingController(rootView: LocalizedRootContainer { view })
         activeWindows.append(window)
 
         WindowLifecycleRegistry.shared.register(window) {
@@ -64,11 +64,11 @@ final class RecordingPreviewViewModel: ObservableObject {
 
     @Published var ttsServerURL: String
     @Published var ttsServerOnline: Bool = false
-    @Published var ttsStatusNote: String = "正在检测可选 TTS 配音服务…"
+    @Published var ttsStatusNote: String = L10n.tr("Checking optional TTS server…")
     @Published var availablePresets: [TTSPresetInfo] = [
         TTSPresetInfo(
             name: "video_narrator",
-            label: "默认旁白",
+            label: L10n.tr("Default Narrator"),
             model: "default",
             voiceID: "narrator",
             speed: 1.0,
@@ -76,7 +76,7 @@ final class RecordingPreviewViewModel: ObservableObject {
         )
     ]
     @Published var selectedPresetName: String
-    @Published var narrationScriptText: String = "欢迎查看这段桌面操作演示。\n通过自动缩放聚焦关键点击位置，重点内容一目了然。"
+    @Published var narrationScriptText: String = L10n.tr("Welcome to this desktop walkthrough.\nAuto-zoom smoothly focuses on every click so key details stand out.")
     @Published var duckOriginalAudio: Bool
 
     @Published var subtitleCues: [SubtitleCue] = []
@@ -128,7 +128,7 @@ final class RecordingPreviewViewModel: ObservableObject {
             ttsServerURL = onlineEndpoint
             AppSettings.shared.recTTSServerURL = onlineEndpoint
             ttsServerOnline = true
-            ttsStatusNote = "TTS 服务已连接（\(onlineEndpoint)）"
+            ttsStatusNote = L10n.tr("TTS Server Connected ({endpoint})", ["endpoint": onlineEndpoint])
             if let presetResp = try? await ttsClient.presets(baseURL: onlineEndpoint) {
                 if !presetResp.presets.isEmpty {
                     availablePresets = presetResp.presets
@@ -139,15 +139,15 @@ final class RecordingPreviewViewModel: ObservableObject {
             }
         } else {
             ttsServerOnline = false
-            ttsStatusNote = "未检测到本地 TTS 服务（可正常离线导出纯画面 MP4）"
+            ttsStatusNote = L10n.tr("No local TTS server detected (offline MP4 export works normally)")
         }
     }
 
     func reRenderVideo() {
         guard !isRenderingVideo, let rawURL = result.rawVideoURL else {
             HUDToast.show(
-                title: "当前视频为独立合成成片",
-                subtitle: "无可重渲染的原始录制轨道",
+                title: L10n.tr("Standalone Rendered Video"),
+                subtitle: L10n.tr("No raw source track available to re-render"),
                 icon: "info.circle",
                 accentColor: .systemBlue
             )
@@ -221,10 +221,10 @@ final class RecordingPreviewViewModel: ObservableObject {
                 self.player.replaceCurrentItem(with: AVPlayerItem(url: finalURL))
                 await self.player.seek(to: .zero)
                 self.isRenderingVideo = false
-                HUDToast.show(title: "画面已重新渲染更新", icon: "sparkles", accentColor: StudioTheme.nsAccent, duration: 2.2)
+                HUDToast.show(title: L10n.tr("Video Re-Rendered"), icon: "sparkles", accentColor: StudioTheme.nsAccent, duration: 2.2)
             } catch {
                 self.isRenderingVideo = false
-                HUDToast.show(title: "重新渲染失败", subtitle: error.localizedDescription, icon: "exclamationmark.triangle.fill", accentColor: .systemOrange)
+                HUDToast.show(title: L10n.tr("Re-Render Failed"), subtitle: error.localizedDescription, icon: "exclamationmark.triangle.fill", accentColor: .systemOrange)
             }
         }
     }
@@ -298,7 +298,10 @@ final class RecordingPreviewViewModel: ObservableObject {
                 self.player.play()
                 self.isSynthesizingVoice = false
                 self.ttsServerOnline = true
-                self.voiceSuccessText = "已合成 \(assembled.totalItems) 句配音（缓存命中 \(assembled.cacheHits) 次）并生成 SRT 字幕"
+                self.voiceSuccessText = L10n.tr(
+                    "Synthesized {count} lines ({hits} cached) with SRT subtitles",
+                    ["count": "\(assembled.totalItems)", "hits": "\(assembled.cacheHits)"]
+                )
             } catch {
                 self.isSynthesizingVoice = false
                 self.voiceErrorText = error.localizedDescription
@@ -322,22 +325,22 @@ final class RecordingPreviewViewModel: ObservableObject {
             }
             savedURL = dest
             HUDToast.show(
-                title: "已保存录屏到本地目录",
+                title: L10n.tr("Recording Saved Locally"),
                 subtitle: dest.lastPathComponent,
                 icon: "checkmark.circle.fill",
                 accentColor: .systemGreen,
                 duration: 4.0,
-                actionTitle: "在访达显示",
+                actionTitle: L10n.tr("Show in Finder"),
                 onAction: { NSWorkspace.shared.activateFileViewerSelecting([dest]) }
             )
         } catch {
-            HUDToast.show(title: "保存失败", subtitle: error.localizedDescription, icon: "exclamationmark.triangle.fill", accentColor: .systemOrange)
+            HUDToast.show(title: L10n.tr("Save Failed"), subtitle: error.localizedDescription, icon: "exclamationmark.triangle.fill", accentColor: .systemOrange)
         }
     }
 
     func saveAsLocal() {
         let panel = NSSavePanel()
-        panel.title = "导出 MP4 与 SRT 字幕"
+        panel.title = L10n.tr("Export MP4 & SRT Subtitles")
         let dirURL = URL(fileURLWithPath: AppSettings.shared.localSaveFolder, isDirectory: true)
         try? FileManager.default.createDirectory(at: dirURL, withIntermediateDirectories: true)
         panel.directoryURL = dirURL
@@ -358,16 +361,16 @@ final class RecordingPreviewViewModel: ObservableObject {
                 }
                 self.savedURL = dest
                 HUDToast.show(
-                    title: "已导出录屏文件",
+                    title: L10n.tr("Recording Exported"),
                     subtitle: dest.lastPathComponent,
                     icon: "checkmark.circle.fill",
                     accentColor: .systemGreen,
                     duration: 4.0,
-                    actionTitle: "在访达显示",
+                    actionTitle: L10n.tr("Show in Finder"),
                     onAction: { NSWorkspace.shared.activateFileViewerSelecting([dest]) }
                 )
             } catch {
-                HUDToast.show(title: "导出失败", subtitle: error.localizedDescription, icon: "exclamationmark.triangle.fill", accentColor: .systemOrange)
+                HUDToast.show(title: L10n.tr("Export Failed"), subtitle: error.localizedDescription, icon: "exclamationmark.triangle.fill", accentColor: .systemOrange)
             }
         }
 
@@ -413,7 +416,7 @@ struct RecordingPreviewStudioView: View {
                 HStack(spacing: 12) {
                     HStack(spacing: 7) {
                         Circle().fill(Color(hex: 0xEA580C)).frame(width: 8, height: 8)
-                        Text("自动缩放录屏工作台")
+                        Text(L10n.tr("Auto-Zoom Recording Studio"))
                             .font(StudioTheme.fontHeading)
                             .foregroundStyle(StudioTheme.inkPrimary)
                     }
@@ -457,7 +460,7 @@ struct RecordingPreviewStudioView: View {
                     Rectangle().fill(StudioTheme.divider).frame(height: 1)
                     VStack(alignment: .leading, spacing: 6) {
                         HStack {
-                            Label("SRT 字幕时间轴（\(model.subtitleCues.count) 段）", systemImage: "captions.bubble")
+                            Label(L10n.tr("SRT Subtitle Timeline ({count} cues)", ["count": "\(model.subtitleCues.count)"]), systemImage: "captions.bubble")
                                 .font(StudioTheme.fontCaptionMedium)
                                 .foregroundStyle(StudioTheme.inkPrimary)
                             Spacer()
@@ -494,24 +497,24 @@ struct RecordingPreviewStudioView: View {
 
                 // 底部固定操作区
                 HStack(spacing: 8) {
-                    Button("在访达定位") {
+                    Button(L10n.tr("Show in Finder")) {
                         NSWorkspace.shared.activateFileViewerSelecting([model.savedURL ?? model.result.videoURL])
                     }
                     .buttonStyle(StudioSecondaryButtonStyle(compact: true))
 
                     Spacer()
 
-                    Button("存 Drive") {
+                    Button(L10n.tr("Save to Drive")) {
                         onSaveGoogleDrive()
                     }
                     .buttonStyle(StudioSecondaryButtonStyle(compact: true))
 
-                    Button("一键存本地") {
+                    Button(L10n.tr("Quick Save")) {
                         model.quickSaveLocal()
                     }
                     .buttonStyle(StudioSecondaryButtonStyle(compact: true))
 
-                    Button("导出 MP4 + SRT…") {
+                    Button(L10n.tr("Export MP4 + SRT…")) {
                         model.saveAsLocal()
                     }
                     .buttonStyle(StudioPrimaryButtonStyle(compact: false))
@@ -530,11 +533,11 @@ struct RecordingPreviewStudioView: View {
                     VStack(alignment: .leading, spacing: 13) {
                         // 1. 画面与自动缩放
                         VStack(alignment: .leading, spacing: 10) {
-                            StudioSectionHeader(title: "画面与自动缩放", subtitle: "背景衬底、圆角与平滑聚焦倍率")
+                            StudioSectionHeader(title: L10n.tr("Canvas & Auto-Zoom"), subtitle: L10n.tr("Backdrop, corner radius & smooth click-zoom"))
                                 .padding(.top, 24)
 
                             HStack {
-                                Text("自动点击聚焦缩放")
+                                Text(L10n.tr("Auto-Zoom on Clicks"))
                                     .font(StudioTheme.fontBodyMedium)
                                     .foregroundStyle(StudioTheme.inkPrimary)
                                 Spacer()
@@ -546,7 +549,7 @@ struct RecordingPreviewStudioView: View {
 
                             VStack(alignment: .leading, spacing: 4) {
                                 HStack {
-                                    Text("缩放倍率")
+                                    Text(L10n.tr("Zoom Scale"))
                                         .font(StudioTheme.fontCaptionMedium)
                                         .foregroundStyle(StudioTheme.inkSecondary)
                                     Spacer()
@@ -566,7 +569,7 @@ struct RecordingPreviewStudioView: View {
 
                             VStack(alignment: .leading, spacing: 4) {
                                 HStack {
-                                    Text("画面圆角")
+                                    Text(L10n.tr("Corner Radius"))
                                         .font(StudioTheme.fontCaptionMedium)
                                         .foregroundStyle(StudioTheme.inkSecondary)
                                     Spacer()
@@ -585,7 +588,7 @@ struct RecordingPreviewStudioView: View {
                             }
 
                             HStack {
-                                Text("矢量高清鼠标指针")
+                                Text(L10n.tr("Crisp Vector Cursor"))
                                     .font(StudioTheme.fontBodyMedium)
                                     .foregroundStyle(StudioTheme.inkPrimary)
                                 Spacer()
@@ -629,7 +632,7 @@ struct RecordingPreviewStudioView: View {
                             }
 
                             HStack {
-                                Picker("帧率", selection: $model.fps) {
+                                Picker(L10n.tr("Frame Rate"), selection: $model.fps) {
                                     Text("30 fps").tag(30)
                                     Text("60 fps").tag(60)
                                 }
@@ -646,7 +649,7 @@ struct RecordingPreviewStudioView: View {
                                         if model.isRenderingVideo {
                                             ProgressView().controlSize(.small)
                                         }
-                                        Text(model.isRenderingVideo ? "渲染中…" : "应用参数重渲染")
+                                        Text(model.isRenderingVideo ? L10n.tr("Rendering…") : L10n.tr("Apply & Re-Render"))
                                     }
                                 }
                                 .buttonStyle(StudioSecondaryButtonStyle(compact: true))
@@ -659,7 +662,7 @@ struct RecordingPreviewStudioView: View {
                         // 2. 可选自定义 TTS 解说配音与字幕
                         VStack(alignment: .leading, spacing: 10) {
                             HStack {
-                                StudioSectionHeader(title: "AI 解说配音（可选 TTS）", subtitle: "连接兼容 HTTP TTS 服务自动拼接音轨与 SRT 字幕")
+                                StudioSectionHeader(title: L10n.tr("AI Voiceover (Optional TTS)"), subtitle: L10n.tr("Connect a compatible HTTP TTS server to mux narration & SRT subtitles"))
                                 Spacer()
                                 Circle()
                                     .fill(model.ttsServerOnline ? StudioTheme.success : StudioTheme.warning)
@@ -671,7 +674,7 @@ struct RecordingPreviewStudioView: View {
                                 .foregroundStyle(model.ttsServerOnline ? StudioTheme.success : StudioTheme.inkSecondary)
 
                             VStack(alignment: .leading, spacing: 4) {
-                                Text("TTS 服务地址")
+                                Text(L10n.tr("TTS Server URL"))
                                     .font(StudioTheme.fontCaptionMedium)
                                     .foregroundStyle(StudioTheme.inkSecondary)
                                 HStack(spacing: 6) {
@@ -682,7 +685,7 @@ struct RecordingPreviewStudioView: View {
                                         .padding(.vertical, 6)
                                         .background(StudioTheme.surfaceElevated, in: RoundedRectangle(cornerRadius: 7))
                                         .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(StudioTheme.borderSubtle, lineWidth: 1))
-                                    Button("检测") {
+                                    Button(L10n.tr("Check")) {
                                         Task { await model.refreshTTSStatus() }
                                     }
                                     .buttonStyle(StudioSecondaryButtonStyle(compact: true))
@@ -690,7 +693,7 @@ struct RecordingPreviewStudioView: View {
                             }
 
                             VStack(alignment: .leading, spacing: 4) {
-                                Text("配音音色预设")
+                                Text(L10n.tr("Voice Preset"))
                                     .font(StudioTheme.fontCaptionMedium)
                                     .foregroundStyle(StudioTheme.inkSecondary)
                                 Picker("", selection: $model.selectedPresetName) {
@@ -703,7 +706,7 @@ struct RecordingPreviewStudioView: View {
                             }
 
                             VStack(alignment: .leading, spacing: 4) {
-                                Text("解说文稿（每行自动生成一段同步字幕）")
+                                Text(L10n.tr("Narration Script (each line generates one synced subtitle cue)"))
                                     .font(StudioTheme.fontCaptionMedium)
                                     .foregroundStyle(StudioTheme.inkSecondary)
                                 TextEditor(text: $model.narrationScriptText)
@@ -716,7 +719,7 @@ struct RecordingPreviewStudioView: View {
                             }
 
                             HStack {
-                                Text("原系统音自动闪避 (-18dB)")
+                                Text(L10n.tr("Auto-Duck System Audio (-18 dB)"))
                                     .font(StudioTheme.fontCaptionMedium)
                                     .foregroundStyle(StudioTheme.inkPrimary)
                                 Spacer()
@@ -759,7 +762,7 @@ struct RecordingPreviewStudioView: View {
                             if model.isSynthesizingVoice {
                                 ProgressView().controlSize(.small)
                             }
-                            Text(model.isSynthesizingVoice ? "正在合成配音并混音…" : "合成解说配音与字幕")
+                            Text(model.isSynthesizingVoice ? L10n.tr("Synthesizing & muxing voiceover…") : L10n.tr("Synthesize Voiceover & Subtitles"))
                         }
                         .frame(maxWidth: .infinity)
                     }
@@ -805,8 +808,8 @@ enum RecordingPreviewSnapshotRunner {
         let app = NSApplication.shared
         app.setActivationPolicy(.accessory)
 
-        DispatchQueue.main.asyncAfter(deadline: .now() + 30.0) {
-            fputs("Snapshot timeout after 30s\n", stderr)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 60.0) {
+            fputs("Snapshot timeout after 60s\n", stderr)
             Darwin.exit(2)
         }
 
@@ -846,7 +849,7 @@ enum RecordingPreviewSnapshotRunner {
                 let demoMP4 = outDir.appendingPathComponent("demo_recording.mp4")
                 try await compositor.exportMP4(frames: frames, metadata: meta, options: options, outputURL: demoMP4)
 
-                // 抽取 3 张关键帧 PNG（开场 1.0x / 缩放聚焦 1.75x / 收尾回落 1.0x）
+                // Extract 3 keyframes (intro 1.0x / zoom focus 1.75x / outro 1.0x)
                 let asset = AVURLAsset(url: demoMP4)
                 let generator = AVAssetImageGenerator(asset: asset)
                 generator.appliesPreferredTrackTransform = true
@@ -871,7 +874,12 @@ enum RecordingPreviewSnapshotRunner {
 
                 let fileSize = (try? FileManager.default.attributesOfItem(atPath: demoMP4.path)[.size] as? Int64) ?? 0
                 let poster = zoomPosterCG
+                let rawIntroCG = frames.first?.0
                 await MainActor.run {
+                    L10n.setLanguage(.en)
+                    AppSettings.shared.appLanguage = .en
+                    SettingsWindowState.shared.selectedTab = .general
+
                     let result = RecordedVideoResult(
                         videoURL: demoMP4,
                         rawVideoURL: nil,
@@ -885,17 +893,42 @@ enum RecordingPreviewSnapshotRunner {
 
                     let vm = RecordingPreviewViewModel(result: result, skipProbe: true)
                     vm.ttsServerOnline = true
-                    vm.ttsStatusNote = "TTS 服务已连接（http://127.0.0.1:18785）"
+                    vm.ttsStatusNote = L10n.tr("TTS Server Connected (http://127.0.0.1:18785)")
                     vm.subtitleCues = [
-                        SubtitleCue(id: "s01", index: 1, startMs: 0, endMs: 920, text: "欢迎查看这段桌面操作演示。"),
-                        SubtitleCue(id: "s02", index: 2, startMs: 1240, endMs: 2000, text: "通过自动缩放聚焦关键点击位置，重点内容一目了然。")
+                        SubtitleCue(id: "s01", index: 1, startMs: 0, endMs: 920, text: L10n.tr("Welcome to this desktop walkthrough.")),
+                        SubtitleCue(id: "s02", index: 2, startMs: 1240, endMs: 2000, text: L10n.tr("Auto-zoom smoothly focuses on every click so key details stand out."))
                     ]
 
                     let posterNS: NSImage? = poster.map { NSImage(cgImage: $0, size: NSSize(width: $0.width, height: $0.height)) }
-                    let view = RecordingPreviewStudioView(model: vm, snapshotPosterImage: posterNS, onSaveGoogleDrive: {})
-                    renderSnapshot(view: view, appearance: NSAppearance(named: .aqua), to: outDir.appendingPathComponent("preview_light.png"))
-                    renderSnapshot(view: view, appearance: NSAppearance(named: .darkAqua), to: outDir.appendingPathComponent("preview_dark.png"))
+                    let previewView = RecordingPreviewStudioView(model: vm, snapshotPosterImage: posterNS, onSaveGoogleDrive: {})
+                    renderSnapshot(view: previewView, appearance: NSAppearance(named: .aqua), size: NSSize(width: 1040, height: 760), to: outDir.appendingPathComponent("preview_light.png"))
+                    renderSnapshot(view: previewView, appearance: NSAppearance(named: .darkAqua), size: NSSize(width: 1040, height: 760), to: outDir.appendingPathComponent("preview_dark.png"))
                     vm.cleanupPlayer()
+
+                    // Settings (General tab showcasing 10-language switcher & shortcuts)
+                    let settingsView = SettingsRootView()
+                    renderSnapshot(view: settingsView, appearance: NSAppearance(named: .aqua), size: NSSize(width: 880, height: 640), to: outDir.appendingPathComponent("settings_light.png"))
+                    renderSnapshot(view: settingsView, appearance: NSAppearance(named: .darkAqua), size: NSSize(width: 880, height: 640), to: outDir.appendingPathComponent("settings_dark.png"))
+
+                    // Beautify Studio (Cobalt Aurora backdrop + macOS window bar wrapping the crisp demo screenshot)
+                    if let sourceCG = rawIntroCG {
+                        let sourceNS = NSImage(cgImage: sourceCG, size: NSSize(width: sourceCG.width, height: sourceCG.height))
+                        let beautifyVM = BeautifyViewModel(sourceImage: sourceNS)
+                        beautifyVM.background = .cobaltAurora
+                        beautifyVM.padding = 56
+                        beautifyVM.cornerRadius = 16
+                        beautifyVM.shadowStrength = 0.70
+                        beautifyVM.showMacWindowBar = true
+                        beautifyVM.renderedImage = BeautifyService.render(image: sourceNS, options: beautifyVM.currentOptions)
+                        let beautifyView = BeautifyStudioView(
+                            model: beautifyVM,
+                            onPin: { _ in },
+                            onGoogleDrive: { _ in },
+                            onSaveLocal: { _ in }
+                        )
+                        renderSnapshot(view: beautifyView, appearance: NSAppearance(named: .aqua), size: NSSize(width: 940, height: 660), to: outDir.appendingPathComponent("beautify_studio.png"))
+                    }
+
                     Darwin.exit(0)
                 }
             } catch {
@@ -906,8 +939,12 @@ enum RecordingPreviewSnapshotRunner {
         app.run()
     }
 
-    private static func renderSnapshot<V: View>(view: V, appearance: NSAppearance?, to url: URL) {
-        let size = NSSize(width: 1040, height: 760)
+    private static func renderSnapshot<V: View>(
+        view: V,
+        appearance: NSAppearance?,
+        size: NSSize = NSSize(width: 1040, height: 760),
+        to url: URL
+    ) {
         let window = NSWindow(
             contentRect: NSRect(origin: .zero, size: size),
             styleMask: [.titled, .closable, .fullSizeContentView],
@@ -917,7 +954,7 @@ enum RecordingPreviewSnapshotRunner {
         window.appearance = appearance
         window.titleVisibility = .hidden
         window.titlebarAppearsTransparent = true
-        window.contentViewController = NSHostingController(rootView: view)
+        window.contentViewController = NSHostingController(rootView: LocalizedRootContainer { view })
         guard let contentView = window.contentView else { return }
         contentView.appearance = appearance
         contentView.frame = NSRect(origin: .zero, size: size)

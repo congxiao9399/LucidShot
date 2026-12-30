@@ -62,38 +62,40 @@ public struct CaptureShortcutConflict: Equatable, Sendable {
 }
 
 public enum CaptureShortcutCatalog {
-    public static let allShortcuts: [CaptureShortcutDescriptor] = [
+    public static var allShortcuts: [CaptureShortcutDescriptor] {
+        [
         // 选区形变与未选区快捷键
-        CaptureShortcutDescriptor(action: .toggleSelectionShape, key: "x", title: "切换矩形/圆形选区", scope: .alwaysInOverlay),
-        CaptureShortcutDescriptor(action: .reuseLastSelection, key: "q", title: "复用上次选区", scope: .beforeSelection),
-        CaptureShortcutDescriptor(action: .pickColor, key: "c", title: "取色复制 HEX", scope: .beforeSelection),
+        CaptureShortcutDescriptor(action: .toggleSelectionShape, key: "x", title: L10n.tr("Toggle Rect / Circle Selection"), scope: .alwaysInOverlay),
+        CaptureShortcutDescriptor(action: .reuseLastSelection, key: "q", title: L10n.tr("Reuse Last Selection"), scope: .beforeSelection),
+        CaptureShortcutDescriptor(action: .pickColor, key: "c", title: L10n.tr("Pick & Copy HEX Color"), scope: .beforeSelection),
 
         // 功能单键（选区后）
-        CaptureShortcutDescriptor(action: .pin, key: "p", title: "置顶贴图", scope: .afterSelection),
-        CaptureShortcutDescriptor(action: .beautify, key: "u", title: "美化出图", scope: .afterSelection),
-        CaptureShortcutDescriptor(action: .scrollCapture, key: "w", title: "滚动长图", scope: .afterSelection),
-        CaptureShortcutDescriptor(action: .recordGif, key: "i", title: "录制 GIF", scope: .afterSelection),
-        CaptureShortcutDescriptor(action: .recordVideo, key: "y", title: "自动缩放录屏", scope: .afterSelection),
-        CaptureShortcutDescriptor(action: .ocr, key: "o", title: "OCR 提字", scope: .afterSelection),
-        CaptureShortcutDescriptor(action: .extractTable, key: "e", title: "提取表格", scope: .afterSelection),
-        CaptureShortcutDescriptor(action: .translate, key: "l", title: "识图翻译", scope: .afterSelection),
-        CaptureShortcutDescriptor(action: .aiVision, key: "a", title: "AI 识图", scope: .afterSelection),
-        CaptureShortcutDescriptor(action: .googleDrive, key: "g", title: "存 Google Drive", scope: .afterSelection),
-        CaptureShortcutDescriptor(action: .saveLocal, key: "s", title: "保存到本地", scope: .afterSelection),
+        CaptureShortcutDescriptor(action: .pin, key: "p", title: L10n.tr("Pin"), scope: .afterSelection),
+        CaptureShortcutDescriptor(action: .beautify, key: "u", title: L10n.tr("Beautify"), scope: .afterSelection),
+        CaptureShortcutDescriptor(action: .scrollCapture, key: "w", title: L10n.tr("Scroll"), scope: .afterSelection),
+        CaptureShortcutDescriptor(action: .recordGif, key: "i", title: L10n.tr("Record GIF"), scope: .afterSelection),
+        CaptureShortcutDescriptor(action: .recordVideo, key: "y", title: L10n.tr("Auto-Zoom Recording"), scope: .afterSelection),
+        CaptureShortcutDescriptor(action: .ocr, key: "o", title: L10n.tr("OCR Text"), scope: .afterSelection),
+        CaptureShortcutDescriptor(action: .extractTable, key: "e", title: L10n.tr("Extract Table"), scope: .afterSelection),
+        CaptureShortcutDescriptor(action: .translate, key: "l", title: L10n.tr("Translate Image"), scope: .afterSelection),
+        CaptureShortcutDescriptor(action: .aiVision, key: "a", title: L10n.tr("AI Vision"), scope: .afterSelection),
+        CaptureShortcutDescriptor(action: .googleDrive, key: "g", title: L10n.tr("Save to Drive"), scope: .afterSelection),
+        CaptureShortcutDescriptor(action: .saveLocal, key: "s", title: L10n.tr("Save Locally"), scope: .afterSelection),
 
         // 标注工具（选区后）
-        CaptureShortcutDescriptor(action: .toolSelect, key: "d", title: "点选/移动", scope: .afterSelection),
-        CaptureShortcutDescriptor(action: .toolRectangle, key: "r", title: "矩形框", scope: .afterSelection),
-        CaptureShortcutDescriptor(action: .toolEllipse, key: "c", title: "圆形/椭圆框", scope: .afterSelection),
-        CaptureShortcutDescriptor(action: .toolArrow, key: "v", title: "箭头标注", scope: .afterSelection),
-        CaptureShortcutDescriptor(action: .toolBrush, key: "b", title: "自由画笔", scope: .afterSelection),
-        CaptureShortcutDescriptor(action: .toolHighlighter, key: "h", title: "荧光笔", scope: .afterSelection),
-        CaptureShortcutDescriptor(action: .toolStepNumber, key: "n", title: "序号标号", scope: .afterSelection),
-        CaptureShortcutDescriptor(action: .toolText, key: "t", title: "文字标注", scope: .afterSelection),
-        CaptureShortcutDescriptor(action: .toolSticker, key: "k", title: "表情/贴纸", scope: .afterSelection),
-        CaptureShortcutDescriptor(action: .toolMosaic, key: "m", title: "像素马赛克", scope: .afterSelection),
-        CaptureShortcutDescriptor(action: .toolBlur, key: "f", title: "高斯模糊", scope: .afterSelection)
-    ]
+        CaptureShortcutDescriptor(action: .toolSelect, key: "d", title: L10n.tr("Select / Move"), scope: .afterSelection),
+        CaptureShortcutDescriptor(action: .toolRectangle, key: "r", title: L10n.tr("Rectangle"), scope: .afterSelection),
+        CaptureShortcutDescriptor(action: .toolEllipse, key: "c", title: L10n.tr("Ellipse"), scope: .afterSelection),
+        CaptureShortcutDescriptor(action: .toolArrow, key: "v", title: L10n.tr("Arrow"), scope: .afterSelection),
+        CaptureShortcutDescriptor(action: .toolBrush, key: "b", title: L10n.tr("Brush"), scope: .afterSelection),
+        CaptureShortcutDescriptor(action: .toolHighlighter, key: "h", title: L10n.tr("Highlighter"), scope: .afterSelection),
+        CaptureShortcutDescriptor(action: .toolStepNumber, key: "n", title: L10n.tr("Step Numbers"), scope: .afterSelection),
+        CaptureShortcutDescriptor(action: .toolText, key: "t", title: L10n.tr("Text"), scope: .afterSelection),
+        CaptureShortcutDescriptor(action: .toolSticker, key: "k", title: L10n.tr("Stickers"), scope: .afterSelection),
+        CaptureShortcutDescriptor(action: .toolMosaic, key: "m", title: L10n.tr("Pixel Mosaic"), scope: .afterSelection),
+        CaptureShortcutDescriptor(action: .toolBlur, key: "f", title: L10n.tr("Gaussian Blur"), scope: .afterSelection)
+        ]
+    }
 
     /// 全局录屏默认快捷键：⌥⇧R
     public static let defaultScreenRecordKeyCode: UInt32 = UInt32(kVK_ANSI_R)

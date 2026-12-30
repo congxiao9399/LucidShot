@@ -1,5 +1,6 @@
 import Foundation
 import AppKit
+import LucidShotCore
 
 struct PinActionCallbacks {
     let onBeautify: (NSImage) -> Void
@@ -42,7 +43,7 @@ final class PinWindowManager: ObservableObject {
             p.setClickThrough(false)
         }
         updateClickThroughHotKeyState()
-        HUDToast.show(title: "已恢复所有贴图交互", icon: "hand.point.up.left.fill", accentColor: StudioTheme.nsAccent, duration: 2.0)
+        HUDToast.show(title: L10n.tr("Restored Interaction for All Pins"), icon: "hand.point.up.left.fill", accentColor: StudioTheme.nsAccent, duration: 2.0)
     }
 
     func pin(image: NSImage, at screenRect: CGRect? = nil) {
@@ -382,7 +383,7 @@ final class PinPanel: NSPanel {
             let step: CGFloat = event.hasPreciseScrollingDeltas ? delta * 0.004 : delta * 0.04
             currentOpacity = min(1.0, max(0.2, currentOpacity + step))
             alphaValue = currentOpacity
-            pinContentView.showBadge("透明度 \(Int(round(currentOpacity * 100)))%")
+            pinContentView.showBadge(L10n.tr("Opacity {percent}%", ["percent": "\(Int(round(currentOpacity * 100)))"]))
         } else {
             let factor: CGFloat = event.hasPreciseScrollingDeltas ? (1.0 + delta * 0.005) : (1.0 + delta * 0.06)
             let newScale = min(4.0, max(0.2, currentScale * factor))
@@ -440,8 +441,8 @@ final class PinPanel: NSPanel {
             }
             pinContentView.applyClickThroughAppearance(true)
             HUDToast.show(
-                title: "已开启贴图鼠标穿透",
-                subtitle: "鼠标可直接操作底层窗口 · 按 ⌥⇧X 或从菜单栏恢复交互",
+                title: L10n.tr("Click-Through Mode Enabled"),
+                subtitle: L10n.tr("Clicks pass through to windows below · Press ⌥⇧X or use the menu bar to restore"),
                 icon: "cursorarrow.rays",
                 accentColor: StudioTheme.nsAccent,
                 duration: 3.6
@@ -457,7 +458,7 @@ final class PinPanel: NSPanel {
     func updateImage(_ newImage: NSImage) {
         pinImage = newImage
         pinContentView.updateImage(newImage)
-        pinContentView.showBadge("已更新标注")
+        pinContentView.showBadge(L10n.tr("Annotations Applied"))
     }
 
     private func handleAction(_ action: PinQuickAction) {
@@ -490,7 +491,7 @@ final class PinPanel: NSPanel {
             callbacks?.onGoogleDrive(pinImage)
         case .copy:
             ScreenCaptureService.copyToPasteboard(pinImage)
-            pinContentView.showBadge("已复制")
+            pinContentView.showBadge(L10n.tr("Copied"))
         case .saveLocal:
             callbacks?.onSaveLocal(pinImage)
         case .reset:
@@ -633,7 +634,7 @@ private final class PinContentView: NSView {
             layer?.cornerRadius = diameter / 2
             layer?.borderWidth = 2.2
             layer?.borderColor = StudioTheme.nsAccent.cgColor
-            toolTip = "单击展开贴图 · 拖动移位 · 右键更多操作"
+            toolTip = L10n.tr("Click to expand · Drag to move · Right-click for more")
         } else {
             hoverBar.isHidden = false
             quickCollapseBtn.isHidden = false
@@ -647,9 +648,9 @@ private final class PinContentView: NSView {
 
     private func setupQuickCollapseCornerButton() {
         quickCollapseBtn.isBordered = false
-        quickCollapseBtn.image = NSImage(systemSymbolName: "minus.circle.fill", accessibilityDescription: "缩成小点")
+        quickCollapseBtn.image = NSImage(systemSymbolName: "minus.circle.fill", accessibilityDescription: L10n.tr("Collapse to Dot"))
         quickCollapseBtn.contentTintColor = StudioTheme.nsInkPrimary
-        quickCollapseBtn.toolTip = "一键缩成小点 (M)"
+        quickCollapseBtn.toolTip = L10n.tr("Collapse to Dot (M)")
         quickCollapseBtn.target = self
         quickCollapseBtn.action = #selector(actCollapseToggle)
         quickCollapseBtn.wantsLayer = true
@@ -675,7 +676,7 @@ private final class PinContentView: NSView {
         resizeGripView.translatesAutoresizingMaskIntoConstraints = false
 
         let gripIcon = NSImageView()
-        gripIcon.image = NSImage(systemSymbolName: "arrow.up.left.and.arrow.down.right", accessibilityDescription: "拖拽调整大小")
+        gripIcon.image = NSImage(systemSymbolName: "arrow.up.left.and.arrow.down.right", accessibilityDescription: L10n.tr("Drag to resize"))
         gripIcon.contentTintColor = StudioTheme.nsInkPrimary
         gripIcon.translatesAutoresizingMaskIntoConstraints = false
         resizeGripView.addSubview(gripIcon)
@@ -723,15 +724,15 @@ private final class PinContentView: NSView {
             stack.bottomAnchor.constraint(equalTo: hoverBar.bottomAnchor)
         ])
 
-        stack.addArrangedSubview(miniBtn("arrow.down.right.and.arrow.up.left", tip: "缩成悬浮小点 (M)", sel: #selector(actCollapseToggle)))
-        stack.addArrangedSubview(miniBtn("cursorarrow.rays", tip: "鼠标穿透模式 (X)", sel: #selector(actClickThrough)))
-        stack.addArrangedSubview(miniBtn("pencil.tip.crop.circle", tip: "二次标注（文字/序号/打码）", sel: #selector(actAnnotate)))
-        stack.addArrangedSubview(miniBtn("doc.text.viewfinder", tip: "OCR 提取文字", sel: #selector(actOCR)))
-        stack.addArrangedSubview(miniBtn("character.bubble", tip: "识图翻译", sel: #selector(actTranslate)))
-        stack.addArrangedSubview(miniBtn("sparkles", tip: "AI 识图问答", sel: #selector(actAI)))
-        stack.addArrangedSubview(miniBtn("externaldrive.badge.icloud", tip: "存 Google Drive", sel: #selector(actDrive)))
-        stack.addArrangedSubview(miniBtn("doc.on.doc", tip: "复制图片 (⌘C)", sel: #selector(actCopy)))
-        stack.addArrangedSubview(miniBtn("xmark", tip: "关闭贴图 (Esc)", sel: #selector(actClose)))
+        stack.addArrangedSubview(miniBtn("arrow.down.right.and.arrow.up.left", tip: L10n.tr("Collapse to Dot (M)"), sel: #selector(actCollapseToggle)))
+        stack.addArrangedSubview(miniBtn("cursorarrow.rays", tip: L10n.tr("Click-Through Mode (X)"), sel: #selector(actClickThrough)))
+        stack.addArrangedSubview(miniBtn("pencil.tip.crop.circle", tip: L10n.tr("Annotate (Text / Steps / Redact)"), sel: #selector(actAnnotate)))
+        stack.addArrangedSubview(miniBtn("doc.text.viewfinder", tip: L10n.tr("Extract Text (OCR)"), sel: #selector(actOCR)))
+        stack.addArrangedSubview(miniBtn("character.bubble", tip: L10n.tr("Translate Image"), sel: #selector(actTranslate)))
+        stack.addArrangedSubview(miniBtn("sparkles", tip: L10n.tr("AI Vision Q&A"), sel: #selector(actAI)))
+        stack.addArrangedSubview(miniBtn("externaldrive.badge.icloud", tip: L10n.tr("Save to Drive"), sel: #selector(actDrive)))
+        stack.addArrangedSubview(miniBtn("doc.on.doc", tip: L10n.tr("Copy Image (⌘C)"), sel: #selector(actCopy)))
+        stack.addArrangedSubview(miniBtn("xmark", tip: L10n.tr("Close Pin (Esc)"), sel: #selector(actClose)))
 
         addSubview(hoverBar)
         NSLayoutConstraint.activate([
@@ -987,29 +988,29 @@ private final class PinContentView: NSView {
     override func menu(for event: NSEvent) -> NSMenu? {
         let menu = NSMenu()
         if isCollapsed {
-            menu.addItem(withTitle: "展开贴图", action: #selector(actCollapseToggle), keyEquivalent: "")
+            menu.addItem(withTitle: L10n.tr("Expand Pin"), action: #selector(actCollapseToggle), keyEquivalent: "")
             menu.addItem(.separator())
-            menu.addItem(withTitle: "复制原图", action: #selector(actCopy), keyEquivalent: "")
-            menu.addItem(withTitle: "存入 Google Drive", action: #selector(actDrive), keyEquivalent: "")
+            menu.addItem(withTitle: L10n.tr("Copy Original"), action: #selector(actCopy), keyEquivalent: "")
+            menu.addItem(withTitle: L10n.tr("Save to Google Drive"), action: #selector(actDrive), keyEquivalent: "")
             menu.addItem(.separator())
-            menu.addItem(withTitle: "关闭贴图", action: #selector(actClose), keyEquivalent: "")
+            menu.addItem(withTitle: L10n.tr("Close Pin"), action: #selector(actClose), keyEquivalent: "")
         } else {
-            menu.addItem(withTitle: "一键缩成小点 (M)", action: #selector(actCollapseToggle), keyEquivalent: "")
-            menu.addItem(withTitle: "开启鼠标穿透模式 (X)", action: #selector(actClickThrough), keyEquivalent: "")
-            menu.addItem(withTitle: "二次标注（荧光笔 / 序号 / 文字 / 模糊）", action: #selector(actAnnotate), keyEquivalent: "")
-            menu.addItem(withTitle: "一键美化出图（圆角 / 阴影 / 衬底）", action: #selector(actBeautify), keyEquivalent: "")
+            menu.addItem(withTitle: L10n.tr("Collapse to Dot (M)"), action: #selector(actCollapseToggle), keyEquivalent: "")
+            menu.addItem(withTitle: L10n.tr("Enable Click-Through Mode (X)"), action: #selector(actClickThrough), keyEquivalent: "")
+            menu.addItem(withTitle: L10n.tr("Annotate (Highlighter / Steps / Text / Blur)"), action: #selector(actAnnotate), keyEquivalent: "")
+            menu.addItem(withTitle: L10n.tr("Beautify (Corners / Shadow / Backdrop)"), action: #selector(actBeautify), keyEquivalent: "")
             menu.addItem(.separator())
-            menu.addItem(withTitle: "OCR 提取文字 / 扫码", action: #selector(actOCR), keyEquivalent: "")
-            menu.addItem(withTitle: "提取表格（Excel / CSV）", action: #selector(actTable), keyEquivalent: "")
-            menu.addItem(withTitle: "识图翻译", action: #selector(actTranslate), keyEquivalent: "")
-            menu.addItem(withTitle: "AI 识别提问", action: #selector(actAI), keyEquivalent: "")
+            menu.addItem(withTitle: L10n.tr("OCR Text & QR Scan"), action: #selector(actOCR), keyEquivalent: "")
+            menu.addItem(withTitle: L10n.tr("Extract Table (Excel / CSV)"), action: #selector(actTable), keyEquivalent: "")
+            menu.addItem(withTitle: L10n.tr("Translate Image"), action: #selector(actTranslate), keyEquivalent: "")
+            menu.addItem(withTitle: L10n.tr("Ask AI"), action: #selector(actAI), keyEquivalent: "")
             menu.addItem(.separator())
-            menu.addItem(withTitle: "保存到 Google Drive", action: #selector(actDrive), keyEquivalent: "")
-            menu.addItem(withTitle: "复制图片", action: #selector(actCopy), keyEquivalent: "")
-            menu.addItem(withTitle: "保存本地…", action: #selector(actSave), keyEquivalent: "")
+            menu.addItem(withTitle: L10n.tr("Save to Google Drive"), action: #selector(actDrive), keyEquivalent: "")
+            menu.addItem(withTitle: L10n.tr("Copy Image"), action: #selector(actCopy), keyEquivalent: "")
+            menu.addItem(withTitle: L10n.tr("Save Locally…"), action: #selector(actSave), keyEquivalent: "")
             menu.addItem(.separator())
-            menu.addItem(withTitle: "还原 100% 与不透明", action: #selector(actReset), keyEquivalent: "")
-            menu.addItem(withTitle: "关闭贴图", action: #selector(actClose), keyEquivalent: "")
+            menu.addItem(withTitle: L10n.tr("Reset 100% & Opaque"), action: #selector(actReset), keyEquivalent: "")
+            menu.addItem(withTitle: L10n.tr("Close Pin"), action: #selector(actClose), keyEquivalent: "")
         }
         for item in menu.items {
             item.target = self

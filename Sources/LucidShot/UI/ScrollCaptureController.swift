@@ -2,6 +2,7 @@ import Foundation
 import AppKit
 import SwiftUI
 import CoreGraphics
+import LucidShotCore
 
 enum ScrollCaptureOutputAction {
     case copy(NSImage)
@@ -134,7 +135,7 @@ final class ScrollCaptureController {
         panel.hasShadow = true
         panel.isMovableByWindowBackground = true
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
-        panel.contentViewController = NSHostingController(rootView: hudView)
+        panel.contentViewController = NSHostingController(rootView: LocalizedRootContainer { hudView })
         panel.orderFrontRegardless()
         self.hudWindow = panel
     }
@@ -182,20 +183,20 @@ final class ScrollCaptureController {
                     if let p = safePreview {
                         vm.previewImage = p
                     }
-                    vm.statusText = vm.isAutoScrolling ? "正在自动滚屏拼接…" : "已检测到滚动并自动拼接"
+                    vm.statusText = vm.isAutoScrolling ? L10n.tr("Auto-scrolling & stitching…") : L10n.tr("Scroll detected — stitching automatically")
 
                 case .unchanged:
                     if vm.isAutoScrolling {
                         self.consecutiveUnchangedInAuto += 1
                         if self.consecutiveUnchangedInAuto >= 3 {
                             vm.isAutoScrolling = false
-                            vm.statusText = "已到达页面底部，可直接保存或导出"
+                            vm.statusText = L10n.tr("Reached bottom of page — ready to save or export")
                         }
                     }
 
                 case .maxHeightReached:
                     vm.isAutoScrolling = false
-                    vm.statusText = "已达到长图安全最大高度"
+                    vm.statusText = L10n.tr("Reached maximum safe scrolling capture height")
                 }
             }
         }
@@ -302,7 +303,7 @@ private final class ScrollCaptureHUDViewModel: ObservableObject {
         self.pixelHeight = pixelHeight
         self.frameCount = frameCount
         self.canAutoScroll = canAutoScroll
-        self.statusText = "滚动鼠标滚轮或点击下方自动滚屏"
+        self.statusText = L10n.tr("Scroll manually or click Auto Scroll below")
     }
 }
 
@@ -321,12 +322,12 @@ private struct ScrollCaptureHUDView: View {
                     Circle()
                         .fill(model.isAutoScrolling ? StudioTheme.success : StudioTheme.accent)
                         .frame(width: 7, height: 7)
-                    Text("滚动长截图")
+                    Text(L10n.tr("Scrolling Capture"))
                         .font(StudioTheme.fontBodyMedium)
                         .foregroundStyle(StudioTheme.inkPrimary)
                 }
                 Spacer()
-                Text("\(model.frameCount) 帧 · \(model.pixelHeight)px")
+                Text(L10n.tr("{frames} frames · {height}px", ["frames": "\(model.frameCount)", "height": "\(model.pixelHeight)"]))
                     .font(StudioTheme.fontMonoCaption)
                     .foregroundStyle(StudioTheme.inkSecondary)
             }
@@ -355,11 +356,11 @@ private struct ScrollCaptureHUDView: View {
             // 自动滚屏开关
             Button {
                 model.isAutoScrolling.toggle()
-                model.statusText = model.isAutoScrolling ? "正在自动滚屏拼接…" : "已暂停（仍可手动滚轮继续拼接）"
+                model.statusText = model.isAutoScrolling ? L10n.tr("Auto-scrolling & stitching…") : L10n.tr("Paused (you can still scroll manually to stitch)")
             } label: {
                 HStack {
                     Image(systemName: model.isAutoScrolling ? "pause.fill" : "arrow.down.circle.fill")
-                    Text(model.isAutoScrolling ? "暂停自动滚屏" : "开始自动滚屏")
+                    Text(model.isAutoScrolling ? L10n.tr("Pause Scroll") : L10n.tr("Auto Scroll"))
                 }
                 .frame(maxWidth: .infinity)
             }
@@ -367,18 +368,18 @@ private struct ScrollCaptureHUDView: View {
 
             // 完成后操作
             HStack(spacing: 6) {
-                Button("贴图") { onFinishPin() }
+                Button(L10n.tr("Pin")) { onFinishPin() }
                     .buttonStyle(StudioSecondaryButtonStyle(compact: true))
                 Button("Drive") { onFinishDrive() }
                     .buttonStyle(StudioSecondaryButtonStyle(compact: true))
-                Button("问 AI") { onFinishAI() }
+                Button(L10n.tr("Ask AI")) { onFinishAI() }
                     .buttonStyle(StudioSecondaryButtonStyle(compact: true))
             }
 
             HStack(spacing: 8) {
-                Button("取消") { onCancel() }
+                Button(L10n.tr("Cancel")) { onCancel() }
                     .buttonStyle(StudioSecondaryButtonStyle(compact: true))
-                Button("完成并复制") { onFinishCopy() }
+                Button(L10n.tr("Finish & Copy")) { onFinishCopy() }
                     .buttonStyle(StudioPrimaryButtonStyle(compact: true))
                     .frame(maxWidth: .infinity)
             }

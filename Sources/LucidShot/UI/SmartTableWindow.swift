@@ -2,6 +2,7 @@ import Foundation
 import AppKit
 import SwiftUI
 import UniformTypeIdentifiers
+import LucidShotCore
 
 @MainActor
 final class SmartTableWindowController {
@@ -15,10 +16,10 @@ final class SmartTableWindowController {
             backing: .buffered,
             defer: false
         )
-        window.title = "LucidShot · 智能表格提取"
+        window.title = L10n.tr("LucidShot · Smart Table Extraction")
         StudioWindowChrome.apply(to: window, floating: true)
         window.center()
-        window.contentViewController = NSHostingController(rootView: view)
+        window.contentViewController = NSHostingController(rootView: LocalizedRootContainer { view })
 
         WindowLifecycleRegistry.shared.register(window)
 
@@ -61,7 +62,7 @@ private final class SmartTableViewModel: ObservableObject {
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(tsv, forType: .string)
         copiedMode = "tsv"
-        HUDToast.show(title: "已复制表格（TSV）", subtitle: "可直接粘贴至 Excel / Numbers / 飞书表格", icon: "tablecells.fill", accentColor: StudioTheme.nsAccent)
+        HUDToast.show(title: L10n.tr("Table Copied (TSV)"), subtitle: L10n.tr("Paste directly into Excel, Numbers, or Google Sheets"), icon: "tablecells.fill", accentColor: StudioTheme.nsAccent)
     }
 
     func copyMarkdown() {
@@ -69,13 +70,13 @@ private final class SmartTableViewModel: ObservableObject {
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(md, forType: .string)
         copiedMode = "md"
-        HUDToast.show(title: "已复制 Markdown 表格", icon: "doc.on.doc.fill", accentColor: StudioTheme.nsAccent)
+        HUDToast.show(title: L10n.tr("Markdown Table Copied"), icon: "doc.on.doc.fill", accentColor: StudioTheme.nsAccent)
     }
 
     func exportCSV() {
         guard let csv = result?.csv, !csv.isEmpty else { return }
         let panel = NSSavePanel()
-        panel.title = "导出 CSV 表格（UTF-8 BOM，Excel 打开不乱码）"
+        panel.title = L10n.tr("Export CSV Table (UTF-8 BOM for Excel)")
         let fmt = DateFormatter()
         fmt.dateFormat = "yyyyMMdd_HHmmss"
         panel.nameFieldStringValue = "LucidShot_Table_\(fmt.string(from: Date())).csv"
@@ -90,15 +91,15 @@ private final class SmartTableViewModel: ObservableObject {
         do {
             try data.write(to: url, options: .atomic)
             HUDToast.show(
-                title: "已导出 CSV 表格",
+                title: L10n.tr("CSV Table Exported"),
                 subtitle: url.lastPathComponent,
                 icon: "checkmark.circle.fill",
                 accentColor: .systemGreen,
-                actionTitle: "在访达显示",
+                actionTitle: L10n.tr("Show in Finder"),
                 onAction: { NSWorkspace.shared.activateFileViewerSelecting([url]) }
             )
         } catch {
-            HUDToast.show(title: "导出失败", subtitle: error.localizedDescription, icon: "exclamationmark.triangle.fill", accentColor: .systemOrange)
+            HUDToast.show(title: L10n.tr("Export Failed"), subtitle: error.localizedDescription, icon: "exclamationmark.triangle.fill", accentColor: .systemOrange)
         }
     }
 }
@@ -109,13 +110,13 @@ private struct SmartTableView: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 12) {
-                Text("智能表格提取")
+                Text(L10n.tr("Smart Table Extraction"))
                     .font(StudioTheme.fontHeading)
                     .foregroundStyle(StudioTheme.inkPrimary)
 
-                Picker("引擎", selection: $model.useAI) {
-                    Text("DeepSeek AI 视觉提取").tag(true)
-                    Text("离线坐标重建").tag(false)
+                Picker(L10n.tr("Engine"), selection: $model.useAI) {
+                    Text(L10n.tr("AI Vision Extraction")).tag(true)
+                    Text(L10n.tr("Offline Parser")).tag(false)
                 }
                 .labelsHidden()
                 .pickerStyle(.segmented)
@@ -127,7 +128,7 @@ private struct SmartTableView: View {
                 Spacer()
 
                 if let res = model.result {
-                    Text("\(res.rows.count) 行 × \(res.columnCount) 列")
+                    Text(L10n.tr("{rows} rows × {cols} cols", ["rows": "\(res.rows.count)", "cols": "\(res.columnCount)"]))
                         .font(StudioTheme.fontMonoCaption)
                         .foregroundStyle(StudioTheme.inkSecondary)
                 }
@@ -152,7 +153,7 @@ private struct SmartTableView: View {
                 if model.isLoading {
                     VStack(spacing: 10) {
                         ProgressView()
-                        Text(model.useAI ? "正在调用 DeepSeek 识别表格行列结构…" : "正在离线分析 OCR 坐标重建表格…")
+                        Text(model.useAI ? L10n.tr("Extracting table structure with AI Vision…") : L10n.tr("Reconstructing table from offline OCR coordinates…"))
                             .font(StudioTheme.fontCaption)
                             .foregroundStyle(StudioTheme.inkSecondary)
                     }
@@ -165,10 +166,10 @@ private struct SmartTableView: View {
                             .font(StudioTheme.fontBody)
                             .foregroundStyle(StudioTheme.inkSecondary)
                         HStack(spacing: 10) {
-                            Button("重试") { model.extract() }
+                            Button(L10n.tr("Retry")) { model.extract() }
                                 .buttonStyle(StudioPrimaryButtonStyle(compact: true))
                             if model.useAI {
-                                Button("改用离线坐标重建") { model.useAI = false }
+                                Button(L10n.tr("Use Offline Table Parser")) { model.useAI = false }
                                     .buttonStyle(StudioSecondaryButtonStyle(compact: true))
                             }
                         }
@@ -211,13 +212,13 @@ private struct SmartTableView: View {
                         .foregroundStyle(StudioTheme.inkMuted)
                 }
                 Spacer()
-                Button("导出 .csv") { model.exportCSV() }
+                Button(L10n.tr("Export .csv")) { model.exportCSV() }
                     .buttonStyle(StudioSecondaryButtonStyle(compact: true))
                     .disabled(model.result == nil)
-                Button("复制 Markdown") { model.copyMarkdown() }
+                Button(L10n.tr("Copy Markdown")) { model.copyMarkdown() }
                     .buttonStyle(StudioSecondaryButtonStyle(compact: true))
                     .disabled(model.result == nil)
-                Button("复制粘贴至 Excel") { model.copyTSV() }
+                Button(L10n.tr("Copy for Excel (TSV)")) { model.copyTSV() }
                     .buttonStyle(StudioPrimaryButtonStyle(compact: false))
                     .disabled(model.result == nil)
             }

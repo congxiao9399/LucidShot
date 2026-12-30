@@ -33,6 +33,14 @@ echo "==> 2. Assembling ${APP_NAME}.app bundle..."
 cp "$BIN_PATH" "$MACOS_DIR/${APP_NAME}"
 chmod +x "$MACOS_DIR/${APP_NAME}"
 cp "$ROOT_DIR/Resources/Info.plist" "$CONTENTS_DIR/Info.plist"
+if [ -d "$ROOT_DIR/Sources/LucidShotCore/Resources/Locales" ]; then
+    cp -R "$ROOT_DIR/Sources/LucidShotCore/Resources/Locales" "$RES_DIR/Locales"
+fi
+for bundle in "$ROOT_DIR"/.build/release/*.bundle; do
+    if [ -d "$bundle" ]; then
+        cp -R "$bundle" "$RES_DIR/"
+    fi
+done
 
 echo "==> 3. Generating AppIcon.icns..."
 ICONSET_DIR="$ROOT_DIR/build/AppIcon.iconset"

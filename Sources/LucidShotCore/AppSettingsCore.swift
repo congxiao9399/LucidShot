@@ -10,9 +10,9 @@ public enum AIProviderKind: String, CaseIterable, Identifiable, Codable, Sendabl
     public var displayName: String {
         switch self {
         case .openAICompatible:
-            return "DeepSeek / OpenAI 兼容接口"
+            return L10n.tr("DeepSeek / OpenAI-Compatible API")
         case .gemini:
-            return "Google Gemini 原生接口"
+            return L10n.tr("Google Gemini Native API")
         }
     }
 }
@@ -36,27 +36,31 @@ public struct AIProfilePreset: Identifiable, Sendable {
 }
 
 public enum TranslationTargetLanguage: String, CaseIterable, Identifiable, Codable, Sendable {
-    case zhCN = "zh-CN"
     case en = "en"
+    case zhCN = "zh-CN"
+    case zhTW = "zh-TW"
     case ja = "ja"
     case ko = "ko"
-    case zhTW = "zh-TW"
-    case fr = "fr"
-    case de = "de"
     case es = "es"
+    case fr = "fr"
+    case it = "it"
+    case de = "de"
+    case ar = "ar"
 
     public var id: String { rawValue }
 
     public var displayName: String {
         switch self {
+        case .en:   return "English"
         case .zhCN: return "简体中文"
-        case .en: return "English"
-        case .ja: return "日本語"
-        case .ko: return "한국어"
         case .zhTW: return "繁體中文"
-        case .fr: return "Français"
-        case .de: return "Deutsch"
-        case .es: return "Español"
+        case .ja:   return "日本語"
+        case .ko:   return "한국어"
+        case .es:   return "Español"
+        case .fr:   return "Français"
+        case .it:   return "Italiano"
+        case .de:   return "Deutsch"
+        case .ar:   return "العربية"
         }
     }
 }
@@ -69,8 +73,8 @@ public enum TranslationEngineMode: String, CaseIterable, Identifiable, Codable, 
 
     public var displayName: String {
         switch self {
-        case .freeFast: return "免 Key 极速原位翻译"
-        case .aiVision: return "DeepSeek / AI 大模型直译"
+        case .freeFast: return L10n.tr("Fast In-Place Translation (No Key)")
+        case .aiVision: return L10n.tr("AI Vision Direct Translation")
         }
     }
 }
@@ -84,72 +88,82 @@ public enum AppAppearanceMode: String, CaseIterable, Identifiable, Codable, Send
 
     public var displayName: String {
         switch self {
-        case .light:  return "浅色磨砂"
-        case .dark:   return "深空曜石"
-        case .system: return "跟随系统"
+        case .light:  return L10n.tr("Light Frost")
+        case .dark:   return L10n.tr("Obsidian Dark")
+        case .system: return L10n.tr("Follow System")
         }
     }
 }
 
-/// 纯核心配置持久化引擎（保留全部既有 UserDefaults 键与 credentials.json 0600 契约 + 新增 rec_ 录屏键）
+/// Core settings persistence engine (UserDefaults + 0600 credentials.json + recording & language settings).
 public final class AppSettingsStore {
     public static let shared = AppSettingsStore()
 
-    public static let presets: [AIProfilePreset] = [
-        AIProfilePreset(
-            id: "deepseek-flash",
-            name: "DeepSeek Flash",
-            subtitle: "最新 V4.1 原生多模态识图（推荐）",
-            provider: .openAICompatible,
-            baseURL: "https://api.deepseek.com",
-            model: "deepseek-flash"
-        ),
-        AIProfilePreset(
-            id: "deepseek-v4-pro",
-            name: "DeepSeek V4 Pro",
-            subtitle: "官方旗舰深度推理模型",
-            provider: .openAICompatible,
-            baseURL: "https://api.deepseek.com",
-            model: "deepseek-v4-pro"
-        ),
-        AIProfilePreset(
-            id: "gemini-flash",
-            name: "Gemini 2.5 Flash",
-            subtitle: "Google 原生高速多模态",
-            provider: .gemini,
-            baseURL: "https://generativelanguage.googleapis.com",
-            model: "gemini-2.5-flash"
-        ),
-        AIProfilePreset(
-            id: "openai-gpt4o",
-            name: "OpenAI GPT-4o",
-            subtitle: "官方或兼容中转接口",
-            provider: .openAICompatible,
-            baseURL: "https://api.openai.com/v1",
-            model: "gpt-4o"
-        ),
-        AIProfilePreset(
-            id: "openrouter",
-            name: "OpenRouter",
-            subtitle: "单 Key 聚合多模型",
-            provider: .openAICompatible,
-            baseURL: "https://openrouter.ai/api/v1",
-            model: "deepseek/deepseek-flash"
-        ),
-        AIProfilePreset(
-            id: "ollama-local",
-            name: "本地 Ollama",
-            subtitle: "完全离线运行，免 Key",
-            provider: .openAICompatible,
-            baseURL: "http://127.0.0.1:11434/v1",
-            model: "qwen2.5vl:7b"
-        )
-    ]
+    public static var presets: [AIProfilePreset] {
+        [
+            AIProfilePreset(
+                id: "deepseek-flash",
+                name: "DeepSeek Flash",
+                subtitle: L10n.tr("Latest V4.1 native multimodal vision (Recommended)"),
+                provider: .openAICompatible,
+                baseURL: "https://api.deepseek.com",
+                model: "deepseek-flash"
+            ),
+            AIProfilePreset(
+                id: "deepseek-v4-pro",
+                name: "DeepSeek V4 Pro",
+                subtitle: L10n.tr("Flagship deep reasoning model"),
+                provider: .openAICompatible,
+                baseURL: "https://api.deepseek.com",
+                model: "deepseek-v4-pro"
+            ),
+            AIProfilePreset(
+                id: "gemini-flash",
+                name: "Gemini 2.5 Flash",
+                subtitle: L10n.tr("Google native high-speed multimodal"),
+                provider: .gemini,
+                baseURL: "https://generativelanguage.googleapis.com",
+                model: "gemini-2.5-flash"
+            ),
+            AIProfilePreset(
+                id: "openai-gpt4o",
+                name: "OpenAI GPT-4o",
+                subtitle: L10n.tr("Official or OpenAI-compatible relay"),
+                provider: .openAICompatible,
+                baseURL: "https://api.openai.com/v1",
+                model: "gpt-4o"
+            ),
+            AIProfilePreset(
+                id: "openrouter",
+                name: "OpenRouter",
+                subtitle: L10n.tr("Multi-model gateway with a single API key"),
+                provider: .openAICompatible,
+                baseURL: "https://openrouter.ai/api/v1",
+                model: "deepseek/deepseek-flash"
+            ),
+            AIProfilePreset(
+                id: "ollama-local",
+                name: L10n.tr("Local Ollama"),
+                subtitle: L10n.tr("100% offline local inference, no API key required"),
+                provider: .openAICompatible,
+                baseURL: "http://127.0.0.1:11434/v1",
+                model: "qwen2.5vl:7b"
+            )
+        ]
+    }
 
     public let defaults: UserDefaults
     public let credentialsURL: URL
 
-    // AI 配置（旧键全量兼容）
+    // Interface language (defaults to English)
+    public var appLanguage: AppLanguage {
+        didSet {
+            defaults.set(appLanguage.rawValue, forKey: "appLanguage")
+            L10n.setLanguage(appLanguage)
+        }
+    }
+
+    // AI settings
     public var aiProvider: AIProviderKind {
         didSet { defaults.set(aiProvider.rawValue, forKey: "aiProvider") }
     }
@@ -163,7 +177,7 @@ public final class AppSettingsStore {
         didSet { saveSecretAPIKey(aiAPIKey) }
     }
 
-    // 翻译配置
+    // Translation settings
     public var translationTarget: TranslationTargetLanguage {
         didSet { defaults.set(translationTarget.rawValue, forKey: "translationTarget") }
     }
@@ -171,7 +185,7 @@ public final class AppSettingsStore {
         didSet { defaults.set(translationEngine.rawValue, forKey: "translationEngine") }
     }
 
-    // Google Drive 配置
+    // Google Drive settings
     public var googleDriveCustomFolder: String {
         didSet { defaults.set(googleDriveCustomFolder, forKey: "googleDriveCustomFolder") }
     }
@@ -188,7 +202,7 @@ public final class AppSettingsStore {
         didSet { defaults.set(googleDriveSmartAINaming, forKey: "googleDriveSmartAINaming") }
     }
 
-    // 快捷键（默认 Option + A）
+    // Global capture hotkey (default Option + A)
     public var captureHotKeyCode: UInt32 {
         didSet { defaults.set(Int(captureHotKeyCode), forKey: "captureHotKeyCode") }
     }
@@ -196,7 +210,7 @@ public final class AppSettingsStore {
         didSet { defaults.set(Int(captureHotKeyModifiers), forKey: "captureHotKeyModifiers") }
     }
 
-    // 本地保存与体验
+    // Local save & experience
     public var localSaveFolder: String {
         didSet { defaults.set(localSaveFolder, forKey: "localSaveFolder") }
     }
@@ -213,7 +227,7 @@ public final class AppSettingsStore {
         didSet { defaults.set(appearanceMode.rawValue, forKey: "appearanceMode") }
     }
 
-    // 自动缩放录屏与可选 TTS 配音配置（rec_* 命名空间）
+    // Auto-zoom screen recording & optional TTS settings (rec_* namespace)
     public var recFPS: Int {
         didSet { defaults.set(recFPS, forKey: "rec_fps") }
     }
@@ -251,11 +265,11 @@ public final class AppSettingsStore {
         didSet { defaults.set(recDuckOriginalAudio, forKey: "rec_duckOriginalAudio") }
     }
 
-    // 上一次截图选区记忆
+    // Last capture selection memory
     public var lastCaptureDisplayID: CGDirectDisplayID?
     public var lastCaptureFlippedRect: CGRect?
 
-    public init(suiteName: String? = nil, credentialsURL: URL? = nil) {
+    public init(suiteName: String? = nil, credentialsURL: URL? = nil, syncGlobalLanguage: Bool = true) {
         if let suiteName {
             self.defaults = UserDefaults(suiteName: suiteName) ?? .standard
         } else {
@@ -268,6 +282,12 @@ public final class AppSettingsStore {
             let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
             let dir = appSupport.appendingPathComponent("LucidShot", isDirectory: true)
             self.credentialsURL = dir.appendingPathComponent("credentials.json")
+        }
+
+        let resolvedLang = defaults.string(forKey: "appLanguage").flatMap(AppLanguage.init(rawValue:)) ?? .en
+        self.appLanguage = resolvedLang
+        if syncGlobalLanguage {
+            L10n.setLanguage(resolvedLang)
         }
 
         let loadedKey = Self.loadSecretAPIKey(from: self.credentialsURL)
@@ -286,7 +306,7 @@ public final class AppSettingsStore {
         }
         self.aiAPIKey = loadedKey
 
-        self.translationTarget = defaults.string(forKey: "translationTarget").flatMap(TranslationTargetLanguage.init(rawValue:)) ?? .zhCN
+        self.translationTarget = defaults.string(forKey: "translationTarget").flatMap(TranslationTargetLanguage.init(rawValue:)) ?? .en
         self.translationEngine = defaults.string(forKey: "translationEngine").flatMap(TranslationEngineMode.init(rawValue:)) ?? .freeFast
 
         self.googleDriveCustomFolder = defaults.string(forKey: "googleDriveCustomFolder") ?? ""
@@ -312,7 +332,7 @@ public final class AppSettingsStore {
         self.playCaptureSound = defaults.object(forKey: "playCaptureSound") as? Bool ?? true
         self.appearanceMode = defaults.string(forKey: "appearanceMode").flatMap(AppAppearanceMode.init(rawValue:)) ?? .light
 
-        // 录屏默认配置
+        // Recording defaults
         let savedFPS = defaults.integer(forKey: "rec_fps")
         self.recFPS = (savedFPS == 30 || savedFPS == 60) ? savedFPS : 30
         self.recAutoZoomEnabled = defaults.object(forKey: "rec_autoZoomEnabled") as? Bool ?? true

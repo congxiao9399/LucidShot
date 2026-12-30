@@ -1,0 +1,101 @@
+name: Release macOS DMG
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to build and publish (e.g. v1.0.0)'
+        required: true
+        default: 'v1.0.0'
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: macos-15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Resolve release tag & version
+        id: meta
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TAG="${{ inputs.tag }}"
+          else
+            TAG="${GITHUB_REF_NAME}"
+          fi
+          VERSION="${TAG#v}"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "Building release tag=${TAG} version=${VERSION}"
+
+      - name: Install ffmpeg for video & audio tests
+        run: brew install ffmpeg
+
+      - name: Run full Swift test suite
+        run: swift test
+
+      - name: Sync Info.plist version and build LucidShot DMG
+        run: |
+          /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString ${{ steps.meta.outputs.version }}" Resources/Info.plist
+          bash scripts/build_app.sh --dmg
+          ls -lh dist/
+          test -f "dist/LucidShot-${{ steps.meta.outputs.version }}.dmg"
+
+      - name: Generate SHA-256 checksums
+        run: |
+          cd dist
+          shasum -a 256 "LucidShot-${{ steps.meta.outputs.version }}.dmg" > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${{ steps.meta.outputs.tag }}"
+          VERSION="${{ steps.meta.outputs.version }}"
+          DMG="dist/LucidShot-${VERSION}.dmg"
+          CHECKSUMS="dist/SHA256SUMS.txt"
+
+          cat > /tmp/release_notes.md <<'EOF'
+          ## LucidShot __TAG__
+
+          Native macOS visual capture, annotation, beautify, OCR, AI vision, and auto-zoom screen recording studio — built with Swift, AppKit, SwiftUI, and ScreenCaptureKit.
+
+          ### Highlights
+          - **English Default + 10-Language Live UI**: Instant in-app switching (Settings → General or Menu Bar → Language) across **English**, **简体中文**, **繁體中文**, **日本語**, **한국어**, **Español**, **Français**, **Italiano**, **Deutsch**, and **العربية** (with full RTL layout support).
+          - **Screen Capture & Annotation**: Global hotkey capture (`⌥ A`), intelligent window detection, scrolling long screenshots, pinned floating captures, and full vector/mosaic/blur/sticker annotation toolbar.
+          - **Beautify Studio**: 6 curated studio backdrops, rounded corners, drop shadows, aspect presets, and optional macOS window chrome.
+          - **Auto-Zoom Screen Recording (`⌥⇧ R`)**: Smooth click-clustered auto-zoom, cursor smoothing, click ripples, studio backdrop framing, optional local TTS voiceover + `.srt` subtitles, and lossless H.264/AAC MP4 export.
+          - **Offline Apple Vision OCR, Table Extraction & Multimodal AI Vision**: Works out of the box offline for OCR & smart tables, and supports DeepSeek, OpenAI, Google Gemini, OpenRouter, or local Ollama via your own API key.
+
+          ### Installation (macOS 14+ Apple Silicon)
+          1. Download **`LucidShot-__VERSION__.dmg`** below and drag **LucidShot.app** into **Applications**.
+          2. Because open-source community builds are ad-hoc signed without an Apple Developer paid notarization certificate, clear the quarantine attribute once before first launch:
+             ```bash
+             xattr -cr /Applications/LucidShot.app
+             ```
+          3. Launch **LucidShot** and grant **Screen Recording** (and optionally **Accessibility**) in **System Settings → Privacy & Security**.
+          EOF
+
+          sed -i '' -e "s|__TAG__|${TAG}|g" -e "s|__VERSION__|${VERSION}|g" /tmp/release_notes.md
+          {
+            printf '\n### Checksums\n```text\n'
+            cat "${CHECKSUMS}"
+            printf '```\n'
+          } >> /tmp/release_notes.md
+
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            gh release upload "${TAG}" "${DMG}" "${CHECKSUMS}" --clobber
+            gh release edit "${TAG}" --title "LucidShot ${TAG}" --notes-file /tmp/release_notes.md
+          else
+            gh release create "${TAG}" "${DMG}" "${CHECKSUMS}" \
+              --title "LucidShot ${TAG}" \
+              --notes-file /tmp/release_notes.md
+          fi

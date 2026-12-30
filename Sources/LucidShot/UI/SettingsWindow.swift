@@ -16,11 +16,11 @@ enum SettingsTab: Int, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .history:     return "历史画廊"
-        case .general:     return "通用与外观"
-        case .ai:          return "AI 模型"
+        case .history:     return L10n.tr("History")
+        case .general:     return L10n.tr("General")
+        case .ai:          return L10n.tr("AI Models")
         case .googleDrive: return "Google Drive"
-        case .permissions: return "系统权限"
+        case .permissions: return L10n.tr("Permissions")
         }
     }
 
@@ -55,7 +55,7 @@ final class SettingsWindowState: ObservableObject {
     func beginHotKeyRecording() {
         stopHotKeyRecording()
         isRecordingHotKey = true
-        hotKeyNotice = "请按下新组合键（须含 ⌘ / ⌥ / ⌃），按 Esc 取消"
+        hotKeyNotice = L10n.tr("Press new shortcut (include ⌘ / ⌥ / ⌃), or Esc to cancel")
 
         hotKeyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             guard let self = self else { return event }
@@ -69,7 +69,7 @@ final class SettingsWindowState: ObservableObject {
             let hasPrimaryMod = flags.contains(.command) || flags.contains(.option) || flags.contains(.control)
             guard hasPrimaryMod else {
                 Task { @MainActor in
-                    self.hotKeyNotice = "请配合 ⌘ / ⌥ / ⌃ 修饰键一起按下"
+                    self.hotKeyNotice = L10n.tr("Please include a modifier key (⌘ / ⌥ / ⌃)")
                 }
                 return nil
             }
@@ -78,8 +78,8 @@ final class SettingsWindowState: ObservableObject {
                 let ok = AppSettings.shared.updateCaptureHotKey(keyCode: code, modifiers: carbonMods)
                 self.stopHotKeyRecording()
                 self.hotKeyNotice = ok
-                    ? "已更新快捷键为 \(AppSettings.shared.captureHotKeyDisplay)"
-                    : "该快捷键可能已被系统占用，请尝试其他组合"
+                    ? L10n.tr("Shortcut updated to {hotkey}", ["hotkey": AppSettings.shared.captureHotKeyDisplay])
+                    : L10n.tr("This shortcut may be reserved by macOS — try another combination")
             }
             return nil
         }
@@ -101,15 +101,15 @@ final class SettingsWindowState: ObservableObject {
         do {
             if enabled {
                 try SMAppService.mainApp.register()
-                loginStatusNote = "已开启开机自启动"
+                loginStatusNote = L10n.tr("Launch at Login Enabled")
             } else {
                 try SMAppService.mainApp.unregister()
-                loginStatusNote = "已关闭开机自启动"
+                loginStatusNote = L10n.tr("Launch at Login Disabled")
             }
             launchAtLogin = (SMAppService.mainApp.status == .enabled)
         } catch {
             launchAtLogin = (SMAppService.mainApp.status == .enabled)
-            loginStatusNote = "设置失败：\(error.localizedDescription)"
+            loginStatusNote = L10n.tr("Failed to update setting: {message}", ["message": error.localizedDescription])
         }
     }
 
@@ -178,7 +178,7 @@ final class SettingsWindowController {
 
 // MARK: - Two-Column Obsidian Optical Studio Layout
 
-private struct SettingsRootView: View {
+struct SettingsRootView: View {
     @ObservedObject private var settings = AppSettings.shared
     @ObservedObject private var perms = PermissionManager.shared
     @ObservedObject private var winState = SettingsWindowState.shared
@@ -196,6 +196,7 @@ private struct SettingsRootView: View {
         .frame(minWidth: 760, minHeight: 520)
         .background(StudioTheme.canvasBG)
         .ignoresSafeArea(.container, edges: .top)
+        .environment(\.layoutDirection, settings.appLanguage.isRightToLeft ? .rightToLeft : .leftToRight)
         .onAppear {
             winState.refreshLoginStatus()
             perms.refresh()
@@ -220,7 +221,7 @@ private struct SettingsRootView: View {
                     Text("LucidShot")
                         .font(.system(size: 15, weight: .semibold))
                         .foregroundStyle(StudioTheme.inkPrimary)
-                    Text("Mac 智能截图工作台")
+                    Text(L10n.tr("macOS Visual Capture Studio"))
                         .font(.system(size: 11))
                         .foregroundStyle(StudioTheme.inkMuted)
                 }
@@ -237,7 +238,7 @@ private struct SettingsRootView: View {
                     HStack {
                         Image(systemName: "crop")
                             .font(.system(size: 13, weight: .semibold))
-                        Text("开始截图")
+                        Text(L10n.tr("Start Capture"))
                             .font(StudioTheme.fontBodyMedium)
                         Spacer()
                         Text(settings.captureHotKeyDisplay)
@@ -254,10 +255,10 @@ private struct SettingsRootView: View {
                 .buttonStyle(.plain)
 
                 HStack(spacing: 6) {
-                    Button("3 秒延时") { triggerCapture(delaySeconds: 3) }
+                    Button(L10n.tr("3s Delay")) { triggerCapture(delaySeconds: 3) }
                         .buttonStyle(StudioSecondaryButtonStyle(compact: true))
                         .frame(maxWidth: .infinity)
-                    Button("5 秒延时") { triggerCapture(delaySeconds: 5) }
+                    Button(L10n.tr("5s Delay")) { triggerCapture(delaySeconds: 5) }
                         .buttonStyle(StudioSecondaryButtonStyle(compact: true))
                         .frame(maxWidth: .infinity)
                 }
@@ -373,12 +374,12 @@ private struct SettingsRootView: View {
         return VStack(alignment: .leading, spacing: 16) {
             HStack(alignment: .bottom) {
                 StudioSectionHeader(
-                    title: "历史截图画廊",
-                    subtitle: "本地自动保留最近 100 张并离线建立 OCR 索引，输入图内任意文字即可秒搜。"
+                    title: L10n.tr("Screenshot History"),
+                    subtitle: L10n.tr("Keeps your latest 100 captures locally with offline OCR indexing for instant full-text search.")
                 )
                 Spacer()
                 if !historyStore.entries.isEmpty {
-                    Button("清空历史") {
+                    Button(L10n.tr("Clear History")) {
                         historyStore.clearAll()
                     }
                     .buttonStyle(StudioSecondaryButtonStyle(compact: true))
@@ -390,7 +391,7 @@ private struct SettingsRootView: View {
                 Image(systemName: "magnifyingglass")
                     .font(.system(size: 13))
                     .foregroundStyle(StudioTheme.inkMuted)
-                TextField("搜索图片里的任意文字、报错关键词或标签…", text: $winState.historySearchQuery)
+                TextField(L10n.tr("Search OCR text, error messages, or labels…"), text: $winState.historySearchQuery)
                     .textFieldStyle(.plain)
                     .font(StudioTheme.fontBody)
                     .foregroundStyle(StudioTheme.inkPrimary)
@@ -414,10 +415,10 @@ private struct SettingsRootView: View {
                     Image(systemName: winState.historySearchQuery.isEmpty ? "photo.on.rectangle.angled" : "doc.text.magnifyingglass")
                         .font(.system(size: 30, weight: .light))
                         .foregroundStyle(StudioTheme.inkMuted)
-                    Text(winState.historySearchQuery.isEmpty ? "还没有历史截图记录" : "未找到包含「\(winState.historySearchQuery)」的截图")
+                    Text(winState.historySearchQuery.isEmpty ? L10n.tr("No Captures Yet") : L10n.tr("No captures matching \"{query}\"", ["query": winState.historySearchQuery]))
                         .font(StudioTheme.fontBodyMedium)
                         .foregroundStyle(StudioTheme.inkSecondary)
-                    Text(winState.historySearchQuery.isEmpty ? "按下 \(settings.captureHotKeyDisplay) 开始截图，所有截图将自动归档并索引" : "试试更短的关键词，或清空搜索查看全部")
+                    Text(winState.historySearchQuery.isEmpty ? L10n.tr("Press {hotkey} to capture — all screenshots are archived and OCR-indexed automatically", ["hotkey": settings.captureHotKeyDisplay]) : L10n.tr("Try shorter keywords, or clear search to view all captures"))
                         .font(StudioTheme.fontCaption)
                         .foregroundStyle(StudioTheme.inkMuted)
                 }
@@ -465,25 +466,25 @@ private struct SettingsRootView: View {
                     .foregroundStyle(StudioTheme.inkSecondary)
                     .lineLimit(2)
             } else {
-                Text(entry.ocrIndexed ? "无文字图像" : "正在离线建立文字索引…")
+                Text(entry.ocrIndexed ? L10n.tr("No Text Image") : L10n.tr("Indexing OCR text offline…"))
                     .font(.system(size: 11))
                     .foregroundStyle(StudioTheme.inkMuted)
                     .lineLimit(1)
             }
 
             HStack(spacing: 5) {
-                historyMiniBtn("置顶", symbol: "pin.fill") {
+                historyMiniBtn(L10n.tr("Pin"), symbol: "pin.fill") {
                     if let img = historyStore.fullImage(for: entry) { PinWindowManager.shared.pin(image: img) }
                 }
-                historyMiniBtn("美化", symbol: "wand.and.stars") {
+                historyMiniBtn(L10n.tr("Beautify"), symbol: "wand.and.stars") {
                     if let img = historyStore.fullImage(for: entry), let del = NSApp.delegate as? AppDelegate {
                         del.openBeautify(img)
                     }
                 }
-                historyMiniBtn("复制", symbol: "doc.on.doc") {
+                historyMiniBtn(L10n.tr("Copy"), symbol: "doc.on.doc") {
                     if let img = historyStore.fullImage(for: entry) {
                         ScreenCaptureService.copyToPasteboard(img)
-                        HUDToast.show(title: "已复制历史截图", icon: "doc.on.doc.fill", accentColor: StudioTheme.nsAccent, duration: 2.0)
+                        HUDToast.show(title: L10n.tr("History Screenshot Copied"), icon: "doc.on.doc.fill", accentColor: StudioTheme.nsAccent, duration: 2.0)
                     }
                 }
                 historyMiniBtn("AI", symbol: "sparkles") {
@@ -500,7 +501,7 @@ private struct SettingsRootView: View {
                         .foregroundStyle(StudioTheme.inkMuted)
                 }
                 .buttonStyle(.plain)
-                .help("删除此条历史")
+                .help(L10n.tr("Delete Entry"))
             }
         }
         .padding(10)
@@ -529,18 +530,18 @@ private struct SettingsRootView: View {
     private var generalView: some View {
         VStack(alignment: .leading, spacing: 22) {
             StudioSectionHeader(
-                title: "通用与贴图体验",
-                subtitle: "只需记住一个全局快捷键 \(settings.captureHotKeyDisplay)，截完选区后按单键或点工具栏执行任意功能。"
+                title: L10n.tr("General & Pin Experience"),
+                subtitle: L10n.tr("Remember just one global shortcut ({hotkey}), then press a single key or click the toolbar after selecting a region.", ["hotkey": settings.captureHotKeyDisplay])
             )
 
             // 自定义全局快捷键录制 + 核心单键速查
             VStack(spacing: 0) {
                 HStack(spacing: 10) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("全局唤起截图快捷键")
+                        Text(L10n.tr("Global Capture Shortcut"))
                             .font(StudioTheme.fontBodyMedium)
                             .foregroundStyle(StudioTheme.inkPrimary)
-                        Text(winState.hotKeyNotice.isEmpty ? "点击右侧按键可自定义任意组合键" : winState.hotKeyNotice)
+                        Text(winState.hotKeyNotice.isEmpty ? L10n.tr("Click the shortcut button on the right to record a custom hotkey") : winState.hotKeyNotice)
                             .font(StudioTheme.fontCaption)
                             .foregroundStyle(winState.isRecordingHotKey ? StudioTheme.accent : StudioTheme.inkSecondary)
                     }
@@ -552,7 +553,7 @@ private struct SettingsRootView: View {
                             winState.beginHotKeyRecording()
                         }
                     } label: {
-                        Text(winState.isRecordingHotKey ? "等待按键…" : settings.captureHotKeyDisplay)
+                        Text(winState.isRecordingHotKey ? L10n.tr("Press keys…") : settings.captureHotKeyDisplay)
                             .font(StudioTheme.fontMonoCaption)
                             .foregroundStyle(winState.isRecordingHotKey ? .white : StudioTheme.inkPrimary)
                             .padding(.horizontal, 12)
@@ -566,10 +567,10 @@ private struct SettingsRootView: View {
                     .buttonStyle(.plain)
 
                     if settings.captureHotKeyCode != 0 || settings.captureHotKeyModifiers != 2048 {
-                        Button("重置") {
+                        Button(L10n.tr("Reset")) {
                             winState.stopHotKeyRecording()
                             settings.resetCaptureHotKey()
-                            winState.hotKeyNotice = "已恢复默认 ⌥ A"
+                            winState.hotKeyNotice = L10n.tr("Reset to Default ⌥ A")
                         }
                         .buttonStyle(StudioSecondaryButtonStyle(compact: true))
                     }
@@ -578,29 +579,53 @@ private struct SettingsRootView: View {
                 .padding(.vertical, 12)
 
                 rowDivider
-                shortcutRow(label: "选区后功能单键", detail: "圆形选区 / 置顶 / 美化 / 长图 / GIF / 录屏 / 提字 / 表格 / 翻译 / AI / Drive", key: "X · P · U · W · I · Y · O · E · L · A · G")
+                shortcutRow(label: L10n.tr("Post-Selection Action Keys"), detail: L10n.tr("Circle / Pin / Beautify / Scroll / GIF / Record / OCR / Table / Translate / AI / Drive"), key: "X · P · U · W · I · Y · O · E · L · A · G")
                 rowDivider
-                shortcutRow(label: "全局自动缩放录屏", detail: "直接以默认/选区开启高清 MP4 自动缩放录屏（可选 TTS 配音同步）", key: "⌥⇧R")
+                shortcutRow(label: L10n.tr("Global Auto-Zoom Recording"), detail: L10n.tr("Start HD MP4 auto-zoom recording immediately (with optional TTS voiceover)"), key: "⌥⇧R")
                 rowDivider
-                shortcutRow(label: "标注与贴纸单键", detail: "点选 / 矩形 / 圆形 / 5种箭头 / 画笔 / 荧光笔 / 序号 / 文字 / 170+表情 / 模糊", key: "D · R · C · V · B · H · N · T · K · F")
+                shortcutRow(label: L10n.tr("Annotation & Sticker Keys"), detail: L10n.tr("Select / Rect / Circle / 5 Arrows / Brush / Highlighter / Steps / Text / 170+ Stickers / Blur"), key: "D · R · C · V · B · H · N · T · K · F")
                 rowDivider
-                shortcutRow(label: "贴图与选区进阶", detail: "悬停按 Q 复用上次选区 · 滚轮换层 · 贴图按 M 缩点 / X 穿透", key: "多图支持平铺与停靠")
+                shortcutRow(label: L10n.tr("Pin & Region Extras"), detail: L10n.tr("Press Q to reuse last region · Scroll to pick depth · Press M to dock dot / X click-through"), key: L10n.tr("Tile & Edge-Dock Supported"))
             }
             .background(StudioTheme.surfaceElevated, in: RoundedRectangle(cornerRadius: StudioTheme.radiusCard, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: StudioTheme.radiusCard, style: .continuous).strokeBorder(StudioTheme.borderSubtle, lineWidth: 1))
 
             VStack(alignment: .leading, spacing: 14) {
-                Text("外观与偏好开关")
+                Text(L10n.tr("Appearance & Preferences"))
                     .font(StudioTheme.fontBodyMedium)
                     .foregroundStyle(StudioTheme.inkSecondary)
 
                 VStack(spacing: 0) {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("应用外观主题")
+                            Text(L10n.tr("Interface Language"))
                                 .font(StudioTheme.fontBodyMedium)
                                 .foregroundStyle(StudioTheme.inkPrimary)
-                            Text("支持浅色磨砂、深空曜石或自动跟随 macOS 日夜外观")
+                            Text(L10n.tr("Choose display language (applies immediately)"))
+                                .font(StudioTheme.fontCaption)
+                                .foregroundStyle(StudioTheme.inkSecondary)
+                        }
+                        Spacer(minLength: 12)
+                        Picker("", selection: $settings.appLanguage) {
+                            ForEach(AppLanguage.allCases) { lang in
+                                Text(lang.nativeName).tag(lang)
+                            }
+                        }
+                        .labelsHidden()
+                        .pickerStyle(.menu)
+                        .frame(width: 170)
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 11)
+
+                    rowDivider
+
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(L10n.tr("Appearance Theme"))
+                                .font(StudioTheme.fontBodyMedium)
+                                .foregroundStyle(StudioTheme.inkPrimary)
+                            Text(L10n.tr("Choose Light Frost, Obsidian Dark, or follow macOS appearance"))
                                 .font(StudioTheme.fontCaption)
                                 .foregroundStyle(StudioTheme.inkSecondary)
                         }
@@ -620,8 +645,8 @@ private struct SettingsRootView: View {
                     rowDivider
 
                     toggleRow(
-                        title: "开机自动启动",
-                        subtitle: "登录 macOS 后自动常驻菜单栏",
+                        title: L10n.tr("Launch at Login"),
+                        subtitle: L10n.tr("Start automatically in the menu bar when logging into macOS"),
                         isOn: Binding(
                             get: { winState.launchAtLogin },
                             set: { winState.setLaunchAtLogin($0) }
@@ -629,20 +654,20 @@ private struct SettingsRootView: View {
                     )
                     rowDivider
                     toggleRow(
-                        title: "默认开启自动吸附",
-                        subtitle: "悬停自动识别窗口与控件边框（截图中按 Tab 切换）",
+                        title: L10n.tr("Enable Smart Snapping by Default"),
+                        subtitle: L10n.tr("Automatically snap to windows and UI elements (press Tab during capture to switch)"),
                         isOn: $settings.enableAutoSnap
                     )
                     rowDivider
                     toggleRow(
-                        title: "显示 8 倍像素放大镜与取色器",
-                        subtitle: "未锁选区时按 C 直接复制指针处 HEX 色号",
+                        title: L10n.tr("Show 8× Pixel Magnifier & Color Picker"),
+                        subtitle: L10n.tr("Press C before locking a selection to copy the HEX color under cursor"),
                         isOn: $settings.showMagnifier
                     )
                     rowDivider
                     toggleRow(
-                        title: "截图完成轻柔提示音",
-                        subtitle: "完成捕获或复制时播放微弱反馈声",
+                        title: L10n.tr("Capture Feedback Sound"),
+                        subtitle: L10n.tr("Play a subtle feedback sound on capture or copy"),
                         isOn: $settings.playCaptureSound
                     )
                 }
@@ -660,15 +685,15 @@ private struct SettingsRootView: View {
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("自定义表情包与贴纸库")
+                        Text(L10n.tr("Custom Stickers & Stamps"))
                             .font(StudioTheme.fontBodyMedium)
                             .foregroundStyle(StudioTheme.inkPrimary)
-                        Text("支持导入 PNG 透明底表情包、Logo 或印章，截图后按 K 即可随时点击盖章（已存 \(stickerLib.customStickers.count) 张）")
+                        Text(L10n.tr("Import transparent PNG stickers, logos, or stamps and press K during capture to stamp ({count} saved)", ["count": "\(stickerLib.customStickers.count)"]))
                             .font(StudioTheme.fontCaption)
                             .foregroundStyle(StudioTheme.inkSecondary)
                     }
                     Spacer()
-                    Button("+ 导入表情包") {
+                    Button(L10n.tr("+ Import Stickers")) {
                         importCustomStickersFromSettings()
                     }
                     .buttonStyle(StudioSecondaryButtonStyle(compact: true))
@@ -697,7 +722,7 @@ private struct SettingsRootView: View {
                                     }
                                     .buttonStyle(.plain)
                                     .offset(x: 4, y: -4)
-                                    .help("移除此自定义贴纸")
+                                    .help(L10n.tr("Remove Custom Sticker"))
                                 }
                                 .padding(.top, 4)
                                 .padding(.trailing, 4)
@@ -713,7 +738,7 @@ private struct SettingsRootView: View {
             // 本地保存路径
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("默认本地保存目录")
+                    Text(L10n.tr("Default Local Save Folder"))
                         .font(StudioTheme.fontBodyMedium)
                         .foregroundStyle(StudioTheme.inkPrimary)
                     Text(settings.localSaveFolder)
@@ -723,7 +748,7 @@ private struct SettingsRootView: View {
                         .truncationMode(.middle)
                 }
                 Spacer()
-                Button("更改目录") {
+                Button(L10n.tr("Change Folder")) {
                     if let picked = pickFolder(initial: settings.localSaveFolder) {
                         settings.localSaveFolder = picked
                     }
@@ -741,8 +766,8 @@ private struct SettingsRootView: View {
     private var aiView: some View {
         VStack(alignment: .leading, spacing: 20) {
             StudioSectionHeader(
-                title: "AI 识图与翻译模型",
-                subtitle: "已默认预设 DeepSeek 最新原生多模态模型（deepseek-flash），填入 API Key 即可直接识图。"
+                title: L10n.tr("AI Vision & Translation Models"),
+                subtitle: L10n.tr("Preconfigured with DeepSeek Flash — enter your API Key (or choose another provider) to start.")
             )
 
             // 预设选择网格（2 列清爽排版）
@@ -787,7 +812,7 @@ private struct SettingsRootView: View {
 
             // 连接参数输入面板
             VStack(alignment: .leading, spacing: 14) {
-                labeledField("接口协议") {
+                labeledField(L10n.tr("API Protocol")) {
                     Picker("", selection: $settings.aiProvider) {
                         ForEach(AIProviderKind.allCases) { kind in
                             Text(kind.displayName).tag(kind)
@@ -807,7 +832,7 @@ private struct SettingsRootView: View {
                             .background(StudioTheme.surfaceWell, in: RoundedRectangle(cornerRadius: 7))
                             .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(StudioTheme.borderSubtle, lineWidth: 1))
                     }
-                    labeledField("模型名称") {
+                    labeledField(L10n.tr("Model Name")) {
                         TextField("deepseek-flash", text: $settings.aiModel)
                             .textFieldStyle(.plain)
                             .font(StudioTheme.fontMonoCaption)
@@ -819,7 +844,7 @@ private struct SettingsRootView: View {
                     .frame(width: 195)
                 }
 
-                labeledField("API Key（本地 0600 加密权限保存，Ollama 可留空）") {
+                labeledField(L10n.tr("API Key (stored locally with 0600 permissions; leave blank for Ollama)")) {
                     HStack(spacing: 8) {
                         SecureField("sk-...", text: $settings.aiAPIKey)
                             .textFieldStyle(.plain)
@@ -836,7 +861,7 @@ private struct SettingsRootView: View {
                                 if winState.isTestingAI {
                                     ProgressView().controlSize(.small)
                                 }
-                                Text(winState.isTestingAI ? "测试中" : "测试连通")
+                                Text(winState.isTestingAI ? L10n.tr("Testing…") : L10n.tr("Test Connection"))
                             }
                         }
                         .buttonStyle(StudioPrimaryButtonStyle(compact: true))
@@ -861,7 +886,7 @@ private struct SettingsRootView: View {
 
             // 翻译默认项
             HStack(spacing: 14) {
-                labeledField("默认翻译目标语言") {
+                labeledField(L10n.tr("Default Translation Target")) {
                     Picker("", selection: $settings.translationTarget) {
                         ForEach(TranslationTargetLanguage.allCases) { lang in
                             Text(lang.displayName).tag(lang)
@@ -869,7 +894,7 @@ private struct SettingsRootView: View {
                     }
                     .labelsHidden()
                 }
-                labeledField("默认翻译引擎") {
+                labeledField(L10n.tr("Default Translation Engine")) {
                     Picker("", selection: $settings.translationEngine) {
                         ForEach(TranslationEngineMode.allCases) { mode in
                             Text(mode.displayName).tag(mode)
@@ -892,8 +917,8 @@ private struct SettingsRootView: View {
 
         return VStack(alignment: .leading, spacing: 20) {
             StudioSectionHeader(
-                title: "Google Drive 云端归档",
-                subtitle: "截图后点击工具栏 Drive 或按 G，高分 PNG 自动写入您的云端硬盘并实时同步。"
+                title: L10n.tr("Google Drive Archive"),
+                subtitle: L10n.tr("Click Drive in the toolbar or press G after capture to archive Retina PNGs directly into Google Drive.")
             )
 
             // 挂载状态卡
@@ -902,10 +927,10 @@ private struct SettingsRootView: View {
                     .font(.system(size: 24))
                     .foregroundStyle(detected != nil ? StudioTheme.success : StudioTheme.warning)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(detected != nil ? "已自动连接：\(detected!.accountLabel)" : "未检测到 Google Drive 本地挂载")
+                    Text(detected != nil ? L10n.tr("Auto-connected: {account}", ["account": detected!.accountLabel]) : L10n.tr("Google Drive Desktop Not Detected"))
                         .font(StudioTheme.fontBodyMedium)
                         .foregroundStyle(StudioTheme.inkPrimary)
-                    Text(detected?.driveRootURL.path ?? "请运行 Google Drive 桌面版，或在下方手动选择同步目录。")
+                    Text(detected?.driveRootURL.path ?? L10n.tr("Launch Google Drive for Desktop, or choose a custom sync folder below."))
                         .font(StudioTheme.fontMonoCaption)
                         .foregroundStyle(StudioTheme.inkSecondary)
                         .lineLimit(1)
@@ -913,7 +938,7 @@ private struct SettingsRootView: View {
                 }
                 Spacer()
                 if let dest = resolvedDir {
-                    Button("打开目录") {
+                    Button(L10n.tr("Open Folder")) {
                         try? FileManager.default.createDirectory(at: dest, withIntermediateDirectories: true)
                         NSWorkspace.shared.open(dest)
                     }
@@ -928,10 +953,10 @@ private struct SettingsRootView: View {
             VStack(spacing: 0) {
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("云盘内保存子文件夹")
+                        Text(L10n.tr("Drive Subfolder Name"))
                             .font(StudioTheme.fontBodyMedium)
                             .foregroundStyle(StudioTheme.inkPrimary)
-                        Text("自动创建在「我的云端硬盘」根目录下")
+                        Text(L10n.tr("Created automatically under your Google Drive root folder"))
                             .font(StudioTheme.fontCaption)
                             .foregroundStyle(StudioTheme.inkSecondary)
                     }
@@ -951,24 +976,24 @@ private struct SettingsRootView: View {
                 rowDivider
 
                 toggleRow(
-                    title: "AI 智能语义命名归档",
-                    subtitle: "保存后后台自动命名为「2026-12-11_画面主题.png」，方便在云盘直接搜关键词找图",
+                    title: L10n.tr("AI Semantic Auto-Naming"),
+                    subtitle: L10n.tr("Automatically renames files in the background (e.g., 2026-12-11_Topic.png) for easy search in Drive"),
                     isOn: $settings.googleDriveSmartAINaming
                 )
 
                 rowDivider
 
                 toggleRow(
-                    title: "按月份自动分子目录归档",
-                    subtitle: "例如：LucidShot Captures/2026-12/2026-12-11_季度营收折线图.png",
+                    title: L10n.tr("Organize by Month (YYYY-MM)"),
+                    subtitle: L10n.tr("e.g., LucidShot Captures/2026-12/2026-12-11_Q4_Revenue_Chart.png"),
                     isOn: $settings.googleDriveOrganizeByMonth
                 )
 
                 rowDivider
 
                 toggleRow(
-                    title: "存入云盘时同时复制到剪贴板",
-                    subtitle: "方便直接粘贴发送，云端同步在后台无感完成",
+                    title: L10n.tr("Also copy to clipboard when saving to Drive"),
+                    subtitle: L10n.tr("Paste immediately while Drive syncs silently in the background"),
                     isOn: $settings.googleDriveCopyToClipboardToo
                 )
 
@@ -976,10 +1001,10 @@ private struct SettingsRootView: View {
 
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("自定义覆盖路径（可选）")
+                        Text(L10n.tr("Custom Override Path (Optional)"))
                             .font(StudioTheme.fontBodyMedium)
                             .foregroundStyle(StudioTheme.inkPrimary)
-                        Text(settings.googleDriveCustomFolder.isEmpty ? "当前使用自动检测的 Google Drive 目录" : settings.googleDriveCustomFolder)
+                        Text(settings.googleDriveCustomFolder.isEmpty ? L10n.tr("Using auto-detected Google Drive directory") : settings.googleDriveCustomFolder)
                             .font(StudioTheme.fontMonoCaption)
                             .foregroundStyle(StudioTheme.inkSecondary)
                             .lineLimit(1)
@@ -987,12 +1012,12 @@ private struct SettingsRootView: View {
                     }
                     Spacer()
                     if !settings.googleDriveCustomFolder.isEmpty {
-                        Button("重置") {
+                        Button(L10n.tr("Reset")) {
                             settings.googleDriveCustomFolder = ""
                         }
                         .buttonStyle(StudioSecondaryButtonStyle(compact: true))
                     }
-                    Button("选择目录") {
+                    Button(L10n.tr("Choose Folder")) {
                         if let picked = pickFolder(initial: resolvedDir?.path ?? NSHomeDirectory()) {
                             settings.googleDriveCustomFolder = picked
                         }
@@ -1012,14 +1037,14 @@ private struct SettingsRootView: View {
     private var permissionsView: some View {
         VStack(alignment: .leading, spacing: 20) {
             StudioSectionHeader(
-                title: "macOS 系统权限",
-                subtitle: "构建时可通过 LUCIDSHOT_SIGN_IDENTITY 指定本地代码签名证书，避免重编后重复授权。"
+                title: L10n.tr("macOS Permissions"),
+                subtitle: L10n.tr("Set LUCIDSHOT_SIGN_IDENTITY when building to preserve macOS permissions across rebuilds.")
             )
 
             VStack(spacing: 0) {
                 permissionRow(
-                    title: "屏幕录制权限（必需）",
-                    subtitle: "捕获高清 Retina 画面与屏幕窗口列表。",
+                    title: L10n.tr("Screen Recording Permission (Required)"),
+                    subtitle: L10n.tr("Capture Retina screenshots, window lists, GIFs, and screen recordings."),
                     granted: perms.hasScreenRecording,
                     action: {
                         _ = perms.requestScreenRecordingIfNeeded()
@@ -1028,8 +1053,8 @@ private struct SettingsRootView: View {
                 )
                 rowDivider
                 permissionRow(
-                    title: "辅助功能权限（推荐）",
-                    subtitle: "解锁按钮、侧边栏、网页卡片等 UI 子控件级精准吸附。",
+                    title: L10n.tr("Accessibility Permission (Recommended)"),
+                    subtitle: L10n.tr("Unlocks fine-grained snapping for buttons, sidebars, and UI cards."),
                     granted: perms.hasAccessibility,
                     action: {
                         perms.requestAccessibilityPrompt()
@@ -1041,10 +1066,10 @@ private struct SettingsRootView: View {
             .overlay(RoundedRectangle(cornerRadius: StudioTheme.radiusCard, style: .continuous).strokeBorder(StudioTheme.borderSubtle, lineWidth: 1))
 
             VStack(alignment: .leading, spacing: 6) {
-                Text("如果系统设置里勾选后仍显示未授权")
+                Text(L10n.tr("Still showing unauthorized after enabling in System Settings?"))
                     .font(StudioTheme.fontBodyMedium)
                     .foregroundStyle(StudioTheme.inkPrimary)
-                Text("1. macOS 的「屏幕录制」权限勾选后需点击下方「重启 LucidShot」才会生效。\n2. 若列表内残留旧条目，先选中旧条目点左下角「-」删除，再点「+」添加 /Applications/LucidShot.app。")
+                Text(L10n.tr("1. After enabling Screen Recording in System Settings, click \"Relaunch LucidShot\" below to apply.\n2. If stale entries remain in the list, select and remove them with \"-\", then click \"+\" to add /Applications/LucidShot.app."))
                     .font(StudioTheme.fontCaption)
                     .foregroundStyle(StudioTheme.inkSecondary)
                     .lineSpacing(3)
@@ -1056,19 +1081,19 @@ private struct SettingsRootView: View {
             .overlay(RoundedRectangle(cornerRadius: StudioTheme.radiusCard, style: .continuous).strokeBorder(StudioTheme.borderSubtle, lineWidth: 1))
 
             HStack(spacing: 10) {
-                Button("在访达中定位 App") {
+                Button(L10n.tr("Reveal App in Finder")) {
                     NSWorkspace.shared.activateFileViewerSelecting([Bundle.main.bundleURL])
                 }
                 .buttonStyle(StudioSecondaryButtonStyle(compact: true))
 
                 Spacer()
 
-                Button("刷新状态") {
+                Button(L10n.tr("Refresh Status")) {
                     perms.refresh()
                 }
                 .buttonStyle(StudioSecondaryButtonStyle(compact: true))
 
-                Button("重启 LucidShot 生效") {
+                Button(L10n.tr("Relaunch LucidShot")) {
                     relaunchApp()
                 }
                 .buttonStyle(StudioPrimaryButtonStyle(compact: true))
@@ -1153,11 +1178,11 @@ private struct SettingsRootView: View {
             }
             Spacer(minLength: 10)
             if granted {
-                Text("已授权")
+                Text(L10n.tr("Granted"))
                     .font(StudioTheme.fontCaptionMedium)
                     .foregroundStyle(StudioTheme.success)
             } else {
-                Button("前往开启", action: action)
+                Button(L10n.tr("Open Settings"), action: action)
                     .buttonStyle(StudioPrimaryButtonStyle(compact: true))
             }
         }
@@ -1181,7 +1206,7 @@ private struct SettingsRootView: View {
 
     private func importCustomStickersFromSettings() {
         let panel = NSOpenPanel()
-        panel.title = "导入本地表情包 / PNG 透明图标"
+        panel.title = L10n.tr("Import Custom Stickers / Transparent PNG Icons")
         panel.canChooseFiles = true
         panel.canChooseDirectories = false
         panel.allowsMultipleSelection = true
@@ -1194,7 +1219,7 @@ private struct SettingsRootView: View {
                 }
             }
             if count > 0 {
-                HUDToast.show(title: "已导入 \(count) 张自定义贴纸", subtitle: "截图或贴图标注时按 K 即可使用", icon: "face.smiling.fill", accentColor: StudioTheme.nsAccent, duration: 2.2)
+                HUDToast.show(title: L10n.tr("Imported {count} custom sticker(s)", ["count": "\(count)"]), subtitle: L10n.tr("Press K during capture or pin annotation to stamp stickers"), icon: "face.smiling.fill", accentColor: StudioTheme.nsAccent, duration: 2.2)
             }
         }
     }

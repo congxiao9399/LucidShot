@@ -1,6 +1,7 @@
 import Foundation
 import AppKit
 import SwiftUI
+import LucidShotCore
 
 enum StickerPickerCategory: Int, CaseIterable, Identifiable {
     case emoji = 0
@@ -10,9 +11,9 @@ enum StickerPickerCategory: Int, CaseIterable, Identifiable {
     var id: Int { rawValue }
     var title: String {
         switch self {
-        case .emoji:  return "表情"
-        case .symbol: return "图标"
-        case .custom: return "自定义"
+        case .emoji:  return L10n.tr("Emoji")
+        case .symbol: return L10n.tr("Icons")
+        case .custom: return L10n.tr("Custom")
         }
     }
 }
@@ -57,11 +58,11 @@ final class CaptureToolbarState: ObservableObject {
     @Published var hoveredStickerLabel: String? = nil
 
     let palette: [(name: String, nsColor: NSColor, color: Color)] = [
-        ("珊瑚红", NSColor(srgbRed: 0.90, green: 0.16, blue: 0.30, alpha: 1), Color(hex: 0xE11D48)),
-        ("荧光黄", NSColor(srgbRed: 0.98, green: 0.78, blue: 0.08, alpha: 1), Color(hex: 0xFACC15)),
-        ("翡翠绿", NSColor(srgbRed: 0.04, green: 0.65, blue: 0.42, alpha: 1), Color(hex: 0x059669)),
-        ("钴光蓝", NSColor(srgbRed: 0.114, green: 0.424, blue: 0.949, alpha: 1), Color(hex: 0x1D6CF2)),
-        ("曜石黑", NSColor(srgbRed: 0.06, green: 0.09, blue: 0.16, alpha: 1), Color(hex: 0x0F172A))
+        (L10n.tr("Coral Red"), NSColor(srgbRed: 0.90, green: 0.16, blue: 0.30, alpha: 1), Color(hex: 0xE11D48)),
+        (L10n.tr("Amber"), NSColor(srgbRed: 0.98, green: 0.78, blue: 0.08, alpha: 1), Color(hex: 0xFACC15)),
+        (L10n.tr("Emerald"), NSColor(srgbRed: 0.04, green: 0.65, blue: 0.42, alpha: 1), Color(hex: 0x059669)),
+        (L10n.tr("Cobalt"), NSColor(srgbRed: 0.114, green: 0.424, blue: 0.949, alpha: 1), Color(hex: 0x1D6CF2)),
+        (L10n.tr("Obsidian"), NSColor(srgbRed: 0.06, green: 0.09, blue: 0.16, alpha: 1), Color(hex: 0x0F172A))
     ]
 
     let strokeWidths: [CGFloat] = [2.0, 3.5, 5.5]
@@ -88,17 +89,17 @@ final class CaptureToolbarState: ObservableObject {
 
     var activeToolSummary: String {
         switch activeTool {
-        case .select:      return hasSelectedAnnotation ? "已选中（拖动移位 · ⌫ 删除）" : "点选已有标注或贴纸可移动/删除"
-        case .rectangle:   return "矩形框"
-        case .ellipse:     return "圆形/椭圆"
-        case .arrow:       return "\(arrowStyle.title)箭头"
-        case .brush:       return "画笔"
-        case .highlighter: return "荧光笔"
-        case .stepNumber:  return "序号 #\(nextStepNumber)"
-        case .text:        return "文字标注"
-        case .sticker:     return "表情/图标"
-        case .mosaic:      return "像素马赛克"
-        case .blur:        return "高斯模糊"
+        case .select:      return hasSelectedAnnotation ? L10n.tr("Selected (Drag to move · ⌫ Delete)") : L10n.tr("Click an annotation or sticker to move or delete")
+        case .rectangle:   return L10n.tr("Rectangle")
+        case .ellipse:     return L10n.tr("Circle / Ellipse")
+        case .arrow:       return L10n.tr("{style} Arrow", ["style": arrowStyle.title])
+        case .brush:       return L10n.tr("Brush")
+        case .highlighter: return L10n.tr("Highlighter")
+        case .stepNumber:  return L10n.tr("Step #{number}", ["number": "\(nextStepNumber)"])
+        case .text:        return L10n.tr("Text")
+        case .sticker:     return L10n.tr("Stickers / Icons")
+        case .mosaic:      return L10n.tr("Pixel Mosaic")
+        case .blur:        return L10n.tr("Gaussian Blur")
         case .none:        return ""
         }
     }
@@ -148,22 +149,22 @@ struct CaptureToolbarDockView: View {
                 opticalDivider
 
                 HStack(spacing: 2) {
-                    toolIconBtn(id: "sel", tool: .select, symbol: "cursorarrow", hint: "点选移动/删除标注  D")
-                    toolIconBtn(id: "rect", tool: .rectangle, symbol: "rectangle", hint: "矩形框（按住 Shift 正方形）  R")
-                    toolIconBtn(id: "ellipse", tool: .ellipse, symbol: "circle", hint: "圆形/椭圆框（按住 Shift 正圆）  C")
-                    toolIconBtn(id: "arrow", tool: .arrow, symbol: "arrow.up.right", hint: "箭头标注（5 种样式）  V")
-                    toolIconBtn(id: "brush", tool: .brush, symbol: "scribble.variable", hint: "自由画笔  B")
-                    toolIconBtn(id: "hl", tool: .highlighter, symbol: "highlighter", hint: "半透明荧光笔  H")
-                    toolIconBtn(id: "step", tool: .stepNumber, symbol: "1.circle", hint: "序号标号 ①②③  N")
-                    toolIconBtn(id: "text", tool: .text, symbol: "character.cursor.ibeam", hint: "文字标注  T")
-                    toolIconBtn(id: "sticker", tool: .sticker, symbol: "face.smiling", hint: "表情包 / 矢量图标 / 自定义贴纸  K")
-                    toolIconBtn(id: "mosaic", tool: .mosaic, symbol: "checkerboard.rectangle", hint: "像素马赛克  M")
-                    toolIconBtn(id: "blur", tool: .blur, symbol: "drop.halffull", hint: "高斯模糊  F")
+                    toolIconBtn(id: "sel", tool: .select, symbol: "cursorarrow", hint: L10n.tr("Select / Move / Delete  D"))
+                    toolIconBtn(id: "rect", tool: .rectangle, symbol: "rectangle", hint: L10n.tr("Rectangle (Hold Shift for Square)  R"))
+                    toolIconBtn(id: "ellipse", tool: .ellipse, symbol: "circle", hint: L10n.tr("Ellipse (Hold Shift for Circle)  C"))
+                    toolIconBtn(id: "arrow", tool: .arrow, symbol: "arrow.up.right", hint: L10n.tr("Arrow (5 Styles)  V"))
+                    toolIconBtn(id: "brush", tool: .brush, symbol: "scribble.variable", hint: L10n.tr("Freehand Brush  B"))
+                    toolIconBtn(id: "hl", tool: .highlighter, symbol: "highlighter", hint: L10n.tr("Highlighter  H"))
+                    toolIconBtn(id: "step", tool: .stepNumber, symbol: "1.circle", hint: L10n.tr("Step Numbers ①②③  N"))
+                    toolIconBtn(id: "text", tool: .text, symbol: "character.cursor.ibeam", hint: L10n.tr("Text Annotation  T"))
+                    toolIconBtn(id: "sticker", tool: .sticker, symbol: "face.smiling", hint: L10n.tr("Emoji / Vector Icons / Custom Stickers  K"))
+                    toolIconBtn(id: "mosaic", tool: .mosaic, symbol: "checkerboard.rectangle", hint: L10n.tr("Pixel Mosaic  M"))
+                    toolIconBtn(id: "blur", tool: .blur, symbol: "drop.halffull", hint: L10n.tr("Gaussian Blur  F"))
 
                     actionIconBtn(
                         id: "undo",
                         symbol: "arrow.uturn.backward",
-                        hint: "撤销标注  ⌘Z",
+                        hint: L10n.tr("Undo Annotation  ⌘Z"),
                         enabled: state.canUndo,
                         tint: StudioTheme.inkPrimary
                     ) {
@@ -176,10 +177,10 @@ struct CaptureToolbarDockView: View {
                 opticalDivider
 
                 HStack(spacing: 3) {
-                    actionIconBtn(id: "save", symbol: "square.and.arrow.down", hint: "保存到本地  S", enabled: true, tint: StudioTheme.inkSecondary) {
+                    actionIconBtn(id: "save", symbol: "square.and.arrow.down", hint: L10n.tr("Save Locally  S"), enabled: true, tint: StudioTheme.inkSecondary) {
                         onAction(.save)
                     }
-                    actionIconBtn(id: "cancel", symbol: "xmark", hint: "取消  Esc", enabled: true, tint: StudioTheme.inkSecondary) {
+                    actionIconBtn(id: "cancel", symbol: "xmark", hint: L10n.tr("Cancel  Esc"), enabled: true, tint: StudioTheme.inkSecondary) {
                         onAction(.cancel)
                     }
                     primaryCopyButton
@@ -192,34 +193,34 @@ struct CaptureToolbarDockView: View {
 
             // 第二行：核心智能功能（置顶 / 美化 / 长图 / GIF / 录屏 / 提字 / 表格 / 翻译 / AI / Drive）
             HStack(spacing: 3) {
-                featureChip(id: "pin", symbol: "pin.fill", title: "置顶", hint: "悬浮置顶贴图  P", iconTint: Color(hex: 0x2563EB)) {
+                featureChip(id: "pin", symbol: "pin.fill", title: L10n.tr("Pin"), hint: L10n.tr("Pin Floating Screenshot  P"), iconTint: Color(hex: 0x2563EB)) {
                     onAction(.pin)
                 }
-                featureChip(id: "beautify", symbol: "wand.and.stars", title: "美化", hint: "一键圆角投影美化出图  U", iconTint: Color(hex: 0xDB2777)) {
+                featureChip(id: "beautify", symbol: "wand.and.stars", title: L10n.tr("Beautify"), hint: L10n.tr("Beautify Screenshot  U"), iconTint: Color(hex: 0xDB2777)) {
                     onAction(.beautify)
                 }
-                featureChip(id: "scroll", symbol: "scroll", title: "长图", hint: "滚动长截图  W", iconTint: Color(hex: 0x0284C7)) {
+                featureChip(id: "scroll", symbol: "scroll", title: L10n.tr("Scroll"), hint: L10n.tr("Scrolling Capture  W"), iconTint: Color(hex: 0x0284C7)) {
                     onAction(.scroll)
                 }
-                featureChip(id: "gif", symbol: "record.circle", title: "GIF", hint: "录制区域动态 GIF  I", iconTint: Color(hex: 0xE11D48)) {
+                featureChip(id: "gif", symbol: "record.circle", title: "GIF", hint: L10n.tr("Record Animated GIF  I"), iconTint: Color(hex: 0xE11D48)) {
                     onAction(.gif)
                 }
-                featureChip(id: "rec", symbol: "video.fill", title: "录屏", hint: "自动缩放录屏 + AI 配音字幕  Y", iconTint: Color(hex: 0xEA580C)) {
+                featureChip(id: "rec", symbol: "video.fill", title: L10n.tr("Record"), hint: L10n.tr("Auto-Zoom Recording  Y"), iconTint: Color(hex: 0xEA580C)) {
                     onAction(.recordVideo)
                 }
-                featureChip(id: "ocr", symbol: "doc.text.viewfinder", title: "提字", hint: "离线 OCR 提字 / 扫码  O", iconTint: StudioTheme.inkPrimary) {
+                featureChip(id: "ocr", symbol: "doc.text.viewfinder", title: L10n.tr("OCR"), hint: L10n.tr("Offline OCR & QR Scan  O"), iconTint: StudioTheme.inkPrimary) {
                     onAction(.ocr)
                 }
-                featureChip(id: "table", symbol: "tablecells", title: "表格", hint: "提取表格 Excel / CSV  E", iconTint: Color(hex: 0x059669)) {
+                featureChip(id: "table", symbol: "tablecells", title: L10n.tr("Table"), hint: L10n.tr("Extract Table (Excel / CSV)  E"), iconTint: Color(hex: 0x059669)) {
                     onAction(.table)
                 }
-                featureChip(id: "trans", symbol: "character.bubble", title: "翻译", hint: "原位 / 双语识图翻译  L", iconTint: Color(hex: 0x7C3AED)) {
+                featureChip(id: "trans", symbol: "character.bubble", title: L10n.tr("Translate"), hint: L10n.tr("In-Place / Bilingual Translation  L"), iconTint: Color(hex: 0x7C3AED)) {
                     onAction(.translate)
                 }
-                featureChip(id: "ai", symbol: "sparkles", title: "AI", hint: "DeepSeek 多模态识图问答  A", iconTint: Color(hex: 0x4F46E5)) {
+                featureChip(id: "ai", symbol: "sparkles", title: "AI", hint: L10n.tr("AI Vision Q&A  A"), iconTint: Color(hex: 0x4F46E5)) {
                     onAction(.ai)
                 }
-                featureChip(id: "drive", symbol: "externaldrive.badge.icloud", title: "Drive", hint: "直存 Google Drive + AI 命名  G", iconTint: Color(hex: 0x16A34A)) {
+                featureChip(id: "drive", symbol: "externaldrive.badge.icloud", title: "Drive", hint: L10n.tr("Save to Google Drive + AI Naming  G"), iconTint: Color(hex: 0x16A34A)) {
                     onAction(.googleDrive)
                 }
             }
@@ -305,7 +306,7 @@ struct CaptureToolbarDockView: View {
 
                 // 无级自由尺寸控制（滑块 + 微调按钮 + 像素显示）
                 HStack(spacing: 6) {
-                    Text("大小")
+                    Text(L10n.tr("Size"))
                         .font(.system(size: 11, weight: .medium))
                         .foregroundStyle(StudioTheme.inkSecondary)
 
@@ -374,7 +375,7 @@ struct CaptureToolbarDockView: View {
                             .buttonStyle(.plain)
                         }
                         Spacer()
-                        Text("共 170 款")
+                        Text(L10n.tr("170 Built-In"))
                             .font(.system(size: 10))
                             .foregroundStyle(StudioTheme.inkMuted)
                     }
@@ -410,7 +411,7 @@ struct CaptureToolbarDockView: View {
             case .symbol:
                 VStack(alignment: .leading, spacing: 8) {
                     HStack(spacing: 8) {
-                        Text("图标配色")
+                        Text(L10n.tr("Icon Color"))
                             .font(.system(size: 11, weight: .medium))
                             .foregroundStyle(StudioTheme.inkSecondary)
                         colorDotRow
@@ -464,7 +465,7 @@ struct CaptureToolbarDockView: View {
                             HStack(spacing: 4) {
                                 Image(systemName: "plus.circle.fill")
                                     .font(.system(size: 12))
-                                Text("导入本地表情包 / PNG 透明图标")
+                                Text(L10n.tr("Import Custom Stickers / Transparent PNG Icons"))
                                     .font(.system(size: 11.5, weight: .semibold))
                             }
                             .foregroundStyle(StudioTheme.accent)
@@ -475,7 +476,7 @@ struct CaptureToolbarDockView: View {
                         .buttonStyle(.plain)
 
                         Spacer()
-                        Text("已存 \(stickerLib.customStickers.count) 张")
+                        Text(L10n.tr("{count} saved", ["count": "\(stickerLib.customStickers.count)"]))
                             .font(.system(size: 11))
                             .foregroundStyle(StudioTheme.inkMuted)
                     }
@@ -483,7 +484,7 @@ struct CaptureToolbarDockView: View {
                     if stickerLib.customStickers.isEmpty {
                         HStack {
                             Spacer()
-                            Text("支持导入 PNG / JPG / WebP / GIF 表情包或印章，一次导入永久复用")
+                            Text(L10n.tr("Import PNG / JPG / WebP / GIF stickers or stamps once and reuse anytime"))
                                 .font(.system(size: 11.5))
                                 .foregroundStyle(StudioTheme.inkMuted)
                                 .padding(.vertical, 24)
@@ -529,7 +530,7 @@ struct CaptureToolbarDockView: View {
 
             // 底栏操作微提示 + 选中时一键删除按钮
             HStack(spacing: 8) {
-                Text("点击画布盖章 · 按住可直接拉出大小 · 拖拽四角蓝点或滚轮自由缩放")
+                Text(L10n.tr("Click to stamp · Drag to size · Drag corners or scroll to resize"))
                     .font(.system(size: 10.5))
                     .foregroundStyle(StudioTheme.inkMuted)
                 Spacer(minLength: 4)
@@ -540,7 +541,7 @@ struct CaptureToolbarDockView: View {
                         HStack(spacing: 3) {
                             Image(systemName: "trash")
                                 .font(.system(size: 10, weight: .semibold))
-                            Text("删除选中 ⌫")
+                            Text(L10n.tr("Delete ⌫"))
                                 .font(.system(size: 10.5, weight: .semibold))
                         }
                         .foregroundStyle(StudioTheme.danger)
@@ -593,7 +594,7 @@ struct CaptureToolbarDockView: View {
                 Button {
                     onAction(.deleteSelected)
                 } label: {
-                    Label("删除选中", systemImage: "trash")
+                    Label(L10n.tr("Delete Selected"), systemImage: "trash")
                         .font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(StudioTheme.danger)
                 }
@@ -631,7 +632,7 @@ struct CaptureToolbarDockView: View {
             if state.activeTool == .rectangle || state.activeTool == .ellipse {
                 Rectangle().fill(StudioTheme.divider).frame(width: 1, height: 14)
                 HStack(spacing: 3) {
-                    ForEach([(false, "实线"), (true, "虚线")], id: \.0) { dashed, title in
+                    ForEach([(false, L10n.tr("Line")), (true, L10n.tr("Dashed"))], id: \.0) { dashed, title in
                         let active = (state.shapeDashed == dashed)
                         Button {
                             state.shapeDashed = dashed
@@ -694,7 +695,7 @@ struct CaptureToolbarDockView: View {
             HStack(spacing: 6) {
                 Image(systemName: "qrcode.viewfinder")
                     .font(.system(size: 13.5, weight: .semibold))
-                Text(code.url != nil ? "打开二维码链接" : "复制二维码")
+                Text(code.url != nil ? L10n.tr("Open QR Link") : L10n.tr("Copy QR Code"))
                     .font(.system(size: 12, weight: .semibold))
                 Image(systemName: "arrow.up.right")
                     .font(.system(size: 11, weight: .bold))
@@ -726,7 +727,7 @@ struct CaptureToolbarDockView: View {
     private var selectionShapeToggleBtn: some View {
         let isEllipse = (state.selectionShape == .ellipse)
         let hovered = (state.hoveredID == "selShape")
-        let hint = isEllipse ? "当前：圆形/椭圆透明裁剪（点击或按 X 切回矩形）" : "切换为圆形/椭圆截图选区（支持透明底）  X"
+        let hint = isEllipse ? L10n.tr("Mode: Circle/Ellipse Crop (Click or press X for Rectangle)") : L10n.tr("Toggle Circle/Ellipse Crop (Transparent PNG)  X")
 
         return Button {
             onAction(.toggleSelectionShape)
@@ -853,7 +854,7 @@ struct CaptureToolbarDockView: View {
             HStack(spacing: 4) {
                 Image(systemName: "checkmark")
                     .font(.system(size: 12, weight: .bold))
-                Text("复制")
+                Text(L10n.tr("Copy"))
                     .font(.system(size: 12, weight: .semibold))
             }
             .foregroundStyle(.white)
@@ -880,7 +881,7 @@ struct CaptureToolbarDockView: View {
         .buttonStyle(.plain)
         .onHover { isOver in
             state.hoveredID = isOver ? "copy" : (state.hoveredID == "copy" ? nil : state.hoveredID)
-            state.hoveredHint = isOver ? "复制到剪贴板  ↩" : (state.hoveredHint == "复制到剪贴板  ↩" ? nil : state.hoveredHint)
+            state.hoveredHint = isOver ? L10n.tr("Copy to Clipboard  ↩") : (state.hoveredHint == L10n.tr("Copy to Clipboard  ↩") ? nil : state.hoveredHint)
         }
     }
 }

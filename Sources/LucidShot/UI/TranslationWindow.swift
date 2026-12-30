@@ -25,10 +25,10 @@ final class TranslationWindowController {
             backing: .buffered,
             defer: false
         )
-        window.title = "LucidShot · 识图翻译"
+        window.title = L10n.tr("LucidShot · Image Translation")
         StudioWindowChrome.apply(to: window, floating: true)
         window.center()
-        window.contentViewController = NSHostingController(rootView: view)
+        window.contentViewController = NSHostingController(rootView: LocalizedRootContainer { view })
 
         WindowLifecycleRegistry.shared.register(window)
 
@@ -39,9 +39,15 @@ final class TranslationWindowController {
 }
 
 private enum TranslationViewTab: String, CaseIterable, Identifiable {
-    case overlay = "原位译图"
-    case bilingual = "双语对照"
+    case overlay = "overlay"
+    case bilingual = "bilingual"
     var id: String { rawValue }
+    var displayName: String {
+        switch self {
+        case .overlay: return L10n.tr("In-Place Overlay")
+        case .bilingual: return L10n.tr("Bilingual Side-by-Side")
+        }
+    }
 }
 
 @MainActor
@@ -108,15 +114,15 @@ private struct TranslationWindowView: View {
         VStack(spacing: 0) {
             // 顶栏控制条
             HStack(spacing: 10) {
-                Picker("视图", selection: $model.selectedTab) {
+                Picker(L10n.tr("View"), selection: $model.selectedTab) {
                     ForEach(TranslationViewTab.allCases) { tab in
-                        Text(tab.rawValue).tag(tab)
+                        Text(tab.displayName).tag(tab)
                     }
                 }
                 .pickerStyle(.segmented)
                 .frame(width: 170)
 
-                Picker("目标语言", selection: $model.targetLanguage) {
+                Picker(L10n.tr("Target Language"), selection: $model.targetLanguage) {
                     ForEach(TranslationTargetLanguage.allCases) { lang in
                         Text(lang.displayName).tag(lang)
                     }
@@ -127,9 +133,9 @@ private struct TranslationWindowView: View {
                     model.translate()
                 }
 
-                Picker("引擎", selection: $model.engineMode) {
-                    Text("极速原位（免 Key）").tag(TranslationEngineMode.freeFast)
-                    Text("AI 大模型直译").tag(TranslationEngineMode.aiVision)
+                Picker(L10n.tr("Engine"), selection: $model.engineMode) {
+                    Text(L10n.tr("Fast In-Place (No Key)")).tag(TranslationEngineMode.freeFast)
+                    Text(L10n.tr("AI Vision Translation")).tag(TranslationEngineMode.aiVision)
                 }
                 .labelsHidden()
                 .frame(width: 160)
@@ -145,10 +151,10 @@ private struct TranslationWindowView: View {
                     Image(systemName: "arrow.clockwise")
                 }
                 .buttonStyle(StudioSecondaryButtonStyle(compact: true))
-                .help("重新翻译")
+                .help(L10n.tr("Re-Translate"))
                 .disabled(model.isLoading)
 
-                Button("深度问 AI") {
+                Button(L10n.tr("Ask AI")) {
                     onAskAI()
                 }
                 .buttonStyle(StudioSecondaryButtonStyle(compact: true))
@@ -166,7 +172,7 @@ private struct TranslationWindowView: View {
                 if model.isLoading {
                     VStack(spacing: 12) {
                         ProgressView()
-                        Text(model.engineMode == .aiVision ? "AI 正在结合画面语境精准翻译…" : "正在离线 OCR 识别并渲染原位译图…")
+                        Text(model.engineMode == .aiVision ? L10n.tr("Translating with AI vision context…") : L10n.tr("Running offline OCR & rendering in-place translation…"))
                             .font(StudioTheme.fontCaption)
                             .foregroundStyle(StudioTheme.inkSecondary)
                     }
@@ -181,10 +187,10 @@ private struct TranslationWindowView: View {
                             .foregroundStyle(StudioTheme.inkSecondary)
                             .padding(.horizontal, 36)
                         HStack(spacing: 10) {
-                            Button("重试") { model.translate() }
+                            Button(L10n.tr("Retry")) { model.translate() }
                                 .buttonStyle(StudioPrimaryButtonStyle(compact: true))
                             if model.engineMode == .aiVision {
-                                Button("切回免 Key 极速翻译") {
+                                Button(L10n.tr("Switch to Fast Mode (No Key)")) {
                                     model.engineMode = .freeFast
                                 }
                                 .buttonStyle(StudioSecondaryButtonStyle(compact: true))
@@ -210,7 +216,7 @@ private struct TranslationWindowView: View {
                     } else {
                         HSplitView {
                             VStack(alignment: .leading, spacing: 10) {
-                                Text("原图与原文")
+                                Text(L10n.tr("Original Image & Text"))
                                     .font(StudioTheme.fontCaptionMedium)
                                     .foregroundStyle(StudioTheme.inkSecondary)
                                 Image(nsImage: model.originalImage)
@@ -235,7 +241,7 @@ private struct TranslationWindowView: View {
 
                             VStack(alignment: .leading, spacing: 10) {
                                 HStack {
-                                    Text("译文（\(model.targetLanguage.displayName)）")
+                                    Text(L10n.tr("Translation ({lang})", ["lang": model.targetLanguage.displayName]))
                                         .font(StudioTheme.fontCaptionMedium)
                                         .foregroundStyle(StudioTheme.inkSecondary)
                                     Spacer()
@@ -265,20 +271,20 @@ private struct TranslationWindowView: View {
             // 底部动作条
             HStack(spacing: 10) {
                 if let overlayImg = model.result?.overlayImage {
-                    Button("原位译图置顶贴图") { onPinImage(overlayImg) }
+                    Button(L10n.tr("Pin Translated Image")) { onPinImage(overlayImg) }
                         .buttonStyle(StudioSecondaryButtonStyle(compact: true))
-                    Button("译图存 Google Drive") { onGoogleDriveImage(overlayImg) }
+                    Button(L10n.tr("Save Translated Image to Drive")) { onGoogleDriveImage(overlayImg) }
                         .buttonStyle(StudioSecondaryButtonStyle(compact: true))
-                    Button("复制译图") {
+                    Button(L10n.tr("Copy Translated Image")) {
                         ScreenCaptureService.copyToPasteboard(overlayImg)
-                        HUDToast.show(title: "已复制原位译图", icon: "doc.on.doc.fill", accentColor: StudioTheme.nsAccent)
+                        HUDToast.show(title: L10n.tr("Translated Image Copied"), icon: "doc.on.doc.fill", accentColor: StudioTheme.nsAccent)
                     }
                     .buttonStyle(StudioSecondaryButtonStyle(compact: true))
                 }
 
                 Spacer()
 
-                Button(model.copied ? "已复制译文" : "复制译文") {
+                Button(model.copied ? L10n.tr("Translation Copied") : L10n.tr("Copy Translation")) {
                     model.copyTranslatedText()
                 }
                 .buttonStyle(StudioPrimaryButtonStyle(compact: false))

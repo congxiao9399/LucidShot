@@ -1,5 +1,6 @@
 import Foundation
 import AppKit
+import LucidShotCore
 
 struct GoogleDriveMountInfo {
     let accountLabel: String
@@ -14,11 +15,11 @@ enum GoogleDriveSaveError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .notDetected:
-            return "未检测到 Google Drive 本地挂载目录，请在设置中手动指定您的 Google Drive 文件夹。"
+            return L10n.tr("Google Drive local mount not detected. Please choose a custom folder in Settings.")
         case .encodeFailed:
-            return "无法将截图编码为 PNG 图片。"
+            return L10n.tr("Failed to encode screenshot as PNG.")
         case .writeFailed(let msg):
-            return "写入 Google Drive 失败：\(msg)"
+            return L10n.tr("Failed to write to Google Drive: {message}", ["message": msg])
         }
     }
 }
@@ -40,7 +41,10 @@ final class GoogleDriveService {
 
         for entry in entries where entry.lastPathComponent.hasPrefix("GoogleDrive-") {
             let account = String(entry.lastPathComponent.dropFirst("GoogleDrive-".count))
-            let candidates = ["我的云端硬盘", "My Drive"]
+            let candidates = [
+                "My Drive", "我的云端硬盘", "我的雲端硬碟", "マイドライブ", "내 드라이브",
+                "Mi unidad", "Mon Drive", "Il mio Drive", "Meine Ablage", "ملفاتي"
+            ]
             for name in candidates {
                 let candidateURL = entry.appendingPathComponent(name, isDirectory: true)
                 var isDir: ObjCBool = false
@@ -116,16 +120,17 @@ final class GoogleDriveService {
         return fileURL
     }
 
-    /// 异步调用 DeepSeek 为已存入 Google Drive 的截图生成语义化中文文件名并原位重命名
+    /// 异步调用 AI 为已存入 Google Drive 的截图生成语义化文件名并原位重命名
     static func renameWithAISemanticTitle(fileURL: URL, image: NSImage) async -> URL? {
         guard AppSettings.shared.googleDriveSmartAINaming,
               AppSettings.shared.isAIConfigured else {
             return nil
         }
 
+        let targetLang = L10n.currentLanguage.aiPromptLanguageName
         let prompt = """
-        请用 4 到 14 个简体中文字准确概括这张截图的核心主题，作为归档文件名。
-        严格要求：只输出纯文本标题本身，不要包含日期、扩展名、引号、标点符号、书名号或斜杠。
+        Summarize the main topic of this screenshot in 3 to 8 concise words in \(targetLang) for use as an archive filename.
+        Strict requirements: output only the plain title text itself without any date, file extension, quotes, punctuation, or slashes.
         """
 
         guard let rawTitle = try? await AIVisionService.completeOnce(image: image, prompt: prompt) else {
@@ -259,7 +264,7 @@ final class GoogleDriveService {
         tsFmt.dateFormat = "yyyyMMdd_HHmmss"
 
         let panel = NSSavePanel()
-        panel.title = "保存截图到本地"
+        panel.title = L10n.tr("Save Screenshot Locally")
         panel.directoryURL = dirURL
         panel.nameFieldStringValue = "LucidShot_\(tsFmt.string(from: Date())).png"
         panel.allowedContentTypes = [.png]
@@ -274,7 +279,7 @@ final class GoogleDriveService {
             try pngData.write(to: dest, options: .atomic)
             return dest
         } catch {
-            HUDToast.show(title: "保存失败", subtitle: error.localizedDescription, icon: "xmark.octagon.fill", accentColor: .systemRed)
+            HUDToast.show(title: L10n.tr("Save Failed"), subtitle: error.localizedDescription, icon: "xmark.octagon.fill", accentColor: .systemRed)
             return nil
         }
     }

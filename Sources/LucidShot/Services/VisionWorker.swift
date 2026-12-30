@@ -4,6 +4,7 @@ import ImageIO
 import UniformTypeIdentifiers
 import Vision
 import Darwin
+import LucidShotCore
 
 /// 独立瞬态 Vision 子进程调度器：
 /// 将 Apple Vision（OCR / 二维码）隔离到短生命周期子进程执行，任务完成立刻 exit(0)，
@@ -221,7 +222,7 @@ enum VisionWorker {
                         cont.resume(returning: stdoutData)
                     } else {
                         let msg = String(data: stderrData, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-                        cont.resume(throwing: OCRError.visionFailed(msg.isEmpty ? "子进程退出码 \(proc.terminationStatus)" : msg))
+                        cont.resume(throwing: OCRError.visionFailed(msg.isEmpty ? L10n.tr("Worker exited with code {code}", ["code": "\(proc.terminationStatus)"]) : msg))
                     }
                 }
             }

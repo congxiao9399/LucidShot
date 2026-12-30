@@ -24,6 +24,14 @@ final class AppSettings: ObservableObject {
 
     private let store: AppSettingsStore
 
+    // Interface language (defaults to English; applies immediately)
+    @Published var appLanguage: AppLanguage {
+        didSet {
+            store.appLanguage = appLanguage
+            L10n.setLanguage(appLanguage)
+        }
+    }
+
     // AI 配置（默认 DeepSeek 最新多模态模型 deepseek-flash）
     @Published var aiProvider: AIProviderKind {
         didSet { store.aiProvider = aiProvider }
@@ -141,6 +149,8 @@ final class AppSettings: ObservableObject {
 
     private init(store: AppSettingsStore = .shared) {
         self.store = store
+        self.appLanguage = store.appLanguage
+        L10n.setLanguage(store.appLanguage)
         self.aiProvider = store.aiProvider
         self.aiBaseURL = store.aiBaseURL
         self.aiModel = store.aiModel

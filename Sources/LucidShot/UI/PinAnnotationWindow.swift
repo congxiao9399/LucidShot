@@ -2,6 +2,7 @@ import Foundation
 import AppKit
 import SwiftUI
 import UniformTypeIdentifiers
+import LucidShotCore
 
 /// 贴图二次标注编辑器（支持矩形 / 箭头 / 画笔 / 荧光笔 / 序号 / 文字 / 表情包贴纸 / 马赛克 / 高斯模糊 / 撤销）
 @MainActor
@@ -24,7 +25,7 @@ final class PinAnnotationWindowController {
             backing: .buffered,
             defer: false
         )
-        window.title = "LucidShot · 贴图二次标注"
+        window.title = L10n.tr("LucidShot · Pin Annotation")
         StudioWindowChrome.apply(to: window, floating: true)
         window.center()
 
@@ -38,7 +39,7 @@ final class PinAnnotationWindowController {
             },
             onCopy: { edited in
                 ScreenCaptureService.copyToPasteboard(edited)
-                HUDToast.show(title: "已复制标注后图片", icon: "doc.on.doc.fill", accentColor: StudioTheme.nsAccent)
+                HUDToast.show(title: L10n.tr("Annotated Image Copied"), icon: "doc.on.doc.fill", accentColor: StudioTheme.nsAccent)
             },
             onGoogleDrive: { edited in
                 onGoogleDrive(edited)
@@ -115,17 +116,17 @@ private final class PinAnnotationEditorContainer: NSView {
         topBar.addSubview(stack)
 
         let tools: [(AnnotationTool, String, String)] = [
-            (.select, "cursorarrow", "点选移动/删除 (D)"),
-            (.rectangle, "rectangle", "矩形框（按住 Shift 正方形）(R)"),
-            (.ellipse, "circle", "圆形/椭圆框（按住 Shift 正圆）(C)"),
-            (.arrow, "arrow.up.right", "箭头（点击可选 5 种样式）(V)"),
-            (.brush, "scribble.variable", "画笔 (B)"),
-            (.highlighter, "highlighter", "半透明荧光笔 (H)"),
-            (.stepNumber, "1.circle.fill", "序号标号 ①②③ (N)"),
-            (.text, "character.cursor.ibeam", "文字标注 (T)"),
-            (.sticker, "face.smiling", "表情包 / 图标贴纸 (K)"),
-            (.mosaic, "checkerboard.rectangle", "像素马赛克 (M)"),
-            (.blur, "drop.halffull", "高斯模糊 (F)")
+            (.select, "cursorarrow", L10n.tr("Select / Move / Delete (D)")),
+            (.rectangle, "rectangle", L10n.tr("Rectangle (Hold Shift for Square) (R)")),
+            (.ellipse, "circle", L10n.tr("Ellipse (Hold Shift for Circle) (C)")),
+            (.arrow, "arrow.up.right", L10n.tr("Arrow (Click for 5 Styles) (V)")),
+            (.brush, "scribble.variable", L10n.tr("Brush (B)")),
+            (.highlighter, "highlighter", L10n.tr("Highlighter (H)")),
+            (.stepNumber, "1.circle.fill", L10n.tr("Step Numbers ①②③ (N)")),
+            (.text, "character.cursor.ibeam", L10n.tr("Text Annotation (T)")),
+            (.sticker, "face.smiling", L10n.tr("Emoji / Icon Stickers (K)")),
+            (.mosaic, "checkerboard.rectangle", L10n.tr("Pixel Mosaic (M)")),
+            (.blur, "drop.halffull", L10n.tr("Gaussian Blur (F)"))
         ]
 
         for (tool, sym, tip) in tools {
@@ -150,9 +151,9 @@ private final class PinAnnotationEditorContainer: NSView {
 
         let undoBtn = NSButton()
         undoBtn.isBordered = false
-        undoBtn.image = NSImage(systemSymbolName: "arrow.uturn.backward", accessibilityDescription: "撤销")
+        undoBtn.image = NSImage(systemSymbolName: "arrow.uturn.backward", accessibilityDescription: L10n.tr("Undo"))
         undoBtn.contentTintColor = StudioTheme.nsInkPrimary
-        undoBtn.toolTip = "撤销 (⌘Z)"
+        undoBtn.toolTip = L10n.tr("Undo (⌘Z)")
         undoBtn.target = self
         undoBtn.action = #selector(onUndo)
         undoBtn.translatesAutoresizingMaskIntoConstraints = false
@@ -192,9 +193,9 @@ private final class PinAnnotationEditorContainer: NSView {
         spacer.setContentHuggingPriority(.defaultLow, for: .horizontal)
         stack.addArrangedSubview(spacer)
 
-        stack.addArrangedSubview(makeActionBtn("复制", primary: false, sel: #selector(onCopyClick)))
-        stack.addArrangedSubview(makeActionBtn("存 Drive", primary: false, sel: #selector(onDriveClick)))
-        stack.addArrangedSubview(makeActionBtn("应用到贴图", primary: true, sel: #selector(onApplyClick)))
+        stack.addArrangedSubview(makeActionBtn(L10n.tr("Copy"), primary: false, sel: #selector(onCopyClick)))
+        stack.addArrangedSubview(makeActionBtn(L10n.tr("Save to Drive"), primary: false, sel: #selector(onDriveClick)))
+        stack.addArrangedSubview(makeActionBtn(L10n.tr("Apply to Pin"), primary: true, sel: #selector(onApplyClick)))
 
         canvas.translatesAutoresizingMaskIntoConstraints = false
         addSubview(canvas)
@@ -287,7 +288,7 @@ private final class PinAnnotationEditorContainer: NSView {
             self?.canvas.activeArrowStyle = style
             self?.arrowStylePopover?.performClose(nil)
         }
-        pop.contentViewController = NSHostingController(rootView: view)
+        pop.contentViewController = NSHostingController(rootView: LocalizedRootContainer { view })
         pop.contentSize = NSSize(width: 296, height: 64)
         pop.show(relativeTo: button.bounds, of: button, preferredEdge: .maxY)
         arrowStylePopover = pop
@@ -318,7 +319,7 @@ private final class PinAnnotationEditorContainer: NSView {
                 self?.importStickerImage()
             }
         )
-        pop.contentViewController = NSHostingController(rootView: pickerView)
+        pop.contentViewController = NSHostingController(rootView: LocalizedRootContainer { pickerView })
         pop.contentSize = NSSize(width: 432, height: 308)
         pop.show(relativeTo: button.bounds, of: button, preferredEdge: .maxY)
         stickerPopover = pop
@@ -327,7 +328,7 @@ private final class PinAnnotationEditorContainer: NSView {
     private func importStickerImage() {
         stickerPopover?.performClose(nil)
         let panel = NSOpenPanel()
-        panel.title = "导入本地表情包 / PNG 透明图标"
+        panel.title = L10n.tr("Import Custom Stickers / Transparent PNG Icons")
         panel.canChooseFiles = true
         panel.canChooseDirectories = false
         panel.allowsMultipleSelection = true
@@ -345,7 +346,7 @@ private final class PinAnnotationEditorContainer: NSView {
                 canvas.activeSticker = .customImage(last.filename)
                 canvas.activeTool = .sticker
                 updateToolSelectionUI()
-                HUDToast.show(title: "已导入自定义贴纸", subtitle: "点击贴图画面即可盖章", icon: "face.smiling.fill", accentColor: StudioTheme.nsAccent, duration: 2.0)
+                HUDToast.show(title: L10n.tr("Custom Sticker Imported"), subtitle: L10n.tr("Click anywhere on the pin to stamp"), icon: "face.smiling.fill", accentColor: StudioTheme.nsAccent, duration: 2.0)
             }
         }
     }
@@ -654,7 +655,7 @@ private final class PinAnnotationCanvasView: NSView, NSTextFieldDelegate {
         tf.backgroundColor = NSColor(white: 0.08, alpha: 0.85)
         tf.isBezeled = true
         tf.focusRingType = .none
-        tf.placeholderString = "输入文字，回车确认"
+        tf.placeholderString = L10n.tr("Type text, press Enter")
         tf.delegate = self
         addSubview(tf)
         window?.makeFirstResponder(tf)
@@ -797,7 +798,7 @@ private struct PinStickerPopoverView: View {
                 Spacer(minLength: 4)
 
                 HStack(spacing: 5) {
-                    Text("大小")
+                    Text(L10n.tr("Size"))
                         .font(.system(size: 10.5, weight: .medium))
                         .foregroundStyle(StudioTheme.inkSecondary)
                     Slider(value: sizeBinding, in: 18...240)
@@ -831,7 +832,7 @@ private struct PinStickerPopoverView: View {
                                 .buttonStyle(.plain)
                             }
                             Spacer()
-                            Text("共 170 款")
+                            Text(L10n.tr("170 Built-In"))
                                 .font(.system(size: 10))
                                 .foregroundStyle(StudioTheme.inkMuted)
                         }
@@ -889,7 +890,7 @@ private struct PinStickerPopoverView: View {
                             HStack(spacing: 5) {
                                 Image(systemName: "plus.circle.fill")
                                     .font(.system(size: 12))
-                                Text("导入本地表情包 / PNG 图标")
+                                Text(L10n.tr("Import Custom Stickers / PNG Icons"))
                                     .font(.system(size: 11.5, weight: .medium))
                             }
                             .foregroundStyle(StudioTheme.accent)
@@ -900,7 +901,7 @@ private struct PinStickerPopoverView: View {
                         .buttonStyle(.plain)
 
                         if lib.customStickers.isEmpty {
-                            Text("暂未导入自定义贴纸，支持 PNG / JPG / WebP / GIF")
+                            Text(L10n.tr("No custom stickers imported yet (PNG / JPG / WebP / GIF)"))
                                 .font(.system(size: 11))
                                 .foregroundStyle(StudioTheme.inkMuted)
                                 .frame(maxWidth: .infinity, alignment: .center)
@@ -930,7 +931,7 @@ private struct PinStickerPopoverView: View {
                 }
             }
 
-            Text("点画面盖章 · 按住可直接拉大小 · 拖四角蓝点或滚轮自由缩放")
+            Text(L10n.tr("Click to stamp · Hold & drag to size · Drag corners or scroll to scale"))
                 .font(.system(size: 10))
                 .foregroundStyle(StudioTheme.inkMuted)
         }

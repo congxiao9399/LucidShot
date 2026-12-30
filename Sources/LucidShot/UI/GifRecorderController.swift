@@ -2,6 +2,7 @@ import Foundation
 import AppKit
 import SwiftUI
 import CoreGraphics
+import LucidShotCore
 
 /// 截图区域 GIF 录制交互控制器（虚线选区框 + 磨砂控制栏 + 实时计时与帧数）
 @MainActor
@@ -111,7 +112,7 @@ final class GifRecorderController {
         panel.hasShadow = true
         panel.isMovableByWindowBackground = true
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
-        panel.contentViewController = NSHostingController(rootView: hudView)
+        panel.contentViewController = NSHostingController(rootView: LocalizedRootContainer { hudView })
         panel.orderFrontRegardless()
         self.hudPanel = panel
     }
@@ -195,7 +196,7 @@ final class GifRecorderController {
                 self?.stopInternal()
                 cb?(nil)
                 HUDToast.show(
-                    title: "GIF 生成失败",
+                    title: L10n.tr("GIF Export Failed"),
                     subtitle: error.localizedDescription,
                     icon: "exclamationmark.triangle.fill",
                     accentColor: .systemOrange
@@ -306,7 +307,7 @@ private struct GifRecorderHUDView: View {
 
                 Rectangle().fill(StudioTheme.divider).frame(width: 1, height: 18)
 
-                Picker("帧率", selection: $model.fps) {
+                Picker(L10n.tr("Frame Rate"), selection: $model.fps) {
                     Text("10fps").tag(10)
                     Text("15fps").tag(15)
                     Text("20fps").tag(20)
@@ -314,20 +315,20 @@ private struct GifRecorderHUDView: View {
                 .labelsHidden()
                 .frame(width: 72)
 
-                Toggle("含指针", isOn: $model.showsCursor)
+                Toggle(L10n.tr("Cursor"), isOn: $model.showsCursor)
                     .toggleStyle(.checkbox)
                     .font(StudioTheme.fontCaptionMedium)
                     .foregroundStyle(StudioTheme.inkSecondary)
 
                 Spacer(minLength: 4)
 
-                Button("取消") { onCancel() }
+                Button(L10n.tr("Cancel")) { onCancel() }
                     .buttonStyle(StudioSecondaryButtonStyle(compact: true))
 
                 Button {
                     onStartOrResume()
                 } label: {
-                    Label("开始录制", systemImage: "record.circle")
+                    Label(L10n.tr("Start Recording"), systemImage: "record.circle")
                 }
                 .buttonStyle(StudioPrimaryButtonStyle(compact: true))
 
@@ -339,7 +340,7 @@ private struct GifRecorderHUDView: View {
                     Text(model.formattedClock)
                         .font(.system(size: 13.5, weight: .semibold, design: .monospaced))
                         .foregroundStyle(StudioTheme.inkPrimary)
-                    Text("· \(model.frameCount) 帧")
+                    Text(L10n.tr("· {count} frames", ["count": "\(model.frameCount)"]))
                         .font(StudioTheme.fontMonoCaption)
                         .foregroundStyle(StudioTheme.inkSecondary)
                 }
@@ -350,31 +351,31 @@ private struct GifRecorderHUDView: View {
                     Button {
                         onPause()
                     } label: {
-                        Label("暂停", systemImage: "pause.fill")
+                        Label(L10n.tr("Pause"), systemImage: "pause.fill")
                     }
                     .buttonStyle(StudioSecondaryButtonStyle(compact: true))
                 } else {
                     Button {
                         onStartOrResume()
                     } label: {
-                        Label("继续", systemImage: "play.fill")
+                        Label(L10n.tr("Resume"), systemImage: "play.fill")
                     }
                     .buttonStyle(StudioSecondaryButtonStyle(compact: true))
                 }
 
-                Button("取消") { onCancel() }
+                Button(L10n.tr("Cancel")) { onCancel() }
                     .buttonStyle(StudioSecondaryButtonStyle(compact: true))
 
                 Button {
                     onStopAndExport()
                 } label: {
-                    Label("完成生成", systemImage: "stop.fill")
+                    Label(L10n.tr("Finish GIF"), systemImage: "stop.fill")
                 }
                 .buttonStyle(StudioPrimaryButtonStyle(compact: true))
 
             case .encoding:
                 ProgressView().controlSize(.small)
-                Text("正在高速封装高清 GIF 动图（\(model.frameCount) 帧）…")
+                Text(L10n.tr("Encoding animated GIF ({count} frames)…", ["count": "\(model.frameCount)"]))
                     .font(StudioTheme.fontBodyMedium)
                     .foregroundStyle(StudioTheme.inkPrimary)
                 Spacer()

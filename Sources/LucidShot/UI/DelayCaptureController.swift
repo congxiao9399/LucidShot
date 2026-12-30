@@ -1,6 +1,7 @@
 import Foundation
 import AppKit
 import SwiftUI
+import LucidShotCore
 
 /// 延时截图倒计时浮窗（支持 3 秒 / 5 秒，方便先点开下拉菜单或悬停提示再自动冻结画面）
 @MainActor
@@ -16,7 +17,7 @@ final class DelayCaptureController {
             self?.cancel()
         })
 
-        let hosting = NSHostingController(rootView: view)
+        let hosting = NSHostingController(rootView: LocalizedRootContainer { view })
         let size = CGSize(width: 156, height: 64)
         let screen = NSScreen.screens.first(where: { $0.frame.contains(NSEvent.mouseLocation) }) ?? NSScreen.main
         let visible = screen?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
@@ -102,10 +103,10 @@ private struct DelayCountdownOrbView: View {
             }
 
             VStack(alignment: .leading, spacing: 2) {
-                Text("延时截图")
+                Text(L10n.tr("Delayed Capture"))
                     .font(StudioTheme.fontBodyMedium)
                     .foregroundStyle(StudioTheme.inkPrimary)
-                Text("点击取消")
+                Text(L10n.tr("Click to Cancel"))
                     .font(StudioTheme.fontCaption)
                     .foregroundStyle(StudioTheme.inkSecondary)
             }
