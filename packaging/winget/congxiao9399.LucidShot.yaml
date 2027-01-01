@@ -1,5 +1,5 @@
 PackageIdentifier: congxiao9399.LucidShot
-PackageVersion: 1.3.0
+PackageVersion: 1.3.1
 PackageLocale: en-US
 Publisher: LucidShot Contributors
 PublisherUrl: https://github.com/congxiao9399/LucidShot
@@ -20,7 +20,7 @@ Tags:
 Installers:
   - Architecture: x64
     InstallerType: inno
-    InstallerUrl: https://github.com/congxiao9399/LucidShot/releases/download/v1.3.0/LucidShot-1.3.0-win-x64-Setup.exe
-    InstallerSha256: 6CE9C17A7377EECC64C17B4ECB405559ABFEB2493077F06CD9FDA2216B64532A
+    InstallerUrl: https://github.com/congxiao9399/LucidShot/releases/download/v1.3.1/LucidShot-1.3.1-win-x64-Setup.exe
+    InstallerSha256: 23BC5DEC4BA273C8E405C1ED89993100687AE4053DC6F648862A10B92C5B1A6C
 ManifestType: singleton
 ManifestVersion: 1.6.0
