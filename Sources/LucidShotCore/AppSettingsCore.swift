@@ -336,7 +336,7 @@ public final class AppSettingsStore {
         self.enableAutoSnap = defaults.object(forKey: "enableAutoSnap") as? Bool ?? true
         self.showMagnifier = defaults.object(forKey: "showMagnifier") as? Bool ?? true
         self.playCaptureSound = defaults.object(forKey: "playCaptureSound") as? Bool ?? true
-        self.appearanceMode = defaults.string(forKey: "appearanceMode").flatMap(AppAppearanceMode.init(rawValue:)) ?? .light
+        self.appearanceMode = defaults.string(forKey: "appearanceMode").flatMap(AppAppearanceMode.init(rawValue:)) ?? .system
 
         // Recording defaults
         let savedFPS = defaults.integer(forKey: "rec_fps")
@@ -399,22 +399,63 @@ public final class AppSettingsStore {
         aiModel = preset.model
     }
 
+    private static let machineEncryptionKey: SymmetricKey = {
+        let uuid = hardwarePlatformUUID() ?? ProcessInfo.processInfo.hostName
+        let material = Data("io.github.congxiao9399.LucidShot.cred.v1|\(uuid)|\(NSUserName())".utf8)
+        let digest = SHA256.hash(data: material)
+        return SymmetricKey(data: digest)
+    }()
+
+    private static func hardwarePlatformUUID() -> String? {
+        let service = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("IOPlatformExpertDevice"))
+        guard service != 0 else { return nil }
+        defer { IOObjectRelease(service) }
+        guard let cfProp = IORegistryEntryCreateCFProperty(service, "IOPlatformUUID" as CFString, kCFAllocatorDefault, 0)?.takeRetainedValue() else {
+            return nil
+        }
+        return cfProp as? String
+    }
+
     private static func loadSecretAPIKey(from url: URL) -> String {
         guard let data = try? Data(contentsOf: url),
-              let dict = try? JSONSerialization.jsonObject(with: data) as? [String: String],
-              let key = dict["ai_api_key"] else {
+              let dict = try? JSONSerialization.jsonObject(with: data) as? [String: String] else {
             return ""
         }
-        return key
+        // Encrypted v1 envelope (AES-256-GCM bound to local machine + user)
+        if let enc = dict["enc_v1"], !enc.isEmpty,
+           let combined = Data(base64Encoded: enc),
+           let box = try? AES.GCM.SealedBox(combined: combined),
+           let plain = try? AES.GCM.open(box, using: machineEncryptionKey),
+           let key = String(data: plain, encoding: .utf8) {
+            return key
+        }
+        // Seamless one-time migration from legacy plaintext credentials.json
+        if let legacy = dict["ai_api_key"], !legacy.isEmpty {
+            writeEncryptedSecret(legacy, to: url)
+            return legacy
+        }
+        return ""
+    }
+
+    private static func writeEncryptedSecret(_ key: String, to url: URL) {
+        let dir = url.deletingLastPathComponent()
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let payload: [String: String]
+        if key.isEmpty {
+            payload = ["enc_v1": ""]
+        } else if let sealed = try? AES.GCM.seal(Data(key.utf8), using: machineEncryptionKey),
+                  let combined = sealed.combined {
+            payload = ["enc_v1": combined.base64EncodedString()]
+        } else {
+            payload = ["ai_api_key": key]
+        }
+        if let data = try? JSONSerialization.data(withJSONObject: payload, options: [.prettyPrinted]) {
+            try? data.write(to: url, options: .atomic)
+            try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
+        }
     }
 
     private func saveSecretAPIKey(_ key: String) {
-        let dir = credentialsURL.deletingLastPathComponent()
-        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        let payload = ["ai_api_key": key]
-        if let data = try? JSONSerialization.data(withJSONObject: payload, options: [.prettyPrinted]) {
-            try? data.write(to: credentialsURL, options: .atomic)
-            try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: credentialsURL.path)
-        }
+        Self.writeEncryptedSecret(key, to: credentialsURL)
     }
 }

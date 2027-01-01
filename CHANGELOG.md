@@ -2,6 +2,18 @@
 
 All notable changes to **LucidShot** are documented here.
 
+## [v1.3.1] - 2027-01-01
+### Security, Reliability & Cross-Platform Parity
+- **Encrypted API Credentials at Rest (macOS & Windows)**: Upgraded `credentials.json` to machine-bound **AES-256-GCM** (`0600`) on macOS (`CryptoKit` + `IOPlatformUUID`) and **Windows DPAPI (`CurrentUser`)** on Windows (`crypt32.dll`), with seamless automatic migration from legacy plaintext keys. Windows Gemini Vision requests now also send API keys exclusively via the `x-goog-api-key` HTTP header instead of URL query strings.
+- **Expanded Offline PII Auto-Redact & ReDoS Guard**: Added offline detection for **Database/Broker Connection URIs** (`postgres://`, `mysql://`, `mongodb+srv://`, `redis://`, `amqp://`), **PEM Private Key headers**, **Chinese 18-digit Resident IDs** (with ISO 7064:1983 MOD 11-2 checksum verification), and **US SSNs**. Fixed custom pattern parsing to preserve commas inside `/regex/` quantifiers (e.g. `/EMP-\d{2,6}/`) and added nested-quantifier ReDoS protection.
+- **Cross-Platform `ocr` CLI & `capture --redact --custom`**: Added `lucidshot ocr <in.png> [--json]` (macOS) and `LucidShot.exe ocr <in.png> [--json]` (Windows) for scriptable 100% offline OCR, plus `--custom` pattern forwarding in macOS `lucidshot capture --redact`.
+- **Windows Mixed-DPI Multi-Monitor Precision, Tray History & Upgraded Installer**:
+  - Fixed mixed-DPI multi-monitor capture placement using `MonitorFromPoint`, `GetDpiForMonitor`, and `SetWindowPos`.
+  - Added **Screenshot History & Recent Captures** directly to the Windows System Tray menu, **OpenRouter** AI preset (6/6 parity with macOS), and top-level crash guards for async tray actions.
+  - Upgraded `LucidShot.iss` (`Setup.exe`) with single-instance mutex upgrades, multilingual installer UI, optional **Launch on Windows startup**, and optional **Add `LucidShot.exe` to User PATH**.
+- **Global Hotkey Conflict Alerts & Follow-System Default**: Both macOS and Windows now detect and immediately report global shortcut conflicts via HUD Toast / BalloonTip instead of failing silently, and default fresh installs to **Follow System** appearance (`System`).
+- **10-Language & CI Polish**: Synced all **711 UI strings** across 10 languages with 100% key/placeholder parity, updated all 10 READMEs, and added `paths-ignore` to macOS/Windows CI workflows so documentation updates never trigger redundant builds.
+
 ## [v1.3.0] - 2026-12-30
 ### Added & Improved
 - **Smart PII Auto-Redact Fine-Grained Controls (`Z`, macOS & Windows)**: Toggle individual detected items via per-item checkboxes, drag directly on the preview canvas to add manual redaction boxes (`Undo Box`), and filter custom sensitive keywords or `/regex/` patterns offline on cached OCR spans.

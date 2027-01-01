@@ -70,25 +70,40 @@ public sealed class TrayAppController : IDisposable
         Win32Interop.UnregisterHotKey(_hostHandle, HotkeyRecordId);
         Win32Interop.UnregisterHotKey(_hostHandle, HotkeyExitGhostId);
 
+        var conflicts = new List<string>();
+        bool capOk;
         if (Win32Interop.ParseHotkey(AppSettingsStore.Shared.Data.CaptureHotkey, out var capMods, out var capVk))
         {
-            Win32Interop.RegisterHotKey(_hostHandle, HotkeyCaptureId, capMods, capVk);
+            capOk = Win32Interop.RegisterHotKey(_hostHandle, HotkeyCaptureId, capMods, capVk);
         }
         else
         {
-            Win32Interop.RegisterHotKey(_hostHandle, HotkeyCaptureId, Win32Interop.MOD_ALT | Win32Interop.MOD_NOREPEAT, (uint)WinForms.Keys.A);
+            capOk = Win32Interop.RegisterHotKey(_hostHandle, HotkeyCaptureId, Win32Interop.MOD_ALT | Win32Interop.MOD_NOREPEAT, (uint)WinForms.Keys.A);
         }
+        if (!capOk) conflicts.Add(AppSettingsStore.Shared.Data.CaptureHotkey);
 
+        bool recOk;
         if (Win32Interop.ParseHotkey(AppSettingsStore.Shared.Data.RecordHotkey, out var recMods, out var recVk))
         {
-            Win32Interop.RegisterHotKey(_hostHandle, HotkeyRecordId, recMods, recVk);
+            recOk = Win32Interop.RegisterHotKey(_hostHandle, HotkeyRecordId, recMods, recVk);
         }
         else
         {
-            Win32Interop.RegisterHotKey(_hostHandle, HotkeyRecordId, Win32Interop.MOD_ALT | Win32Interop.MOD_SHIFT | Win32Interop.MOD_NOREPEAT, (uint)WinForms.Keys.R);
+            recOk = Win32Interop.RegisterHotKey(_hostHandle, HotkeyRecordId, Win32Interop.MOD_ALT | Win32Interop.MOD_SHIFT | Win32Interop.MOD_NOREPEAT, (uint)WinForms.Keys.R);
         }
+        if (!recOk) conflicts.Add(AppSettingsStore.Shared.Data.RecordHotkey);
 
         Win32Interop.RegisterHotKey(_hostHandle, HotkeyExitGhostId, Win32Interop.MOD_ALT | Win32Interop.MOD_SHIFT | Win32Interop.MOD_NOREPEAT, (uint)WinForms.Keys.X);
+
+        if (conflicts.Count > 0)
+        {
+            var keys = string.Join(", ", conflicts);
+            _trayIcon.ShowBalloonTip(
+                4500,
+                L10n.Tr("Shortcut Conflict Detected"),
+                L10n.Tr("{keys} is already used by another app. Rebind it in Settings → General.", new Dictionary<string, string> { ["keys"] = keys }),
+                WinForms.ToolTipIcon.Warning);
+        }
     }
 
     private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
@@ -105,6 +120,7 @@ public sealed class TrayAppController : IDisposable
 
     private void RebuildTrayMenu()
     {
+        var oldMenu = _trayIcon.ContextMenuStrip;
         var menu = new WinForms.ContextMenuStrip();
         menu.Items.Add($"{L10n.Tr("Start Capture")}  ({AppSettingsStore.Shared.Data.CaptureHotkey})", null, (_, _) => StartCapture(0));
         menu.Items.Add(L10n.Tr("3s Delay"), null, (_, _) => StartCapture(3));
@@ -116,6 +132,37 @@ public sealed class TrayAppController : IDisposable
             var clip = Win32Interop.GetClipboardRgbaImage();
             if (clip is not null) ShowPin(clip);
         });
+
+        var entries = HistoryStore.Shared.Entries;
+        string histLabel = entries.Count > 0
+            ? L10n.Tr("Screenshot History & Search ({count})", new Dictionary<string, string> { ["count"] = entries.Count.ToString() })
+            : L10n.Tr("Screenshot History & Search");
+        menu.Items.Add(histLabel, null, (_, _) => OpenSettings(SettingsSection.History));
+
+        if (entries.Count > 0)
+        {
+            var recentMenu = new WinForms.ToolStripMenuItem(
+                L10n.Tr("Recent Captures ({count})", new Dictionary<string, string> { ["count"] = Math.Min(8, entries.Count).ToString() }));
+            foreach (var entry in entries.Take(8))
+            {
+                var capturedEntry = entry;
+                var imgPath = HistoryStore.Shared.ResolveImagePath(capturedEntry);
+                if (!File.Exists(imgPath)) continue;
+                var sub = new WinForms.ToolStripMenuItem($"{capturedEntry.Timestamp.ToLocalTime():HH:mm:ss} · {capturedEntry.SourceLabel}");
+                sub.DropDownItems.Add(L10n.Tr("Pin"), null, (_, _) => OpenHistoryImage(imgPath, ShowPin));
+                sub.DropDownItems.Add(L10n.Tr("Beautify Screenshot"), null, (_, _) => OpenHistoryImage(imgPath, ShowBeautify));
+                sub.DropDownItems.Add(L10n.Tr("Auto-Redact Sensitive Info"), null, (_, _) => OpenHistoryImage(imgPath, ShowRedact));
+                sub.DropDownItems.Add(L10n.Tr("OCR Text & QR Scan"), null, (_, _) => OpenHistoryImage(imgPath, img => new OcrResultWindow(img, ShowTranslate, ShowAiVision).Show()));
+                sub.DropDownItems.Add(L10n.Tr("Extract Table (Excel / CSV)"), null, (_, _) => OpenHistoryImage(imgPath, ShowTable));
+                sub.DropDownItems.Add(L10n.Tr("Copy Image"), null, (_, _) => OpenHistoryImage(imgPath, Win32Interop.CopyRgbaToClipboard));
+                recentMenu.DropDownItems.Add(sub);
+            }
+            if (recentMenu.DropDownItems.Count > 0)
+            {
+                menu.Items.Add(recentMenu);
+            }
+        }
+
         menu.Items.Add(new WinForms.ToolStripSeparator());
 
         var langMenu = new WinForms.ToolStripMenuItem(L10n.Tr("Language"));
@@ -140,6 +187,21 @@ public sealed class TrayAppController : IDisposable
         });
 
         _trayIcon.ContextMenuStrip = menu;
+        oldMenu?.Dispose();
+    }
+
+    private void OpenHistoryImage(string path, Action<RgbaImage> action)
+    {
+        try
+        {
+            if (!File.Exists(path)) return;
+            var img = Win32Interop.LoadRgbaFromFile(path);
+            action(img);
+        }
+        catch (Exception ex)
+        {
+            _trayIcon.ShowBalloonTip(2800, "LucidShot", ex.Message, WinForms.ToolTipIcon.Warning);
+        }
     }
 
     private async Task CheckForUpdatesAsync()
@@ -147,7 +209,7 @@ public sealed class TrayAppController : IDisposable
         try
         {
             var ver = Assembly.GetExecutingAssembly().GetName().Version;
-            var current = ver is not null ? $"{ver.Major}.{ver.Minor}.{ver.Build}" : "1.3.0";
+            var current = ver is not null ? $"{ver.Major}.{ver.Minor}.{ver.Build}" : "1.3.1";
             var res = await UpdateChecker.CheckLatestAsync(current);
             if (res.IsUpdateAvailable)
             {
@@ -191,6 +253,7 @@ public sealed class TrayAppController : IDisposable
         }
         else
         {
+            _settingsWindow.SelectSection(tab);
             _settingsWindow.Show();
             _settingsWindow.Activate();
         }
@@ -198,67 +261,86 @@ public sealed class TrayAppController : IDisposable
 
     public async void StartCapture(int delaySeconds)
     {
-        if (_overlayOpen) return;
-        if (delaySeconds > 0)
+        try
         {
-            await Task.Delay(delaySeconds * 1000);
-        }
+            if (_overlayOpen) return;
+            if (delaySeconds > 0)
+            {
+                await Task.Delay(delaySeconds * 1000);
+            }
 
-        _overlayOpen = true;
-        var overlay = new CaptureOverlayWindow(completion =>
+            _overlayOpen = true;
+            var overlay = new CaptureOverlayWindow(completion =>
+            {
+                _overlayOpen = false;
+                HandleCaptureCompletion(completion);
+            });
+            overlay.Closed += (_, _) => _overlayOpen = false;
+            overlay.Show();
+            overlay.Activate();
+        }
+        catch (Exception ex)
         {
             _overlayOpen = false;
-            HandleCaptureCompletion(completion);
-        });
-        overlay.Closed += (_, _) => _overlayOpen = false;
-        overlay.Show();
-        overlay.Activate();
+            _trayIcon.ShowBalloonTip(3200, "LucidShot", ex.Message, WinForms.ToolTipIcon.Error);
+        }
     }
 
     private async void HandleCaptureCompletion(CaptureCompletion c)
     {
-        switch (c.Action)
+        try
         {
-            case "copy":
-                Win32Interop.CopyRgbaToClipboard(c.Image);
-                HistoryStore.Shared.AddCapture(c.Image.ToPngBytes(), c.Image.Width, c.Image.Height, L10n.Tr("Copy"));
-                break;
-            case "save":
-                SaveImageLocal(c.Image);
-                break;
-            case "drive":
-                SaveImageDrive(c.Image);
-                break;
-            case "pin":
-                ShowPin(c.Image);
-                break;
-            case "beautify":
-                ShowBeautify(c.Image);
-                break;
-            case "redact":
-                ShowRedact(c.Image);
-                break;
-            case "scroll":
-                await RunScrollCaptureAsync(c.ScreenRegion, c.Image);
-                break;
-            case "ocr":
-                new OcrResultWindow(c.Image, ShowTranslate, ShowAiVision).Show();
-                break;
-            case "table":
-                ShowTable(c.Image);
-                break;
-            case "translate":
-                ShowTranslate(c.Image);
-                break;
-            case "ai":
-                ShowAiVision(c.Image);
-                break;
-            case "record_mp4":
-                StartRecordingRegion(c.ScreenRegion, asGif: false);
-                break;
-            case "record_gif":
-                StartRecordingRegion(c.ScreenRegion, asGif: true);
-                break;
+            switch (c.Action)
+            {
+                case "copy":
+                    Win32Interop.CopyRgbaToClipboard(c.Image);
+                    HistoryStore.Shared.AddCapture(c.Image.ToPngBytes(), c.Image.Width, c.Image.Height, L10n.Tr("Copy"));
+                    RebuildTrayMenu();
+                    break;
+                case "save":
+                    SaveImageLocal(c.Image);
+                    RebuildTrayMenu();
+                    break;
+                case "drive":
+                    SaveImageDrive(c.Image);
+                    RebuildTrayMenu();
+                    break;
+                case "pin":
+                    ShowPin(c.Image);
+                    break;
+                case "beautify":
+                    ShowBeautify(c.Image);
+                    break;
+                case "redact":
+                    ShowRedact(c.Image);
+                    break;
+                case "scroll":
+                    await RunScrollCaptureAsync(c.ScreenRegion, c.Image);
+                    RebuildTrayMenu();
+                    break;
+                case "ocr":
+                    new OcrResultWindow(c.Image, ShowTranslate, ShowAiVision).Show();
+                    break;
+                case "table":
+                    ShowTable(c.Image);
+                    break;
+                case "translate":
+                    ShowTranslate(c.Image);
+                    break;
+                case "ai":
+                    ShowAiVision(c.Image);
+                    break;
+                case "record_mp4":
+                    StartRecordingRegion(c.ScreenRegion, asGif: false);
+                    break;
+                case "record_gif":
+                    StartRecordingRegion(c.ScreenRegion, asGif: true);
+                    break;
+            }
+        }
+        catch (Exception ex)
+        {
+            _trayIcon.ShowBalloonTip(3200, "LucidShot", ex.Message, WinForms.ToolTipIcon.Error);
         }
     }
 
@@ -367,10 +449,17 @@ public sealed class TrayAppController : IDisposable
         _recorder.Start(region, fps: asGif ? 12 : 18);
         var hud = new RecordingHudWindow(_recorder, async () =>
         {
-            var res = await _recorder.StopAndComposeAsync(AppSettingsStore.Shared, asGif);
-            if (res is not null)
+            try
             {
-                new RecordingStudioWindow(res).Show();
+                var res = await _recorder.StopAndComposeAsync(AppSettingsStore.Shared, asGif);
+                if (res is not null)
+                {
+                    new RecordingStudioWindow(res).Show();
+                }
+            }
+            catch (Exception ex)
+            {
+                _trayIcon.ShowBalloonTip(3200, "LucidShot", ex.Message, WinForms.ToolTipIcon.Error);
             }
         });
         hud.Show();

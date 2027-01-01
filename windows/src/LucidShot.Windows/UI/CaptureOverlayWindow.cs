@@ -75,7 +75,7 @@ public sealed class CaptureOverlayWindow : Window
     {
         _onComplete = onComplete;
         _virtualBounds = Win32Interop.GetVirtualScreenBounds();
-        _dpiScale = Win32Interop.GetSystemDpiScale();
+        _dpiScale = Win32Interop.GetDpiScaleForPoint(_virtualBounds.Left + 1, _virtualBounds.Top + 1);
         _frozenRgba = Win32Interop.CaptureScreenRegion(_virtualBounds);
         _frozenBitmap = Win32Interop.RgbaToBitmapSource(_frozenRgba);
         _windowRects = Win32Interop.EnumerateVisibleWindows(IntPtr.Zero);
@@ -104,6 +104,11 @@ public sealed class CaptureOverlayWindow : Window
             Stretch = Stretch.Fill
         };
         _rootCanvas.Children.Add(bgImage);
+
+        SourceInitialized += (_, _) =>
+        {
+            Win32Interop.PositionOverlayPhysical(this, _virtualBounds);
+        };
 
         _dimMask = new System.Windows.Shapes.Path
         {

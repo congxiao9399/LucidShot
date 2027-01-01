@@ -34,13 +34,16 @@ public sealed class AIVisionClient
 
         if (settings.AiProvider == AIProviderKind.Gemini)
         {
-            var url = $"{baseUrl}/v1beta/models/{Uri.EscapeDataString(model)}:generateContent?key={Uri.EscapeDataString(apiKey)}";
+            var url = $"{baseUrl}/v1beta/models/{Uri.EscapeDataString(model)}:generateContent";
             var payload = new
             {
                 contents = new[] { new { parts = new[] { new { text = "Reply OK" } } } },
                 generationConfig = new { maxOutputTokens = 8 }
             };
-            using var resp = await _http.PostAsync(url, new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json"), ct);
+            using var req = new HttpRequestMessage(HttpMethod.Post, url);
+            req.Headers.Add("x-goog-api-key", apiKey);
+            req.Content = new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json");
+            using var resp = await _http.SendAsync(req, ct);
             if (!resp.IsSuccessStatusCode)
             {
                 var err = await resp.Content.ReadAsStringAsync(ct);
@@ -99,14 +102,17 @@ public sealed class AIVisionClient
 
         if (settings.AiProvider == AIProviderKind.Gemini)
         {
-            var url = $"{baseUrl}/v1beta/models/{Uri.EscapeDataString(model)}:generateContent?key={Uri.EscapeDataString(apiKey)}";
+            var url = $"{baseUrl}/v1beta/models/{Uri.EscapeDataString(model)}:generateContent";
             var parts = new List<object>
             {
                 new { inline_data = new { mime_type = "image/png", data = base64 } },
                 new { text = sysPrompt + "\n\n" + string.Join("\n", history.Select(m => $"{m.Role}: {m.Content}")) }
             };
             var payload = new { contents = new[] { new { role = "user", parts } } };
-            using var resp = await _http.PostAsync(url, new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json"), ct);
+            using var geminiReq = new HttpRequestMessage(HttpMethod.Post, url);
+            geminiReq.Headers.Add("x-goog-api-key", apiKey);
+            geminiReq.Content = new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json");
+            using var resp = await _http.SendAsync(geminiReq, ct);
             var body = await resp.Content.ReadAsStringAsync(ct);
             if (!resp.IsSuccessStatusCode)
             {

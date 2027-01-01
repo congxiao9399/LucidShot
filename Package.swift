@@ -26,6 +26,7 @@ let package = Package(
                 .linkedFramework("ImageIO"),
                 .linkedFramework("AVFoundation"),
                 .linkedFramework("Carbon"),
+                .linkedFramework("IOKit"),
                 .linkedFramework("UniformTypeIdentifiers")
             ]
         ),

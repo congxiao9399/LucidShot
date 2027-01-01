@@ -75,6 +75,15 @@ public static class Win32Interop
     [DllImport("user32.dll")]
     private static extern uint GetDpiForSystem();
 
+    [DllImport("user32.dll")]
+    private static extern IntPtr MonitorFromPoint(POINT pt, uint dwFlags);
+
+    [DllImport("shcore.dll")]
+    private static extern int GetDpiForMonitor(IntPtr hmonitor, int dpiType, out uint dpiX, out uint dpiY);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int X, int Y, int cx, int cy, uint uFlags);
+
     [DllImport("kernel32.dll")]
     private static extern bool AttachConsole(int dwProcessId);
 
@@ -118,6 +127,42 @@ public static class Win32Interop
         }
         catch { }
         return 1.0;
+    }
+
+    /// <summary>
+    /// Returns the per-monitor effective DPI scale at the given physical screen coordinate,
+    /// falling back to system DPI on older builds.
+    /// </summary>
+    public static double GetDpiScaleForPoint(int physX, int physY)
+    {
+        try
+        {
+            const uint MONITOR_DEFAULTTONEAREST = 2;
+            const int MDT_EFFECTIVE_DPI = 0;
+            IntPtr hmon = MonitorFromPoint(new POINT { X = physX, Y = physY }, MONITOR_DEFAULTTONEAREST);
+            if (hmon != IntPtr.Zero && GetDpiForMonitor(hmon, MDT_EFFECTIVE_DPI, out uint dpiX, out _) == 0 && dpiX >= 72 && dpiX <= 480)
+            {
+                return Math.Clamp(dpiX / 96.0, 1.0, 4.0);
+            }
+        }
+        catch { }
+        return GetSystemDpiScale();
+    }
+
+    /// <summary>
+    /// Positions a topmost overlay window across exact physical virtual-desktop bounds (safe for mixed-DPI multi-monitor layouts).
+    /// </summary>
+    public static void PositionOverlayPhysical(Window window, Rectangle physicalBounds)
+    {
+        try
+        {
+            var hwnd = new WindowInteropHelper(window).Handle;
+            if (hwnd == IntPtr.Zero) return;
+            IntPtr HWND_TOPMOST = new(-1);
+            const uint SWP_NOACTIVATE = 0x0010;
+            SetWindowPos(hwnd, HWND_TOPMOST, physicalBounds.Left, physicalBounds.Top, physicalBounds.Width, physicalBounds.Height, SWP_NOACTIVATE);
+        }
+        catch { }
     }
 
     public static void TryAttachParentConsole()

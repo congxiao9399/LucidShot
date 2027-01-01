@@ -9,6 +9,7 @@ public enum SensitiveInfoKind: String, CaseIterable, Codable, Sendable, Identifi
     case phone
     case ipAddress
     case bankCard
+    case idNumber
     case custom
 
     public var id: String { rawValue }
@@ -21,6 +22,7 @@ public enum SensitiveInfoKind: String, CaseIterable, Codable, Sendable, Identifi
         case .phone:     return L10n.tr("Phone Number")
         case .ipAddress: return L10n.tr("IP Address")
         case .bankCard:  return L10n.tr("Card Number")
+        case .idNumber:  return L10n.tr("ID / SSN")
         case .custom:    return L10n.tr("Custom / Manual")
         }
     }
@@ -80,7 +82,7 @@ public struct SensitiveFinding: Sendable, Equatable, Identifiable {
     }
 }
 
-/// 100% offline PII & Secret detector for screenshots (API keys, JWTs, emails, phones, IPs, Luhn cards, plus custom keywords/regex).
+/// 100% offline PII & Secret detector for screenshots (API keys, DB URIs, PEM private keys, JWTs, emails, phones, IPs, Luhn cards, Chinese ID / US SSN, plus custom keywords/regex).
 public enum SensitiveInfoDetector {
     private struct Rule {
         let kind: SensitiveInfoKind
@@ -94,12 +96,20 @@ public enum SensitiveInfoDetector {
             return Rule(kind: kind, regex: re, validator: validator)
         }
         return [
+            // PEM private key markers
+            make(.apiKey, #"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----"#),
+            // Database / broker connection strings containing credentials (placed before email/IP rules)
+            make(.apiKey, #"\b(?:postgres(?:ql)?|mysql|mariadb|mongodb(?:\+srv)?|redis|rediss|amqp|amqps|mssql|sqlserver)://[^\s:/@]+:[^\s@]+@[^\s"']+"#),
             // JWT tokens (3 base64url segments starting with eyJ)
             make(.jwtToken, #"\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b"#),
             // Common API keys & cloud secrets (OpenAI, DeepSeek, Anthropic, Google, GitHub, Slack, AWS, Stripe)
             make(.apiKey, #"\b(?:sk-(?:proj-|ant-|live-|test-)?[A-Za-z0-9_-]{16,}|AIza[0-9A-Za-z_-]{20,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{24,}|xox[baprs]-[0-9A-Za-z-]{16,}|AKIA[0-9A-Z]{16}|pk_live_[0-9A-Za-z]{16,})\b"#),
             // Email addresses
             make(.email, #"\b[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}\b"#),
+            // Chinese 18-digit Resident ID Card (ISO 7064:1983 MOD 11-2 validated; placed before BankCard)
+            make(.idNumber, #"(?<!\d)[1-9]\d{5}(?:19|20)\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])\d{3}[\dXx](?!\d)"#, validator: { isValidChineseID($0) }),
+            // US Social Security Number (excludes invalid area/group/serial numbers)
+            make(.idNumber, #"(?<!\d)(?!000|666|9\d\d)\d{3}-(?!00)\d{2}-(?!0000)\d{4}(?!\d)"#),
             // Credit / debit cards (13-19 digits with optional spaces or dashes, validated via Luhn)
             make(.bankCard, #"(?<!\d)(?:\d[ \-]?){13,19}(?!\d)"#, validator: { isValidLuhnCard($0) }),
             // IPv4 addresses (valid 0-255 octets, skips semantic versions like v1.2.0)
@@ -109,10 +119,70 @@ public enum SensitiveInfoDetector {
         ].compactMap { $0 }
     }()
 
+    /// Splits a comma/semicolon/newline-separated pattern list without breaking `/regex/` quantifiers like `/EMP-\d{2,6}/`.
     public static func parseCustomPatternList(_ raw: String) -> [String] {
-        raw.components(separatedBy: CharacterSet(charactersIn: ",;\n\r"))
-            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-            .filter { !$0.isEmpty }
+        var result: [String] = []
+        var current = ""
+        var inRegex = false
+        var escaped = false
+        var braceDepth = 0
+
+        func flush() {
+            let trimmed = current.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !trimmed.isEmpty { result.append(trimmed) }
+            current = ""
+            inRegex = false
+            escaped = false
+            braceDepth = 0
+        }
+
+        for ch in raw {
+            if ch == "\n" || ch == "\r" {
+                flush()
+                continue
+            }
+            if !inRegex && current.trimmingCharacters(in: .whitespaces).isEmpty && ch == "/" {
+                inRegex = true
+                current.append(ch)
+                continue
+            }
+            if inRegex {
+                current.append(ch)
+                if escaped {
+                    escaped = false
+                } else if ch == "\\" {
+                    escaped = true
+                } else if ch == "/" {
+                    inRegex = false
+                }
+                continue
+            }
+            if ch == "{" {
+                braceDepth += 1
+                current.append(ch)
+            } else if ch == "}" {
+                braceDepth = max(0, braceDepth - 1)
+                current.append(ch)
+            } else if (ch == "," || ch == ";") && braceDepth == 0 {
+                flush()
+            } else {
+                current.append(ch)
+            }
+        }
+        flush()
+        return result
+    }
+
+    /// Rejects overly long or catastrophic nested-quantifier regex patterns (ReDoS guard).
+    public static func isSafeCustomRegex(_ pattern: String) -> Bool {
+        guard !pattern.isEmpty && pattern.count <= 256 else { return false }
+        // Detect nested quantifiers like (a+)+, (a*)*, (\w+){2,}, (.+)+
+        let dangerous = #"\([^()]*[+*]\)[+*?]|\([^()]*[+*]\)\{\d|\([^()]*\{\d+,\d*\}\)[+*?]"#
+        if let check = try? NSRegularExpression(pattern: dangerous, options: []),
+           check.firstMatch(in: pattern, options: [], range: NSRange(location: 0, length: (pattern as NSString).length)) != nil {
+            return false
+        }
+        return true
     }
 
     private static func compileCustomRegexes(_ patterns: [String]) -> [NSRegularExpression] {
@@ -121,7 +191,8 @@ public enum SensitiveInfoDetector {
             guard !trimmed.isEmpty else { return nil }
             if trimmed.count >= 3 && trimmed.hasPrefix("/") && trimmed.hasSuffix("/") {
                 let inner = String(trimmed.dropFirst().dropLast())
-                if let re = try? NSRegularExpression(pattern: inner, options: [.caseInsensitive]) {
+                if isSafeCustomRegex(inner),
+                   let re = try? NSRegularExpression(pattern: inner, options: [.caseInsensitive]) {
                     return re
                 }
             }
@@ -149,8 +220,10 @@ public enum SensitiveInfoDetector {
         }
 
         if enabledKinds.contains(.custom) && !customPatterns.isEmpty {
+            let safeLen = min(nsText.length, 4096)
+            let customRange = NSRange(location: 0, length: safeLen)
             for re in compileCustomRegexes(customPatterns) {
-                for hit in re.matches(in: text, options: [], range: fullRange) where hit.range.length > 0 {
+                for hit in re.matches(in: text, options: [], range: customRange) where hit.range.length > 0 {
                     let substr = nsText.substring(with: hit.range).trimmingCharacters(in: .whitespaces)
                     if !substr.isEmpty {
                         rawMatches.append((hit.range, .custom, substr))
@@ -209,6 +282,20 @@ public enum SensitiveInfoDetector {
             }
         }
         return findings
+    }
+
+    /// Validates an 18-digit Chinese Resident Identity Card using ISO 7064:1983 MOD 11-2 checksum.
+    public static func isValidChineseID(_ raw: String) -> Bool {
+        let chars = Array(raw.uppercased())
+        guard chars.count == 18 else { return false }
+        let weights = [7, 9, 10, 5, 8, 4, 2, 1, 6, 3, 7, 9, 10, 5, 8, 4, 2]
+        let checkMap: [Character] = ["1", "0", "X", "9", "8", "7", "6", "5", "4", "3", "2"]
+        var sum = 0
+        for i in 0..<17 {
+            guard let digit = chars[i].wholeNumberValue else { return false }
+            sum += digit * weights[i]
+        }
+        return chars[17] == checkMap[sum % 11]
     }
 
     public static func isValidLuhnCard(_ raw: String) -> Bool {

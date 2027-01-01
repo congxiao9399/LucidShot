@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag to build and publish (e.g. v1.3.0)'
+        description: 'Release tag to build and publish (e.g. v1.3.1)'
         required: true
-        default: 'v1.3.0'
+        default: 'v1.3.1'
 
 permissions:
   contents: write
@@ -143,15 +143,17 @@ jobs:
           cat > /tmp/release_notes.md <<'EOF'
           ## LucidShot __TAG__ (macOS Universal + Windows Native)
 
-          Ultra-lightweight native visual capture, offline Smart PII Auto-Redact, auto-zoom screen & GIF recording, offline OCR & Smart Table extraction, in-place translation, and multimodal AI vision studio — built natively for **macOS (Apple Silicon & Intel)** and **Windows 10/11** with zero Electron.
+          Security, reliability, and cross-platform parity hardening release for **macOS (Apple Silicon & Intel)** and **Windows 10/11** — zero Electron, 100% offline core.
 
           ### What's New in __TAG__
-          - **Fine-Grained Smart PII Auto-Redact (`Z`, macOS & Windows)**: Per-item checkboxes to uncheck false positives, interactive **drag-to-redact manual boxes** (`Undo Box`), and **Custom Keywords / `/regex/`** matching offline on cached OCR spans.
-          - **1-Click Auto-Zoom GIF Export (macOS)**: Export trimmed, sped-up, auto-zoomed recordings straight to animated GIF inside Recording Studio using pure Apple `AVAssetImageGenerator` + `ImageIO` (zero external dependencies).
-          - **Beautify Studio Corner Watermark (macOS & Windows)**: Add an optional corner signature watermark (`@yourhandle · LucidShot`) rendered with full multilingual Unicode support via CoreText (macOS) and WPF `DrawingVisual` (Windows).
-          - **Windows HiDPI Capture Precision, Scroll HUD & Vector Arrows**: Fixed `125%–250%` multi-DPI scaling coordinate conversion with native-resolution export, added `SetCursorPos` + floating **Stop & Stitch Scroll HUD**, crisp filled vector arrowheads (`V`), `Shift` lock for squares/circles/45° arrows, and an **embedded WPF `MediaElement` video player** inside Recording Studio.
-          - **Global `lucidshot` CLI via Homebrew + Windows CLI Subcommands**: Homebrew Cask now links `lucidshot` globally onto `PATH`; both macOS `lucidshot` and Windows `LucidShot.exe` support `--version`, `--help`, and `redact <in.png> <out.png> [--style mosaic|blur|solid] [--custom kw1,/regex/]`.
-          - **Full-Site 10-Language Website & 706-String UI Parity**: All 10 languages now dynamically translate 100% of the official website and all 706 native app strings (including full Arabic RTL layout).
+          - **Encrypted API Credentials at Rest (macOS & Windows)**: API keys in `credentials.json` are now encrypted via **machine-bound AES-256-GCM** (`0600`) on macOS and **Windows DPAPI (`CurrentUser`)** on Windows, with automatic one-time migration from legacy plaintext files. Windows Gemini requests now also send keys exclusively via the `x-goog-api-key` HTTP header (never in URL query strings).
+          - **Expanded Offline PII Auto-Redact & ReDoS Protection**: Added offline detection for **Database/Broker Connection URIs** (`postgres://`, `mysql://`, `mongodb+srv://`, `redis://`, `amqp://`), **PEM Private Key headers**, **Chinese 18-digit Resident IDs** (with ISO 7064 MOD 11-2 checksum validation), and **US SSNs**. Custom pattern parsing now preserves commas inside `/regex/` quantifiers (e.g. `/EMP-\d{2,6}/`) and guards against catastrophic nested-quantifier ReDoS patterns.
+          - **New `ocr` CLI Subcommand & `capture --redact --custom`**: Run 100% offline OCR straight from the terminal on both platforms (`lucidshot ocr in.png [--json]` on macOS; `LucidShot.exe ocr in.png [--json]` on Windows), plus `--custom` support in macOS `lucidshot capture --redact`.
+          - **Windows Stability, Per-Monitor DPI, Tray History & Upgraded Installer**:
+            - Fixed mixed-DPI multi-monitor overlay placement via `MonitorFromPoint` + `GetDpiForMonitor` + `SetWindowPos`.
+            - Added **Screenshot History & Recent Captures** directly in the Windows System Tray menu, **OpenRouter** AI preset (6/6 parity with macOS), and top-level crash guards for async tray handlers.
+            - Upgraded `Setup.exe` with single-instance mutex upgrades, multilingual installer UI, optional **Launch on Windows startup**, and optional **Add `LucidShot.exe` to User PATH**.
+          - **Global Shortcut Conflict Alerts & Follow-System Appearance**: Both macOS and Windows now detect and report global hotkey conflicts immediately instead of failing silently, and default fresh installs to **Follow System** Light/Dark appearance.
 
           ### Downloads
 
@@ -159,7 +161,7 @@ jobs:
           | :--- | :--- | :--- |
           | **macOS 14+ (Homebrew — Recommended)** | `brew install --cask congxiao9399/tap/lucidshot` | Universal (`arm64` + `x86_64`), auto-clears quarantine & links global `lucidshot` CLI |
           | **macOS 14+ (Universal DMG)** | `LucidShot-__VERSION__.dmg` | Apple Silicon & Intel. Drag to Applications, then run `xattr -cr /Applications/LucidShot.app` once |
-          | **Windows 10/11 (x64 Installer)** | `LucidShot-__VERSION__-win-x64-Setup.exe` | Guided Windows installer (self-contained, no runtime needed) |
+          | **Windows 10/11 (x64 Installer)** | `LucidShot-__VERSION__-win-x64-Setup.exe` | Guided multilingual installer (optional auto-start & PATH CLI, zero prerequisites) |
           | **Windows 10/11 (x64 Portable)** | `LucidShot-__VERSION__-win-x64-portable.zip` | Unzip anywhere and launch `LucidShot.exe` (self-contained) |
           | **Windows 10/11 (x64 Lite ~7 MB)** | `LucidShot-__VERSION__-win-x64-lite.zip` | Ultra-tiny framework-dependent ZIP (requires .NET 8 Desktop Runtime) |
 

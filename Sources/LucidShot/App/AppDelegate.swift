@@ -13,7 +13,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let delayCaptureController = DelayCaptureController()
 
     private var appVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.0"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.3.1"
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -206,7 +206,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     // MARK: - Global HotKeys & Pin Callbacks
 
     private func registerGlobalHotKeys() {
-        HotKeyManager.shared.registerFromSettings { [weak self] action in
+        let conflicts = HotKeyManager.shared.registerFromSettings { [weak self] action in
             guard let self = self else { return }
             switch action {
             case .captureStandard:
@@ -215,6 +215,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 PinWindowManager.shared.exitAllClickThrough()
             case .recordScreen:
                 self.startFullOrLastScreenRecording()
+            }
+        }
+        if !conflicts.isEmpty {
+            let keys = conflicts.joined(separator: ", ")
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
+                HUDToast.show(
+                    title: L10n.tr("Shortcut Conflict Detected"),
+                    subtitle: L10n.tr("{keys} is already used by another app. Rebind it in Settings → General.", ["keys": keys]),
+                    icon: "exclamationmark.triangle.fill",
+                    accentColor: NSColor.systemOrange,
+                    duration: 5.0
+                )
             }
         }
     }

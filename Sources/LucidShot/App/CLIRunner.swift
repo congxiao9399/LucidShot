@@ -11,7 +11,7 @@ import LucidShotCore
 @MainActor
 enum CLIRunner {
     static let currentAppVersion: String = {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.3.0"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.3.1"
     }()
 
     static func runAndExitIfCLIRequest() {
@@ -32,6 +32,9 @@ enum CLIRunner {
             print("LucidShot \(currentAppVersion)")
             Darwin.exit(0)
 
+        case "ocr":
+            runOCRCLI(args: Array(args.dropFirst()))
+
         case "redact":
             runRedactCLI(args: Array(args.dropFirst()))
 
@@ -51,8 +54,12 @@ enum CLIRunner {
           lucidshot                                       Launch menu bar app
           lucidshot --version                             Print version
           lucidshot --help                                Show this help message
-          lucidshot redact <in.png> <out.png> [options]   Offline auto-redact API keys, emails, phones, IPs & cards
+          lucidshot ocr <in.png> [--json]                 Offline Apple Vision OCR text extraction
+          lucidshot redact <in.png> <out.png> [options]   Offline auto-redact API keys, DB URIs, IDs, emails, phones & cards
           lucidshot capture [options]                     Interactive capture for Raycast / Alfred / scripts
+
+        OPTIONS (ocr):
+          --json                        Print structured JSON with text, blocks & durationMs
 
         OPTIONS (redact):
           --style <mosaic|blur|solid>   Redaction style (default: mosaic)
@@ -61,6 +68,7 @@ enum CLIRunner {
         OPTIONS (capture):
           --output <path.png>           Save captured image directly to PNG and print path
           --redact                      Auto-redact sensitive info before saving/copying
+          --custom <kw1,/regex/>        Custom keywords or /regex/ patterns when combined with --redact
           --ocr                         Run offline Vision OCR and print extracted text to stdout
           --style <mosaic|blur|solid>   Redaction style when combined with --redact
         """)
@@ -82,6 +90,44 @@ enum CLIRunner {
             return SensitiveInfoDetector.parseCustomPatternList(args[idx + 1])
         }
         return []
+    }
+
+    private static func runOCRCLI(args: [String]) {
+        let wantJSON = args.contains("--json")
+        let positional = args.filter { !$0.hasPrefix("--") }
+        guard let inputPath = positional.first else {
+            fputs("Error: ocr requires <input.png>\n", stderr)
+            Darwin.exit(2)
+        }
+        let inURL = URL(fileURLWithPath: inputPath)
+        guard FileManager.default.fileExists(atPath: inURL.path) else {
+            fputs("Error: file not found: \(inURL.path)\n", stderr)
+            Darwin.exit(1)
+        }
+
+        let app = NSApplication.shared
+        app.setActivationPolicy(.prohibited)
+
+        Task { @MainActor in
+            do {
+                let res = try await OCRService.recognize(fileURL: inURL, serialForBackground: false)
+                if wantJSON {
+                    let encoder = JSONEncoder()
+                    encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+                    let data = try encoder.encode(res)
+                    if let str = String(data: data, encoding: .utf8) {
+                        print(str)
+                    }
+                } else {
+                    print(res.fullText)
+                }
+                Darwin.exit(0)
+            } catch {
+                fputs("OCR failed: \(error.localizedDescription)\n", stderr)
+                Darwin.exit(1)
+            }
+        }
+        app.run()
     }
 
     private static func runRedactCLI(args: [String]) {
@@ -130,6 +176,7 @@ enum CLIRunner {
         let wantRedact = args.contains("--redact")
         let wantOCR = args.contains("--ocr")
         let style = parseStyle(from: args)
+        let customPatterns = parseCustomPatterns(from: args)
 
         let app = NSApplication.shared
         app.setActivationPolicy(.accessory)
@@ -155,7 +202,7 @@ enum CLIRunner {
                     guard var finalImg = capturedImage else { Darwin.exit(1) }
 
                     if wantRedact {
-                        if let scan = try? await PrivacyRedactService.scan(image: finalImg) {
+                        if let scan = try? await PrivacyRedactService.scan(image: finalImg, customPatterns: customPatterns) {
                             finalImg = PrivacyRedactService.renderRedacted(
                                 image: finalImg,
                                 findings: scan.allFindings,

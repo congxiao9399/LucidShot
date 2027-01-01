@@ -65,6 +65,15 @@ public sealed class SettingsWindow : Window
         };
     }
 
+    public void SelectSection(SettingsSection tab)
+    {
+        if (_activeTab != tab)
+        {
+            _activeTab = tab;
+            Rebuild();
+        }
+    }
+
     private void OnSettingsPreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
     {
         if (!_isRecordingHotkey) return;
@@ -576,11 +585,11 @@ public sealed class SettingsWindow : Window
         stack.Children.Add(HeaderBlock(p, "LucidShot for Windows", L10n.Tr("Ultra-lightweight native screenshot, auto-zoom screen recording, OCR & AI vision studio")));
 
         var ffmpeg = TTSNarrationClient.ResolveBinary("ffmpeg");
-        var tesseract = TTSNarrationClient.ResolveBinary("tesseract");
         var body = new StackPanel();
         body.Children.Add(new TextBlock { Text = $"Settings & Credentials: {AppSettingsStore.Shared.SettingsDirectory}", FontFamily = StudioTheme.MonoFont, FontSize = 11.5, Foreground = p.InkSecondary, Margin = new Thickness(0, 0, 0, 8) });
-        body.Children.Add(new TextBlock { Text = $"FFmpeg (MP4/GIF Export): {(ffmpeg ?? "Not found — install via winget install Gyan.FFmpeg")}", FontSize = 12, Foreground = ffmpeg is not null ? p.Success : p.Warning, Margin = new Thickness(0, 0, 0, 6) });
-        body.Children.Add(new TextBlock { Text = $"Tesseract (Offline OCR): {(tesseract ?? "Optional — falls back to configured AI Vision model")}", FontSize = 12, Foreground = tesseract is not null ? p.Success : p.InkSecondary, Margin = new Thickness(0, 0, 0, 14) });
+        body.Children.Add(new TextBlock { Text = L10n.Tr("Windows Native OCR (Built-in): Ready — zero external dependencies"), FontSize = 12, Foreground = p.Success, Margin = new Thickness(0, 0, 0, 6) });
+        body.Children.Add(new TextBlock { Text = L10n.Tr("Credential Protection: Windows DPAPI (CurrentUser encrypted)"), FontSize = 12, Foreground = p.Success, Margin = new Thickness(0, 0, 0, 6) });
+        body.Children.Add(new TextBlock { Text = $"FFmpeg (MP4/GIF Export): {(ffmpeg ?? "Not found — install via winget install Gyan.FFmpeg")}", FontSize = 12, Foreground = ffmpeg is not null ? p.Success : p.Warning, Margin = new Thickness(0, 0, 0, 14) });
         body.Children.Add(StudioTheme.SecondaryButton(p, "GitHub · congxiao9399/LucidShot", () =>
         {
             Process.Start(new ProcessStartInfo("https://github.com/congxiao9399/LucidShot") { UseShellExecute = true });

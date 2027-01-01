@@ -116,11 +116,18 @@ final class HotKeyManager {
         return false
     }
 
-    func registerFromSettings(onTrigger: @escaping (HotKeyAction) -> Void) {
+    @discardableResult
+    func registerFromSettings(onTrigger: @escaping (HotKeyAction) -> Void) -> [String] {
         installHandlerIfNeeded(onTrigger: onTrigger)
         let s = AppSettings.shared
-        _ = registerCaptureHotKey(keyCode: s.captureHotKeyCode, modifiers: s.captureHotKeyModifiers)
-        _ = registerScreenRecordHotKey()
+        var conflicts: [String] = []
+        if !registerCaptureHotKey(keyCode: s.captureHotKeyCode, modifiers: s.captureHotKeyModifiers) {
+            conflicts.append(s.captureHotKeyDisplay)
+        }
+        if !registerScreenRecordHotKey() {
+            conflicts.append("⌥⇧R")
+        }
+        return conflicts
     }
 
     /// 仅当存在「鼠标穿透」贴图时动态注册 ⌥⇧X，平时绝不占用任何额外全局键位

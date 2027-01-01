@@ -10,6 +10,7 @@ public enum SensitiveInfoKind
     Phone,
     IpAddress,
     BankCard,
+    IdNumber,
     Custom
 }
 
@@ -40,27 +41,99 @@ public sealed record SensitiveFinding(
 }
 
 /// <summary>
-/// 100% offline PII & Secret detector for screenshots (API keys, JWTs, emails, phones, IPs, Luhn cards, plus custom keywords/regex)
+/// 100% offline PII & Secret detector for screenshots (API keys, DB URIs, PEM private keys, JWTs, emails, phones, IPs, Luhn cards, Chinese ID / US SSN, plus custom keywords/regex)
 /// plus direct RGBA mosaic / blur / solid-bar pixel redactor.
 /// </summary>
 public static class SensitiveInfoDetector
 {
     private sealed record Rule(SensitiveInfoKind Kind, Regex Pattern, Func<string, bool>? Validator = null);
 
+    private static readonly Regex ReDosCheck = new(@"\([^()]*[+*]\)[+*?]|\([^()]*[+*]\)\{\d|\([^()]*\{\d+,\d*\}\)[+*?]", RegexOptions.Compiled);
+
     private static readonly Rule[] Rules =
     [
+        new(SensitiveInfoKind.ApiKey, new Regex(@"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----", RegexOptions.Compiled)),
+        new(SensitiveInfoKind.ApiKey, new Regex(@"\b(?:postgres(?:ql)?|mysql|mariadb|mongodb(?:\+srv)?|redis|rediss|amqp|amqps|mssql|sqlserver)://[^\s:/@]+:[^\s@]+@[^\s""']+", RegexOptions.Compiled)),
         new(SensitiveInfoKind.JwtToken, new Regex(@"\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b", RegexOptions.Compiled)),
         new(SensitiveInfoKind.ApiKey, new Regex(@"\b(?:sk-(?:proj-|ant-|live-|test-)?[A-Za-z0-9_-]{16,}|AIza[0-9A-Za-z_-]{20,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{24,}|xox[baprs]-[0-9A-Za-z-]{16,}|AKIA[0-9A-Z]{16}|pk_live_[0-9A-Za-z]{16,})\b", RegexOptions.Compiled)),
         new(SensitiveInfoKind.Email, new Regex(@"\b[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}\b", RegexOptions.Compiled)),
+        new(SensitiveInfoKind.IdNumber, new Regex(@"(?<!\d)[1-9]\d{5}(?:19|20)\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])\d{3}[\dXx](?!\d)", RegexOptions.Compiled), IsValidChineseId),
+        new(SensitiveInfoKind.IdNumber, new Regex(@"(?<!\d)(?!000|666|9\d\d)\d{3}-(?!00)\d{2}-(?!0000)\d{4}(?!\d)", RegexOptions.Compiled)),
         new(SensitiveInfoKind.BankCard, new Regex(@"(?<!\d)(?:\d[ \-]?){13,19}(?!\d)", RegexOptions.Compiled), IsValidLuhnCard),
         new(SensitiveInfoKind.IpAddress, new Regex(@"(?<![A-Za-z0-9.])(?:25[0-5]|2[0-4]\d|1?\d?\d)(?:\.(?:25[0-5]|2[0-4]\d|1?\d?\d)){3}(?![A-Za-z0-9.])", RegexOptions.Compiled)),
         new(SensitiveInfoKind.Phone, new Regex(@"(?<!\d)(?:\+?\d{1,3}[\s\-.]?)?(?:\(\d{3}\)|\d{3})[\s\-.]\d{3}[\s\-.]\d{4}(?!\d)|(?<!\d)(?:\+?86[\s\-]?)?1[3-9]\d[\s\-]?\d{4}[\s\-]?\d{4}(?!\d)", RegexOptions.Compiled))
     ];
 
+    /// <summary>
+    /// Splits a comma/semicolon/newline-separated custom pattern list without breaking `/regex/` quantifiers such as `/EMP-\d{2,6}/`.
+    /// </summary>
     public static IReadOnlyList<string> ParseCustomPatternList(string? raw)
     {
         if (string.IsNullOrWhiteSpace(raw)) return Array.Empty<string>();
-        return raw.Split([',', ';', '\n', '\r'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        var result = new List<string>();
+        var current = new System.Text.StringBuilder();
+        bool inRegex = false;
+        bool escaped = false;
+        int braceDepth = 0;
+
+        void Flush()
+        {
+            var trimmed = current.ToString().Trim();
+            if (!string.IsNullOrEmpty(trimmed)) result.Add(trimmed);
+            current.Clear();
+            inRegex = false;
+            escaped = false;
+            braceDepth = 0;
+        }
+
+        foreach (char ch in raw)
+        {
+            if (ch == '\n' || ch == '\r')
+            {
+                Flush();
+                continue;
+            }
+            if (!inRegex && string.IsNullOrWhiteSpace(current.ToString()) && ch == '/')
+            {
+                inRegex = true;
+                current.Append(ch);
+                continue;
+            }
+            if (inRegex)
+            {
+                current.Append(ch);
+                if (escaped) escaped = false;
+                else if (ch == '\\') escaped = true;
+                else if (ch == '/') inRegex = false;
+                continue;
+            }
+            if (ch == '{')
+            {
+                braceDepth++;
+                current.Append(ch);
+            }
+            else if (ch == '}')
+            {
+                braceDepth = Math.Max(0, braceDepth - 1);
+                current.Append(ch);
+            }
+            else if ((ch == ',' || ch == ';') && braceDepth == 0)
+            {
+                Flush();
+            }
+            else
+            {
+                current.Append(ch);
+            }
+        }
+        Flush();
+        return result;
+    }
+
+    public static bool IsSafeCustomRegex(string pattern)
+    {
+        if (string.IsNullOrEmpty(pattern) || pattern.Length > 256) return false;
+        return !ReDosCheck.IsMatch(pattern);
     }
 
     private static List<Regex> CompileCustomPatterns(IReadOnlyList<string>? customPatterns)
@@ -74,14 +147,17 @@ public static class SensitiveInfoDetector
             if (trimmed.Length >= 3 && trimmed.StartsWith('/') && trimmed.EndsWith('/'))
             {
                 var inner = trimmed[1..^1];
-                try
+                if (IsSafeCustomRegex(inner))
                 {
-                    list.Add(new Regex(inner, RegexOptions.IgnoreCase, TimeSpan.FromMilliseconds(250)));
-                    continue;
-                }
-                catch
-                {
-                    // Fall back to escaped literal if invalid regex
+                    try
+                    {
+                        list.Add(new Regex(inner, RegexOptions.IgnoreCase, TimeSpan.FromMilliseconds(250)));
+                        continue;
+                    }
+                    catch
+                    {
+                        // Fall back to escaped literal if invalid regex
+                    }
                 }
             }
             list.Add(new Regex(Regex.Escape(trimmed), RegexOptions.IgnoreCase, TimeSpan.FromMilliseconds(250)));
@@ -108,7 +184,8 @@ public static class SensitiveInfoDetector
         {
             try
             {
-                foreach (Match m in re.Matches(text))
+                var scanText = text.Length > 4096 ? text[..4096] : text;
+                foreach (Match m in re.Matches(scanText))
                 {
                     if (m.Length <= 0) continue;
                     var trimmed = m.Value.Trim();
@@ -160,6 +237,24 @@ public static class SensitiveInfoDetector
             }
         }
         return findings;
+    }
+
+    /// <summary>
+    /// Validates an 18-digit Chinese Resident Identity Card using ISO 7064:1983 MOD 11-2 checksum.
+    /// </summary>
+    public static bool IsValidChineseId(string raw)
+    {
+        if (string.IsNullOrEmpty(raw) || raw.Length != 18) return false;
+        ReadOnlySpan<int> weights = [7, 9, 10, 5, 8, 4, 2, 1, 6, 3, 7, 9, 10, 5, 8, 4, 2];
+        const string checkMap = "10X98765432";
+        int sum = 0;
+        for (int i = 0; i < 17; i++)
+        {
+            char c = raw[i];
+            if (c < '0' || c > '9') return false;
+            sum += (c - '0') * weights[i];
+        }
+        return char.ToUpperInvariant(raw[17]) == checkMap[sum % 11];
     }
 
     public static bool IsValidLuhnCard(string raw)

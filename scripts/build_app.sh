@@ -17,7 +17,7 @@ for arg in "$@"; do
 done
 
 APP_NAME="LucidShot"
-VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$ROOT_DIR/Resources/Info.plist" 2>/dev/null || echo '1.3.0')"
+VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$ROOT_DIR/Resources/Info.plist" 2>/dev/null || echo '1.3.1')"
 
 if [ "$DO_UNIVERSAL" = true ]; then
     echo "==> 1. Building Universal Release binary (arm64 + x86_64) with SwiftPM..."

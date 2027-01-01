@@ -122,4 +122,69 @@ struct PrivacyAndV12Tests {
         #expect(plain.width == marked.width)
         #expect(plain.height == marked.height)
     }
+
+    @Test("SensitiveInfoDetector v1.3.1 parses comma quantifiers in /regex/ and blocks ReDoS nested quantifiers")
+    func customRegexCommaQuantifiersAndReDoSGuard() {
+        let parsed = SensitiveInfoDetector.parseCustomPatternList("acme-corp, /EMP-\\d{2,6}/, /\\d{1,3}\\.\\d{1,3}/")
+        #expect(parsed == ["acme-corp", "/EMP-\\d{2,6}/", "/\\d{1,3}\\.\\d{1,3}/"])
+        #expect(!SensitiveInfoDetector.isSafeCustomRegex("(a+)+"))
+        #expect(!SensitiveInfoDetector.isSafeCustomRegex("(\\w*){2,}"))
+        #expect(SensitiveInfoDetector.isSafeCustomRegex("EMP-\\d{2,6}"))
+
+        let hits = SensitiveInfoDetector.detectMatches(in: "Staff EMP-48210 at acme-corp", customPatterns: parsed)
+        #expect(hits.contains { $0.matchedText == "EMP-48210" && $0.kind == .custom })
+        #expect(hits.contains { $0.matchedText == "acme-corp" && $0.kind == .custom })
+    }
+
+    @Test("SensitiveInfoDetector v1.3.1 detects DB URIs, PEM headers, valid Chinese ID checksums, and US SSNs")
+    func detectDbUrisPemKeysAndNationalIDs() {
+        let sample = """
+        DB=postgres://admin:s3cr3tPass@db.internal:5432/prod
+        -----BEGIN RSA PRIVATE KEY-----
+        CN_VALID=11010519491231002X
+        CN_INVALID=110105194912310021
+        US_SSN=123-45-6789
+        """
+        let matches = SensitiveInfoDetector.detectMatches(in: sample)
+        #expect(matches.contains { $0.kind == .apiKey && $0.matchedText.hasPrefix("postgres://") })
+        #expect(matches.contains { $0.kind == .apiKey && $0.matchedText.contains("BEGIN RSA PRIVATE KEY") })
+        #expect(matches.contains { $0.kind == .idNumber && $0.matchedText == "11010519491231002X" })
+        #expect(!matches.contains { $0.matchedText == "110105194912310021" })
+        #expect(matches.contains { $0.kind == .idNumber && $0.matchedText == "123-45-6789" })
+    }
+
+    @Test("AppSettingsStore defaults to System appearance, encrypts API key at rest, and migrates legacy plaintext")
+    func encryptedCredentialsAndSystemDefault() throws {
+        let suite = "lucidshot.v131.test.\(UUID().uuidString)"
+        let tmpDir = FileManager.default.temporaryDirectory.appendingPathComponent(suite, isDirectory: true)
+        try FileManager.default.createDirectory(at: tmpDir, withIntermediateDirectories: true)
+        defer {
+            UserDefaults.standard.removePersistentDomain(forName: suite)
+            try? FileManager.default.removeItem(at: tmpDir)
+        }
+
+        let credURL = tmpDir.appendingPathComponent("credentials.json")
+        let store = AppSettingsStore(suiteName: suite, credentialsURL: credURL, syncGlobalLanguage: false)
+        #expect(store.appearanceMode == .system)
+
+        store.aiAPIKey = "sk-v131-encrypted-secret-999"
+        let rawOnDisk = try String(contentsOf: credURL, encoding: .utf8)
+        #expect(!rawOnDisk.contains("sk-v131-encrypted-secret-999"))
+        #expect(rawOnDisk.contains("enc_v1"))
+
+        let reloaded = AppSettingsStore(suiteName: suite, credentialsURL: credURL, syncGlobalLanguage: false)
+        #expect(reloaded.aiAPIKey == "sk-v131-encrypted-secret-999")
+
+        // Verify legacy plaintext migration upgrades credentials.json in place
+        let legacyCredURL = tmpDir.appendingPathComponent("legacy_credentials.json")
+        let legacyData = try JSONSerialization.data(withJSONObject: ["ai_api_key": "sk-legacy-plain-777"], options: [.prettyPrinted])
+        try legacyData.write(to: legacyCredURL)
+        let migrated = AppSettingsStore(suiteName: suite + ".legacy", credentialsURL: legacyCredURL, syncGlobalLanguage: false)
+        defer { UserDefaults.standard.removePersistentDomain(forName: suite + ".legacy") }
+        #expect(migrated.aiAPIKey == "sk-legacy-plain-777")
+        let migratedRaw = try String(contentsOf: legacyCredURL, encoding: .utf8)
+        #expect(!migratedRaw.contains("sk-legacy-plain-777"))
+        #expect(migratedRaw.contains("enc_v1"))
+    }
 }
+

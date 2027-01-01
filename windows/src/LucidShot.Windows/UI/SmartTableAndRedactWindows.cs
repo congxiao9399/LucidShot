@@ -602,6 +602,7 @@ public sealed class PrivacyRedactWindow : Window
         SensitiveInfoKind.Phone => L10n.Tr("Phone Number"),
         SensitiveInfoKind.IpAddress => L10n.Tr("IP Address"),
         SensitiveInfoKind.BankCard => L10n.Tr("Card Number"),
+        SensitiveInfoKind.IdNumber => L10n.Tr("ID / SSN"),
         _ => L10n.Tr("Custom / Manual")
     };
 

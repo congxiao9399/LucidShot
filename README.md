@@ -128,16 +128,16 @@ Most capture tools force a painful trade-off: either pay $80+/year across separa
 ## Core Capabilities
 
 ### Smart PII Auto-Redact (`Z`) — 100% Offline Privacy
-- Automatically detects and redacts **API Keys** (`sk-`, `ghp_`, `AIza`, `AKIA`, `xoxb-`), **JWT / Bearer Tokens**, **Email Addresses**, **Phone Numbers**, **IPv4 Addresses**, and **Luhn-validated Bank Cards** directly on-device before you share screenshots in Slack, GitHub issues, or docs.
-- Fine-grained controls on both **macOS** and **Windows**: switch live between **Pixel Mosaic**, **Gaussian Blur**, and **Solid Privacy Bar**, toggle **individual items** via checkboxes, **drag on the preview** to add manual redaction boxes (`Undo Box`), add **Custom Keywords / `/regex/`** patterns, and click **Compare Original**.
+- Automatically detects and redacts **API Keys** (`sk-`, `ghp_`, `AIza`, `AKIA`, `xoxb-`), **Database/Broker Connection URIs** (`postgres://`, `mysql://`, `mongodb+srv://`, `redis://`), **PEM Private Key headers**, **JWT / Bearer Tokens**, **Email Addresses**, **Phone Numbers**, **IPv4 Addresses**, **Luhn-validated Bank Cards**, and **Chinese 18-digit Resident IDs / US SSNs** directly on-device before sharing screenshots.
+- Fine-grained controls on both **macOS** and **Windows**: switch live between **Pixel Mosaic**, **Gaussian Blur**, and **Solid Privacy Bar**, toggle **individual items** via checkboxes, **drag on the preview** to add manual redaction boxes (`Undo Box`), add ReDoS-safe **Custom Keywords / `/regex/`** patterns (including comma quantifiers like `/EMP-\d{2,6}/`), and click **Compare Original**.
 
 ### 10-Language Native Interface (English Default)
-- Launches in **English** by default and switches live without restart via **Settings → General → Interface Language** or **Menu Bar / System Tray → Language**.
-- 100% parity across **10 languages** (706 strings):
+- Launches in **English** by default (following system Light/Dark appearance) and switches live without restart via **Settings → General → Interface Language** or **Menu Bar / System Tray → Language**.
+- 100% parity across **10 languages** (711 strings):
   `English` · `简体中文` · `繁體中文` · `日本語` · `한국어` · `Español` · `Français` · `Italiano` · `Deutsch` · `العربية` *(full Right-to-Left RTL layout)*
 
 ### Precision Capture, Vector Annotations, Beautify Watermark & Floating Pins
-- **Smart Snapping (`Tab`)**: Auto-detects windows and macOS Accessibility UI elements; full Windows HiDPI (`125%–250%`) precision; Rectangle/Circle (`X`), Reuse Last Region (`Q`), `3s` / `5s` Delay, Scrolling Long Screenshot (`W`) with floating **Stop & Stitch HUD**, and 8× Pixel Magnifier + HEX copy (`C`).
+- **Smart Snapping (`Tab`)**: Auto-detects windows and macOS Accessibility UI elements; full Windows per-monitor mixed-DPI (`125%–250%`) precision; Rectangle/Circle (`X`), Reuse Last Region (`Q`), `3s` / `5s` Delay, Scrolling Long Screenshot (`W`) with floating **Stop & Stitch HUD**, and 8× Pixel Magnifier + HEX copy (`C`).
 - **11 Annotation Tools**: Select (`D`), Rectangle (`R`, `Shift` for Square), Ellipse (`C`, `Shift` for Circle), Filled Vector Arrow (`V`, `Shift` for 45°), Brush (`B`), Highlighter (`H`), Step Numbers (`N`), Text (`T`), 170+ Emojis & Custom Stickers (`K`), Mosaic (`M`), Gaussian Blur (`F`), and Undo (`⌘Z` / `Ctrl+Z`).
 - **Beautify Studio (`U`) & Floating Pin (`P`)**: 6 studio backdrops, 5 aspect presets, **optional Corner Watermark**, always-on-top desktop pins with scroll-to-zoom, `Option/Alt + Scroll` opacity, edge-docking (`M`), and Click-Through Ghost Mode (`X` / global exit `⌥⇧X` or `Alt+Shift+X`).
 
@@ -147,17 +147,19 @@ Most capture tools force a painful trade-off: either pay $80+/year across separa
 
 ### Offline Vision, Translation, AI Chat, Cross-Platform CLI & Cloud Archive
 - **Built-in Offline OCR (`O`) & Smart Table (`E`)**: Apple Vision on macOS and built-in **Windows 10/11 `Windows.Media.Ocr`** on Windows (zero external dependencies) extract text, QR codes, and structured TSV/CSV/Markdown tables.
-- **Image Translation (`L`) & AI Vision Chat (`A`)**: Free fast translation plus built-in presets for **DeepSeek**, **Google Gemini**, **OpenAI**, **OpenRouter**, and **offline local Ollama**.
+- **Image Translation (`L`) & AI Vision Chat (`A`)**: Free fast translation plus built-in presets for **DeepSeek**, **Google Gemini**, **OpenAI**, **OpenRouter**, and **offline local Ollama** on both macOS and Windows.
 - **Cross-Platform CLI Automation (Raycast / Alfred / PowerShell / Shell)**:
   ```bash
   # macOS (global `lucidshot` symlink installed automatically via Homebrew Cask)
-  lucidshot capture --redact --output shot.png
-  lucidshot redact secrets.png clean.png --style mosaic --custom "acme-corp,/EMP-\d{4}/"
+  lucidshot capture --redact --custom "acme-corp,/EMP-\d{2,6}/" --output shot.png
+  lucidshot redact secrets.png clean.png --style mosaic --custom "acme-corp,/EMP-\d{2,6}/"
+  lucidshot ocr screenshot.png --json
 
-  # Windows
-  LucidShot.exe redact secrets.png clean.png --style blur --custom "acme-corp,/EMP-\d{4}/"
+  # Windows (enable "Add LucidShot to User PATH" in Setup.exe or run LucidShot.exe directly)
+  LucidShot.exe redact secrets.png clean.png --style blur --custom "acme-corp,/EMP-\d{2,6}/"
+  LucidShot.exe ocr screenshot.png --json
   ```
-- **Searchable History & Google Drive Sync (`G`)**: Local OCR-indexed screenshot history and automatic Google Drive for Desktop monthly archiving (`LucidShot Captures/YYYY-MM/`).
+- **Searchable History & Google Drive Sync (`G`)**: Local OCR-indexed screenshot history (with instant Menu Bar & Windows System Tray Recent Captures submenu) and automatic Google Drive for Desktop monthly archiving (`LucidShot Captures/YYYY-MM/`).
 
 ---
 
@@ -229,6 +231,7 @@ dotnet publish windows/src/LucidShot.Windows/LucidShot.Windows.csproj -c Release
 ## Data & Privacy
 
 - All screenshots, history indices, recordings, and API credentials are stored **100% locally** (`~/Library/Application Support/LucidShot/` on macOS, `%APPDATA%\LucidShot\` on Windows).
+- API keys in `credentials.json` are encrypted at rest via **machine-bound AES-256-GCM (`0600`)** on macOS and **Windows DPAPI (`CurrentUser`)** on Windows, and are always transmitted via HTTP headers (never in URL query strings).
 - Offline capture, annotation, PII auto-redact, beautify, pinning, GIF/MP4 recording, and offline OCR require **zero internet access**.
 - Network calls occur **only** when you explicitly trigger AI Vision chat, online translation, or an optional self-hosted TTS endpoint.
 

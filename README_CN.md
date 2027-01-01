@@ -128,16 +128,16 @@
 ## 核心功能亮点
 
 ### 智能隐私自动脱敏（`Z`）—— 100% 本地离线
-- 截图分享到微信、飞书、Slack、GitHub Issue 前一键按 **`Z`**，本地自动识别 **API 密钥**（`sk-`、`ghp_`、`AIza`、`AKIA`、`xoxb-`）、**JWT 令牌**、**邮箱**、**手机号**、**IPv4 地址**与 **Luhn 校验银行卡号**。
-- macOS 与 Windows 双端精细控制：**像素马赛克 / 高斯模糊 / 纯色遮挡条** 实时切换、**逐条检测项单独勾选**（误报秒取消）、**预览图直接拖拽手动画框补打码**（支持撤销框选）、**自定义敏感词 / `/正则/`** 以及一键对比原图。
+- 截图分享到微信、飞书、Slack、GitHub Issue 前一键按 **`Z`**，本地自动识别 **API 密钥**（`sk-`、`ghp_`、`AIza`、`AKIA`、`xoxb-`）、**数据库连接串**（`postgres://`、`mysql://`、`mongodb+srv://`、`redis://`）、**PEM 私钥头**、**JWT 令牌**、**邮箱**、**手机号**、**IPv4 地址**、**Luhn 校验银行卡号**以及 **18 位中国身份证号（ISO 7064 校验）/ 美国 SSN**。
+- macOS 与 Windows 双端精细控制：**像素马赛克 / 高斯模糊 / 纯色遮挡条** 实时切换、**逐条检测项单独勾选**（误报秒取消）、**预览图直接拖拽手动画框补打码**（支持撤销框选）、带 ReDoS 防护的**自定义敏感词 / `/正则/`**（完整支持 `/EMP-\d{2,6}/` 等带逗号量词）以及一键对比原图。
 
-### 10 国语言原生界面（默认英文 · 实时热切换）
-- 首次启动默认为 **English**，随时可在「**偏好设置 → 通用 → 界面语言**」或「**菜单栏 / 系统托盘 → Language**」中免重启实时切换。
-- 完整覆盖 **10 种主流语言**（706 条词条 100% 翻译覆盖）：
+### 10 国语言原生界面（默认英文 · 跟随系统深浅色 · 实时热切换）
+- 首次启动默认为 **English** 并跟随系统明暗主题，随时可在「**偏好设置 → 通用 → 界面语言**」或「**菜单栏 / 系统托盘 → Language**」中免重启实时切换。
+- 完整覆盖 **10 种主流语言**（711 条词条 100% 翻译覆盖）：
   `English` · `简体中文` · `繁體中文` · `日本語` · `한국어` · `Español` · `Français` · `Italiano` · `Deutsch` · `العربية`（完整支持阿拉伯语从右向左 RTL 布局）
 
 ### 精准截图、矢量标注、美化水印与悬浮贴图
-- **智能吸附（`Tab`）与 Windows 高 DPI 适配**：自动吸附窗口与 macOS UI 控件；Windows 125%–250% 缩放屏幕零偏移；支持矩形/圆形选区（`X`）、复用上次选区（`Q`）、延时截图、带实时页数与「停止并拼接」浮窗 HUD 的滚动长截图（`W`），以及 8× 放大镜取色（`C`）。
+- **智能吸附（`Tab`）与 Windows 混合高 DPI 适配**：自动吸附窗口与 macOS UI 控件；Windows 多屏不同缩放比（125%–250%）逐屏精准定位零偏移；支持矩形/圆形选区（`X`）、复用上次选区（`Q`）、延时截图、带实时页数与「停止并拼接」浮窗 HUD 的滚动长截图（`W`），以及 8× 放大镜取色（`C`）。
 - **11 种矢量标注工具**：点选（`D`）、矩形（`R`，按住 `Shift` 画正方形）、椭圆（`C`，按住 `Shift` 画正圆）、填充矢量箭头（`V`，按住 `Shift` 锁 45°）、画笔（`B`）、荧光笔（`H`）、序号（`N`）、文字（`T`）、170+ 贴纸（`K`）、马赛克（`M`）、高斯模糊（`F`）及撤销（`⌘Z` / `Ctrl+Z`）。
 - **美化工作室（`U`）与悬浮贴图（`P`）**：6 档渐变背景、5 种画幅比例、**可选右下角签名水印**、置顶贴图滚轮缩放、透明调节、缩点边缘停靠（`M`）以及鼠标穿透幽灵模式（`X` / 全局退出 `⌥⇧X` 或 `Alt+Shift+X`）。
 
@@ -147,17 +147,19 @@
 
 ### 离线 Vision 识别、原位翻译、AI 问答、双端 CLI 与云盘归档
 - **双端系统内置离线 OCR（`O`）与智能表格提取（`E`）**：macOS 使用 Apple Vision，Windows 直接调用系统内置 `Windows.Media.Ocr`（零外挂依赖），支持文字提取、扫码与 Excel CSV / TSV / Markdown 导出。
-- **原位译图（`L`）与多模态 AI 问答（`A`）**：免 Key 极速翻译 + 内置 **DeepSeek**、**Google Gemini**、**OpenAI**、**OpenRouter** 与 **本地离线 Ollama** 预设。
+- **原位译图（`L`）与多模态 AI 问答（`A`）**：免 Key 极速翻译 + macOS/Windows 双端内置 **DeepSeek**、**Google Gemini**、**OpenAI**、**OpenRouter** 与 **本地离线 Ollama** 预设。
 - **双端 CLI 自动化（无缝接入 Raycast / Alfred / PowerShell / 脚本）**：
   ```bash
   # macOS（通过 Homebrew 安装后全局自带 lucidshot 命令）
-  lucidshot capture --redact --output shot.png
-  lucidshot redact secrets.png clean.png --style mosaic --custom "acme-corp,/EMP-\d{4}/"
+  lucidshot capture --redact --custom "acme-corp,/EMP-\d{2,6}/" --output shot.png
+  lucidshot redact secrets.png clean.png --style mosaic --custom "acme-corp,/EMP-\d{2,6}/"
+  lucidshot ocr screenshot.png --json
 
-  # Windows
-  LucidShot.exe redact secrets.png clean.png --style blur --custom "acme-corp,/EMP-\d{4}/"
+  # Windows（安装版可选自动加入 User PATH，或直接运行 LucidShot.exe）
+  LucidShot.exe redact secrets.png clean.png --style blur --custom "acme-corp,/EMP-\d{2,6}/"
+  LucidShot.exe ocr screenshot.png --json
   ```
-- **离线全文检索画廊与 Google Drive 同步（`G`）**：本地自动 OCR 索引搜图，自动探测本机 Google Drive 目录按月归档（`LucidShot Captures/YYYY-MM/`）。
+- **离线全文检索画廊与 Google Drive 同步（`G`）**：本地自动 OCR 索引搜图（菜单栏与 Windows 系统托盘均支持一键查看最近截图），自动探测本机 Google Drive 目录按月归档（`LucidShot Captures/YYYY-MM/`）。
 
 ---
 
@@ -229,6 +231,7 @@ dotnet publish windows/src/LucidShot.Windows/LucidShot.Windows.csproj -c Release
 ## 隐私与本地存储
 
 - 所有历史截图、OCR 索引、录屏与 API 密钥均 **100% 纯本地保存**（macOS 位于 `~/Library/Application Support/LucidShot/`，Windows 位于 `%APPDATA%\LucidShot\`）。
+- 本地 `credentials.json` 中的 API 密钥采用 **macOS 硬件绑定 AES-256-GCM（`0600` 权限）** 与 **Windows 原生 DPAPI（`CurrentUser`）** 加密落盘，且所有 API 请求均通过 HTTP Header 传递（绝不拼接到 URL 查询参数）。
 - 截图、标注、智能隐私脱敏、美化、贴图、GIF/MP4 录屏与离线 OCR 均**无需联网**。
 - 仅在你主动发起 AI 识图、在线翻译或自建 TTS 请求时才会访问网络。
 

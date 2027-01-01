@@ -124,4 +124,75 @@ public sealed class V12CoreTests
         var opts = new BeautifyOptions(WatermarkText: "@lucidshot · v1.3");
         Assert.Equal("@lucidshot · v1.3", opts.WatermarkText);
     }
+
+    [Fact]
+    public void SensitiveInfoDetector_V131_ParsesCommaQuantifiersAndBlocksReDoS()
+    {
+        var parsed = SensitiveInfoDetector.ParseCustomPatternList("acme-corp, /EMP-\\d{2,6}/, /\\d{1,3}\\.\\d{1,3}/");
+        Assert.Equal(new[] { "acme-corp", "/EMP-\\d{2,6}/", "/\\d{1,3}\\.\\d{1,3}/" }, parsed);
+        Assert.False(SensitiveInfoDetector.IsSafeCustomRegex("(a+)+"));
+        Assert.False(SensitiveInfoDetector.IsSafeCustomRegex("(\\w*){2,}"));
+        Assert.True(SensitiveInfoDetector.IsSafeCustomRegex("EMP-\\d{2,6}"));
+
+        var matches = SensitiveInfoDetector.DetectMatches("Staff EMP-48210 at acme-corp", parsed);
+        Assert.Contains(matches, m => m.Kind == SensitiveInfoKind.Custom && m.MatchedText == "EMP-48210");
+        Assert.Contains(matches, m => m.Kind == SensitiveInfoKind.Custom && m.MatchedText == "acme-corp");
+    }
+
+    [Fact]
+    public void SensitiveInfoDetector_V131_DetectsDbUrisPemKeysAndNationalIds()
+    {
+        var sample =
+            "DB=postgres://admin:s3cr3tPass@db.internal:5432/prod\n" +
+            "-----BEGIN RSA PRIVATE KEY-----\n" +
+            "CN_VALID=11010519491231002X\n" +
+            "CN_INVALID=110105194912310021\n" +
+            "US_SSN=123-45-6789";
+
+        var matches = SensitiveInfoDetector.DetectMatches(sample);
+        Assert.Contains(matches, m => m.Kind == SensitiveInfoKind.ApiKey && m.MatchedText.StartsWith("postgres://"));
+        Assert.Contains(matches, m => m.Kind == SensitiveInfoKind.ApiKey && m.MatchedText.Contains("BEGIN RSA PRIVATE KEY"));
+        Assert.Contains(matches, m => m.Kind == SensitiveInfoKind.IdNumber && m.MatchedText == "11010519491231002X");
+        Assert.DoesNotContain(matches, m => m.MatchedText == "110105194912310021");
+        Assert.Contains(matches, m => m.Kind == SensitiveInfoKind.IdNumber && m.MatchedText == "123-45-6789");
+    }
+
+    [Fact]
+    public void AppSettingsStore_V131_DefaultsSystemIncludesOpenRouterAndEncryptsCredentials()
+    {
+        var tempDir = Path.Combine(Path.GetTempPath(), $"lucidshot-v131-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tempDir);
+        try
+        {
+            var store = new AppSettingsStore(tempDir, syncGlobalLanguage: false);
+            Assert.Equal(AppAppearanceMode.System, store.AppearanceMode);
+            Assert.Contains(AppSettingsStore.Presets, p => p.Id == "openrouter");
+
+            store.AiApiKey = "sk-win-v131-secret-888";
+            var credPath = Path.Combine(tempDir, "credentials.json");
+            var rawJson = File.ReadAllText(credPath);
+            Assert.DoesNotContain("sk-win-v131-secret-888", rawJson);
+            Assert.True(rawJson.Contains("dpapiV1") || rawJson.Contains("encV1"));
+
+            var reloaded = new AppSettingsStore(tempDir, syncGlobalLanguage: false);
+            Assert.Equal("sk-win-v131-secret-888", reloaded.AiApiKey);
+
+            // Legacy plaintext migration upgrades credentials.json automatically
+            var legacyDir = Path.Combine(tempDir, "legacy");
+            Directory.CreateDirectory(legacyDir);
+            var legacyCredPath = Path.Combine(legacyDir, "credentials.json");
+            File.WriteAllText(legacyCredPath, "{\"apiKey\":\"sk-legacy-win-555\"}");
+
+            var migrated = new AppSettingsStore(legacyDir, syncGlobalLanguage: false);
+            Assert.Equal("sk-legacy-win-555", migrated.AiApiKey);
+            var migratedRaw = File.ReadAllText(legacyCredPath);
+            Assert.DoesNotContain("sk-legacy-win-555", migratedRaw);
+            Assert.True(migratedRaw.Contains("dpapiV1") || migratedRaw.Contains("encV1"));
+        }
+        finally
+        {
+            if (Directory.Exists(tempDir)) Directory.Delete(tempDir, recursive: true);
+        }
+    }
 }
+

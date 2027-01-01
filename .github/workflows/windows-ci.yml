@@ -3,8 +3,18 @@ name: Windows CI
 on:
   push:
     branches: [ main ]
+    paths-ignore:
+      - 'docs/**'
+      - '*.md'
+      - 'LICENSE'
+      - 'packaging/**'
   pull_request:
     branches: [ main ]
+    paths-ignore:
+      - 'docs/**'
+      - '*.md'
+      - 'LICENSE'
+      - 'packaging/**'
 
 jobs:
   build-and-test-windows:
@@ -56,16 +66,18 @@ jobs:
         run: |
           $cliVer = & ".\windows\publish\win-x64\LucidShot.exe" --version
           Write-Host "Windows CLI version: $cliVer"
-          if ($cliVer -notmatch "1\.3\.0") { throw "Unexpected CLI version output: $cliVer" }
+          if ($cliVer -notmatch "1\.3\.1") { throw "Unexpected CLI version output: $cliVer" }
+          $cliHelp = (& ".\windows\publish\win-x64\LucidShot.exe" --help) -join "`n"
+          if ($cliHelp -notmatch "LucidShot\.exe ocr") { throw "Missing ocr subcommand in CLI help" }
           New-Item -ItemType Directory -Force -Path dist | Out-Null
           dotnet publish windows/src/LucidShot.Windows/LucidShot.Windows.csproj `
             -c Release -r win-x64 --self-contained false `
             -p:PublishSingleFile=false `
             -o windows/publish/win-x64-lite
           Test-Path windows/publish/win-x64-lite/LucidShot.exe
-          iscc /DMyAppVersion=1.3.0 windows/installer/LucidShot.iss
+          iscc /DMyAppVersion=1.3.1 windows/installer/LucidShot.iss
           Get-ChildItem dist/
-          Test-Path dist/LucidShot-1.3.0-win-x64-Setup.exe
+          Test-Path dist/LucidShot-1.3.1-win-x64-Setup.exe
 
       - name: Upload Windows showcase screenshots
         uses: actions/upload-artifact@v4

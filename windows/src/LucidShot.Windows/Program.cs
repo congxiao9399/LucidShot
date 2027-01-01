@@ -88,7 +88,7 @@ public static class Program
         {
             Win32Interop.TryAttachParentConsole();
             var v = Assembly.GetExecutingAssembly().GetName().Version;
-            var verStr = v is not null ? $"{v.Major}.{v.Minor}.{v.Build}" : "1.3.0";
+            var verStr = v is not null ? $"{v.Major}.{v.Minor}.{v.Build}" : "1.3.1";
             Console.WriteLine($"LucidShot {verStr} (win-x64)");
             return true;
         }
@@ -102,11 +102,58 @@ public static class Program
             Console.WriteLine("  LucidShot.exe                                       Launch background tray app");
             Console.WriteLine("  LucidShot.exe --settings                            Open Settings window");
             Console.WriteLine("  LucidShot.exe --version                             Show app version");
+            Console.WriteLine("  LucidShot.exe ocr <in.png> [--json]                 Offline Windows 10/11 OCR text extraction");
             Console.WriteLine("  LucidShot.exe redact <in.png> <out.png> [options]   Offline Smart PII Auto-Redact");
             Console.WriteLine();
             Console.WriteLine("Options for redact:");
             Console.WriteLine("  --style mosaic|blur|solid                           Redaction mask style (default: mosaic)");
-            Console.WriteLine("  --custom <kw1,kw2>                                  Comma-separated custom keywords or /regex/");
+            Console.WriteLine("  --custom <kw1,/regex/>                              Comma-separated custom keywords or /regex/");
+            return true;
+        }
+
+        if (cmd == "ocr")
+        {
+            Win32Interop.TryAttachParentConsole();
+            bool wantJson = args.Any(a => a.Equals("--json", StringComparison.OrdinalIgnoreCase));
+            string? inputPath = args.Skip(1).FirstOrDefault(a => !a.StartsWith("--"));
+            if (string.IsNullOrWhiteSpace(inputPath))
+            {
+                Console.Error.WriteLine("Usage: LucidShot.exe ocr <input.png> [--json]");
+                exitCode = 2;
+                return true;
+            }
+            try
+            {
+                if (!File.Exists(inputPath))
+                {
+                    Console.Error.WriteLine($"Input image not found: {inputPath}");
+                    exitCode = 1;
+                    return true;
+                }
+                var rgba = Win32Interop.LoadRgbaFromFile(inputPath);
+                var ocr = WindowsOcrService.RecognizeAsync(rgba, AppSettingsStore.Shared).GetAwaiter().GetResult();
+                if (wantJson)
+                {
+                    var json = System.Text.Json.JsonSerializer.Serialize(new
+                    {
+                        text = ocr.Text,
+                        engine = ocr.EngineNote,
+                        durationMs = ocr.ElapsedMs,
+                        blocks = ocr.Boxes
+                    }, new System.Text.Json.JsonSerializerOptions { WriteIndented = true });
+                    Console.WriteLine(json);
+                }
+                else
+                {
+                    Console.WriteLine(ocr.Text);
+                }
+                exitCode = 0;
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"OCR failed: {ex.Message}");
+                exitCode = 1;
+            }
             return true;
         }
 
@@ -115,7 +162,7 @@ public static class Program
             Win32Interop.TryAttachParentConsole();
             if (args.Length < 3)
             {
-                Console.Error.WriteLine("Usage: LucidShot.exe redact <input.png> <output.png> [--style mosaic|blur|solid] [--custom kw1,kw2]");
+                Console.Error.WriteLine("Usage: LucidShot.exe redact <input.png> <output.png> [--style mosaic|blur|solid] [--custom kw1,/regex/]");
                 exitCode = 2;
                 return true;
             }
@@ -138,7 +185,7 @@ public static class Program
                 }
                 else if (args[i].Equals("--custom", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
                 {
-                    customPatterns.AddRange(args[++i].Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+                    customPatterns.AddRange(SensitiveInfoDetector.ParseCustomPatternList(args[++i]));
                 }
             }
 
