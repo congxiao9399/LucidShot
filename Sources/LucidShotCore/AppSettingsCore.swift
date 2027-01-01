@@ -1,5 +1,7 @@
 import Foundation
 import CoreGraphics
+import CryptoKit
+import IOKit
 
 public enum AIProviderKind: String, CaseIterable, Identifiable, Codable, Sendable {
     case openAICompatible = "openai_compatible"

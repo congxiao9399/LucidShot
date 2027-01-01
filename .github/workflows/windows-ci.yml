@@ -64,11 +64,11 @@ jobs:
       - name: Verify CLI, Lite package & Inno Setup Installer build
         shell: pwsh
         run: |
-          $cliVer = & ".\windows\publish\win-x64\LucidShot.exe" --version
+          $cliVer = (& ".\windows\publish\win-x64\LucidShot.exe" --version | Out-String).Trim()
           Write-Host "Windows CLI version: $cliVer"
           if ($cliVer -notmatch "1\.3\.1") { throw "Unexpected CLI version output: $cliVer" }
-          $cliHelp = (& ".\windows\publish\win-x64\LucidShot.exe" --help) -join "`n"
-          if ($cliHelp -notmatch "LucidShot\.exe ocr") { throw "Missing ocr subcommand in CLI help" }
+          $cliHelp = (& ".\windows\publish\win-x64\LucidShot.exe" --help | Out-String)
+          if ($cliHelp -notmatch "LucidShot\.exe ocr") { throw "Missing ocr subcommand in CLI help: $cliHelp" }
           New-Item -ItemType Directory -Force -Path dist | Out-Null
           dotnet publish windows/src/LucidShot.Windows/LucidShot.Windows.csproj `
             -c Release -r win-x64 --self-contained false `

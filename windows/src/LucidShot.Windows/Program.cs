@@ -17,6 +17,12 @@ public static class Program
     {
         if (TryHandleCli(args, out int cliExitCode))
         {
+            try
+            {
+                Console.Out.Flush();
+                Console.Error.Flush();
+            }
+            catch { }
             return cliExitCode;
         }
 

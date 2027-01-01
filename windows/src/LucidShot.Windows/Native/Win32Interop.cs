@@ -87,6 +87,12 @@ public static class Win32Interop
     [DllImport("kernel32.dll")]
     private static extern bool AttachConsole(int dwProcessId);
 
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern IntPtr GetStdHandle(int nStdHandle);
+
+    [DllImport("kernel32.dll")]
+    private static extern uint GetFileType(IntPtr hFile);
+
     [DllImport("user32.dll")]
     private static extern short GetAsyncKeyState(int vKey);
 
@@ -169,9 +175,20 @@ public static class Win32Interop
     {
         try
         {
-            if (!Console.IsOutputRedirected)
+            const int STD_OUTPUT_HANDLE = -11;
+            const uint FILE_TYPE_DISK = 0x0001;
+            const uint FILE_TYPE_PIPE = 0x0003;
+
+            IntPtr hOut = GetStdHandle(STD_OUTPUT_HANDLE);
+            uint fileType = (hOut != IntPtr.Zero && hOut != new IntPtr(-1)) ? GetFileType(hOut) : 0;
+            bool isRedirected = fileType == FILE_TYPE_DISK || fileType == FILE_TYPE_PIPE;
+
+            if (!isRedirected && AttachConsole(-1))
             {
-                AttachConsole(-1);
+                var stdout = new StreamWriter(Console.OpenStandardOutput()) { AutoFlush = true };
+                var stderr = new StreamWriter(Console.OpenStandardError()) { AutoFlush = true };
+                Console.SetOut(stdout);
+                Console.SetError(stderr);
             }
         }
         catch { }
